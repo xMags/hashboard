@@ -1,0 +1,55 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1785767557077,
+      "tag": "0000_tranquil_spacker_dave",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1785769235992,
+      "tag": "0001_high_human_fly",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1785779388956,
+      "tag": "0002_rich_expediter",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1785817138465,
+      "tag": "0003_loud_prowler",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1785831966845,
+      "tag": "0004_icy_cardiac",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1785842847233,
+      "tag": "0005_seed_guest_principal",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1785854240991,
+      "tag": "0006_fancy_stardust",
+      "breakpoints": true
+    }
+  ]
+}

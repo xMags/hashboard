@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"
+     role="img" aria-label="hashboard">
+  <title>hashboard</title>
+  <!--
+    The mark at favicon scale: the brand-gradient hash on a dark tile.
+    Drawn as geometry (four rounded bars, verticals skewed 8°) rather than
+    text so it renders identically on every platform. Gradient stops match
+    the mark tokens in src/lib/styles/tokens.css - change them together.
+  -->
+  <defs>
+    <linearGradient id="hb-mark" gradientUnits="userSpaceOnUse"
+                    x1="8" y1="26" x2="58" y2="38">
+      <stop offset="0%" stop-color="#28f4fd"/>
+      <stop offset="28%" stop-color="#3d6bfa"/>
+      <stop offset="55%" stop-color="#ba53fb"/>
+      <stop offset="80%" stop-color="#e934fc"/>
+      <stop offset="100%" stop-color="#fa3ed6"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#0b0a10"/>
+  <g fill="url(#hb-mark)">
+    <rect x="13" y="24" width="38" height="6" rx="3"/>
+    <rect x="13" y="36" width="38" height="6" rx="3"/>
+    <g transform="translate(4.6 0) skewX(-8)">
+      <rect x="23" y="14" width="6" height="38" rx="3"/>
+      <rect x="35" y="14" width="6" height="38" rx="3"/>
+    </g>
+  </g>
+</svg>

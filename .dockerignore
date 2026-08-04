@@ -1,0 +1,16 @@
+# Mirrors .gitignore where it matters for the image, plus docker's own files.
+# .env stays out unconditionally — the image must never bake secrets.
+.git
+node_modules
+build
+.svelte-kit
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+static/vendor
+Dockerfile
+compose.yaml
+.dockerignore
+ecosystem.config.cjs

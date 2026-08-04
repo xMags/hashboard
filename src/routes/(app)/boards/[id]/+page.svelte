@@ -1,0 +1,828 @@
+<script lang="ts">
+	import { goto, invalidateAll, preloadData, pushState, replaceState } from '$app/navigation';
+	import { untrack } from 'svelte';
+	import { routes } from '$lib/routes';
+	import { page } from '$app/state';
+	import { api, attempt } from '$lib/api';
+	import { cardDrag, type CardDrop } from '$lib/actions/card-drag';
+	import CardBody from '$lib/components/CardBody.svelte';
+	import CardMeta from '$lib/components/CardMeta.svelte';
+	import CardTile from '$lib/components/CardTile.svelte';
+	import Empty from '$lib/components/Empty.svelte';
+	import Icon from '$lib/components/Icon.svelte';
+	import MdChip from '$lib/components/MdChip.svelte';
+	import Menu from '$lib/components/Menu.svelte';
+	import PrincipalSet from '$lib/components/PrincipalSet.svelte';
+	import { dismissable } from '$lib/actions/dismiss';
+	import Dialog from '$lib/components/Dialog.svelte';
+	import VisibilityPicker from '$lib/components/VisibilityPicker.svelte';
+	import type { CardView, ColumnView, Visibility } from '$lib/types';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+
+	type Group = { column: ColumnView; cards: CardView[] };
+
+	function build(columns: ColumnView[], cards: CardView[]): Group[] {
+		return columns.map((column) => ({
+			column,
+			cards: cards
+				.filter((card) => card.columnId === column.id)
+				.sort((a, b) => (a.pos ?? '').localeCompare(b.pos ?? ''))
+		}));
+	}
+
+	// Writable derived: a drop reorders it optimistically, and it re-seeds from
+	// the server whenever new data arrives. That is what makes the server the
+	// tiebreaker — an optimistic move the API rejects is corrected on the next
+	// load, without a separate effect to keep the two in step.
+	let groups = $derived(build(data.columns, data.cards));
+
+	let addingTo = $state<string | null>(null);
+	let newCardTitle = $state('');
+	let addingColumn = $state(false);
+	let newColumnName = $state('');
+	// Seeded from ?labels= so a filtered board survives reload and can be
+	// shared; toggles update the URL shallowly (no load rerun for a filter).
+	let labelFilter = $state<string[]>(
+		untrack(() => page.url.searchParams.get('labels')?.split(',').filter(Boolean) ?? [])
+	);
+	let filterOpen = $state(false);
+
+	function setFilter(next: string[]) {
+		labelFilter = next;
+		const url = new URL(page.url);
+		if (next.length) url.searchParams.set('labels', next.join(','));
+		else url.searchParams.delete('labels');
+		// A query-param-only update of the CURRENT url — no route to resolve.
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		replaceState(url, page.state);
+	}
+	let boardMenuOpen = $state(false);
+	let sharingOpen = $state(false);
+	// Writable deriveds: the inputs own them while typing, re-seeded on load.
+	let boardName = $derived(data.board.name);
+	let boardDescription = $derived(data.board.description ?? '');
+
+	/** The board's archive, fetched on demand — not part of the main payload. */
+	type ArchivedPayload = {
+		columns: Array<{ id: string; name: string }>;
+		cards: Array<{ id: string; title: string }>;
+	};
+	let archived = $state<ArchivedPayload | null>(null);
+
+	const members = $derived(
+		data.memberIds.flatMap((id) => (data.principals[id] ? [data.principals[id]] : []))
+	);
+	const openCard = $derived(page.state.card ?? null);
+
+	/** A card passes the filter if it carries EVERY selected label. */
+	function visible(cards: CardView[]): CardView[] {
+		if (labelFilter.length === 0) return cards;
+		return cards.filter((card) => labelFilter.every((id) => card.labelIds.includes(id)));
+	}
+
+	// --- opening a card ---------------------------------------------------
+	/**
+	 * Open a card as an overlay, with the URL becoming /cards/:id.
+	 *
+	 * `preloadData` runs the card page's own load, so the overlay is populated
+	 * by exactly the same server code that renders the standalone page — there
+	 * is no second, overlay-shaped query to keep in step. If the load fails or
+	 * this is not a client-side navigation, fall through to a real navigation
+	 * so the card still opens.
+	 */
+	async function open(id: string) {
+		const href = routes.card(id);
+		const result = await preloadData(href);
+		if (result.type === 'loaded' && result.status === 200) {
+			pushState(href, { card: result.data as App.PageState['card'] });
+		} else {
+			await goto(href);
+		}
+	}
+
+	/**
+	 * Re-read the open card WITHOUT navigating.
+	 *
+	 * The overlay renders from `page.state`, and SvelteKit resets that state on
+	 * every navigation — including the one `invalidateAll()` performs. Calling
+	 * it from inside the overlay therefore unmounted the overlay mid-edit and
+	 * left the URL pointing at a card that was no longer on screen. So the
+	 * refresh re-runs the card's own load through `preloadData` and swaps the
+	 * result straight back into history state.
+	 *
+	 * `replaceState`, not `pushState`: refreshing a card you are already looking
+	 * at is not a new history entry, and Back must still return to the board.
+	 */
+	let refreshCount = 0;
+
+	async function refreshOpenCard() {
+		const current = page.state.card;
+		if (!current) return;
+		const href = routes.card(current.card.id);
+		// `preloadData` memoises by href, so asking a second time hands back the
+		// FIRST answer — which, after a mutation, is exactly the stale one. The
+		// card's load reads only `?feed=` and ignores every other parameter, so
+		// varying one is enough to make it run again. It never reaches the
+		// address bar: the fresh data is stored under the clean href below.
+		const result = await preloadData(`${href}?refresh=${++refreshCount}`);
+		if (result.type === 'loaded' && result.status === 200) {
+			replaceState(href, { card: result.data as App.PageState['card'] });
+		}
+		// The tiles behind the scrim now disagree with the card (comment counts,
+		// labels, assignees). Refreshing them here would reset `page.state` and
+		// close the overlay, so it is deferred until the overlay is gone.
+		boardStale = true;
+	}
+
+	/**
+	 * The board's own data is refreshed once the overlay closes, by whichever
+	 * route closed it — the close button, Escape, or the browser's Back. Doing
+	 * it on close rather than on mutation is what keeps the overlay alive.
+	 */
+	let boardStale = false;
+	$effect(() => {
+		if (openCard || !boardStale) return;
+		boardStale = false;
+		invalidateAll();
+	});
+
+	function close() {
+		history.back();
+	}
+
+	// --- mutations --------------------------------------------------------
+	async function moveCard(drop: CardDrop) {
+		// Optimistic: reorder locally first so the card stays where it was
+		// dropped instead of snapping back while the request is in flight.
+		const from = groups.find((g) => g.column.id === drop.fromColumnId);
+		const to = groups.find((g) => g.column.id === drop.toColumnId);
+		if (!from || !to) return;
+		const index = from.cards.findIndex((c) => c.id === drop.cardId);
+		if (index === -1) return;
+		const [card] = from.cards.splice(index, 1);
+		to.cards.splice(drop.index, 0, { ...card, columnId: to.column.id, boardId: to.column.boardId });
+
+		const ok = await attempt(
+			() =>
+				api.post(`/cards/${drop.cardId}/move`, {
+					columnId: drop.toColumnId,
+					prevId: drop.prevId,
+					nextId: drop.nextId
+				}),
+			'Could not move the card'
+		);
+		// Reload either way: on success to pick up the server's real `pos`, on
+		// failure to undo the optimistic move.
+		await invalidateAll();
+		if (!ok) return;
+	}
+
+	async function addCard(columnId: string) {
+		const title = newCardTitle.trim();
+		if (!title) return;
+		const ok = await attempt(
+			() => api.post('/cards', { title, columnId }),
+			'Could not add the card'
+		);
+		newCardTitle = '';
+		addingTo = null;
+		if (ok) await invalidateAll();
+	}
+
+	/** The composer's input, so it can be handed focus for the next column. */
+	let columnInput = $state<HTMLInputElement | null>(null);
+
+	async function addColumn() {
+		const name = newColumnName.trim();
+		if (!name) return;
+		const ok = await attempt(
+			() => api.post(`/boards/${data.board.id}/columns`, { name }),
+			'Could not add the column'
+		);
+		newColumnName = '';
+		if (!ok) {
+			addingColumn = false;
+			return;
+		}
+		await invalidateAll();
+		// Boards are set up a few columns at a time — todo, doing, done — so the
+		// composer stays open and focused for the next one instead of making you
+		// find "+ Add column" again between each. Escape or Cancel closes it.
+		columnInput?.focus();
+	}
+
+	async function renameColumn(column: ColumnView, name: string) {
+		if (!name.trim() || name === column.name) return;
+		const ok = await attempt(
+			() => api.patch(`/columns/${column.id}`, { name: name.trim() }),
+			'Could not rename the column'
+		);
+		if (ok) await invalidateAll();
+	}
+
+	async function archiveColumn(column: ColumnView) {
+		const ok = await attempt(
+			() => api.post(`/columns/${column.id}/archive`),
+			'Could not archive the column'
+		);
+		if (ok) {
+			if (archived) await loadArchived();
+			await invalidateAll();
+		}
+	}
+
+	/** Menu-based reorder: swap with the neighbor on that side. */
+	async function nudgeColumn(column: ColumnView, dir: -1 | 1) {
+		const order = groups.map((g) => g.column);
+		const at = order.findIndex((c) => c.id === column.id);
+		const to = at + dir;
+		if (to < 0 || to >= order.length) return;
+		const body =
+			dir === -1
+				? { prevId: order[to - 1]?.id ?? null, nextId: order[to].id }
+				: { prevId: order[to].id, nextId: order[to + 1]?.id ?? null };
+		const ok = await attempt(
+			() => api.post(`/columns/${column.id}/move`, body),
+			'Could not move the column'
+		);
+		if (ok) await invalidateAll();
+	}
+
+	// --- board management -------------------------------------------------
+	async function renameBoard() {
+		if (!data.canWrite) return;
+		const next = boardName.trim();
+		if (!next || next === data.board.name) {
+			boardName = data.board.name;
+			return;
+		}
+		const ok = await attempt(
+			() => api.patch(`/boards/${data.board.id}`, { name: next }),
+			'Could not rename the board'
+		);
+		if (ok) await invalidateAll();
+		else boardName = data.board.name;
+	}
+
+	async function saveDescription() {
+		if (!data.canWrite) return;
+		const next = boardDescription.trim();
+		if (next === (data.board.description ?? '')) return;
+		const ok = await attempt(
+			() => api.patch(`/boards/${data.board.id}`, { description: next || null }),
+			'Could not change the description'
+		);
+		if (ok) await invalidateAll();
+		else boardDescription = data.board.description ?? '';
+	}
+
+	async function setBoardVisibility(visibility: Visibility) {
+		if (visibility === data.board.visibility) return;
+		const ok = await attempt(
+			() => api.patch(`/boards/${data.board.id}`, { visibility }),
+			'Could not change the visibility'
+		);
+		if (ok) await invalidateAll();
+	}
+
+	async function archiveBoard() {
+		const ok = await attempt(
+			() => api.post(`/boards/${data.board.id}/archive`),
+			'Could not archive the board'
+		);
+		if (ok) await goto(routes.overview());
+	}
+
+	// --- archive panel ----------------------------------------------------
+	async function loadArchived() {
+		await attempt(async () => {
+			archived = await api.get<ArchivedPayload>(`/boards/${data.board.id}/archived`);
+		}, 'Could not load the archive');
+	}
+
+	async function unarchive(kind: 'card' | 'column', id: string) {
+		const ok = await attempt(
+			() => api.post(`/${kind}s/${id}/unarchive`),
+			`Could not restore the ${kind}`
+		);
+		if (!ok) return;
+		await loadArchived();
+		await invalidateAll();
+	}
+</script>
+
+<svelte:head><title>{data.board.name} — hashboard</title></svelte:head>
+
+<div class="boardbar">
+	<div style="min-width:0;flex:1">
+		<h1>
+			<span class="sr-only">{data.board.name}</span>
+			<input
+				class="inline-edit"
+				bind:value={boardName}
+				readonly={!data.canWrite}
+				onblur={renameBoard}
+				onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+				aria-label="Board name"
+			/>
+		</h1>
+		{#if data.board.description || data.canWrite}
+			<div class="desc">
+				<input
+					class="inline-edit"
+					bind:value={boardDescription}
+					readonly={!data.canWrite}
+					onblur={saveDescription}
+					onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+					aria-label="Board description"
+					placeholder={data.canWrite ? 'Add a description' : ''}
+				/>
+			</div>
+		{/if}
+	</div>
+	<!-- No `.sp` spacer: it is `flex: 1` and so is the title block above, so the
+	     two shared the free space evenly and the name got half the room it had.
+	     Short names hid it; anything longer clipped. The title block growing on
+	     its own already pushes everything after it to the right. -->
+
+	<MdChip path="/boards/{data.board.id}" />
+
+	<Menu bind:open={filterOpen} align="right">
+		{#snippet trigger({ toggle })}
+			<button class="btn btn--sm btn--ghost" onclick={toggle}>
+				<Icon name="filter" /> Filter
+				{#if labelFilter.length}<span class="tag-mono">{labelFilter.length}</span>{/if}
+			</button>
+		{/snippet}
+		<div class="menu-label">Labels</div>
+		{#each Object.values(data.labels) as label (label.id)}
+			<button
+				role="menuitemcheckbox"
+				aria-checked={labelFilter.includes(label.id)}
+				onclick={() =>
+					setFilter(
+						labelFilter.includes(label.id)
+							? labelFilter.filter((id) => id !== label.id)
+							: [...labelFilter, label.id]
+					)}
+			>
+				<i class="swatch l-{label.color}"></i>
+				{label.name}
+				{#if labelFilter.includes(label.id)}<span style="flex:1"></span><Icon name="check" />{/if}
+			</button>
+		{:else}
+			<a href={routes.labels()}>Create the first label</a>
+		{/each}
+		{#if labelFilter.length}
+			<hr />
+			<button onclick={() => setFilter([])}>Clear filter</button>
+		{/if}
+	</Menu>
+
+	<PrincipalSet principals={members} meId={data.me?.id ?? null} />
+
+	{#if data.me}
+		<Menu bind:open={boardMenuOpen} align="right">
+			{#snippet trigger({ toggle })}
+				<button class="btn btn--sm btn--ghost" onclick={toggle}>
+					<Icon name="more" label="Board actions" />
+				</button>
+			{/snippet}
+			{#snippet children({ close: closeMenu })}
+				<a href={routes.boardActivity(data.board.id)}>
+					<Icon name="history" /> Board activity
+				</a>
+				<button
+					onclick={() => {
+						closeMenu();
+						if (archived) archived = null;
+						else loadArchived();
+					}}
+				>
+					<Icon name="archive" />
+					{archived ? 'Hide archived' : 'Show archived'}
+				</button>
+				{#if data.canAdminister}
+					<hr />
+					<button
+						onclick={() => {
+							closeMenu();
+							sharingOpen = true;
+						}}
+					>
+						<Icon name="globe" /> Sharing…
+					</button>
+					<button
+						class="danger"
+						onclick={() => {
+							closeMenu();
+							archiveBoard();
+						}}
+					>
+						<Icon name="archive" /> Archive board
+					</button>
+				{/if}
+			{/snippet}
+		</Menu>
+	{/if}
+
+	{#if data.canWrite}
+		<button
+			class="btn btn--sm btn--primary"
+			onclick={() => (addingTo = groups[0]?.column.id ?? null)}
+			disabled={groups.length === 0}
+		>
+			<Icon name="plus" /> New card
+		</button>
+	{/if}
+</div>
+
+<Dialog bind:open={sharingOpen} title="Sharing">
+	<p style="font-size:var(--text-sm);color:var(--ink-2);text-wrap:pretty">
+		Board sharing cascades: whoever can see this board sees every card on it, and whoever can edit
+		it can edit them.
+	</p>
+	<VisibilityPicker
+		visibility={data.board.visibility}
+		canAdminister={data.canAdminister}
+		onchange={setBoardVisibility}
+		resourcePath="/boards/{data.board.id}"
+	/>
+	{#snippet footer()}
+		<button class="btn btn--sm" onclick={() => (sharingOpen = false)}>Done</button>
+	{/snippet}
+</Dialog>
+
+{#if archived}
+	<div class="archpanel">
+		<div class="archhd">
+			<Icon name="archive" />
+			<strong>Archived</strong>
+			<span class="sp"></span>
+			<button class="btn btn--sm btn--ghost" onclick={() => (archived = null)}>
+				<Icon name="x" label="Hide archived" />
+			</button>
+		</div>
+		{#if archived.columns.length === 0 && archived.cards.length === 0}
+			<p class="archempty">Nothing has been archived on this board.</p>
+		{:else}
+			{#each archived.columns as column (column.id)}
+				<div class="archrow">
+					<span class="nm">{column.name}</span>
+					<span class="kindtag">column</span>
+					<button class="btn btn--sm btn--ghost" onclick={() => unarchive('column', column.id)}>
+						Restore
+					</button>
+				</div>
+			{/each}
+			{#each archived.cards as card (card.id)}
+				<div class="archrow">
+					<span class="nm">{card.title}</span>
+					<span class="kindtag">card</span>
+					<button class="btn btn--sm btn--ghost" onclick={() => unarchive('card', card.id)}>
+						Restore
+					</button>
+				</div>
+			{/each}
+		{/if}
+	</div>
+{/if}
+
+<!-- The overlay suppresses dragging: a pointerdown that lands on the scrim
+     should dismiss the card, not start moving one behind it. -->
+<div class="board" use:cardDrag={{ onDrop: moveCard, enabled: !openCard && data.canWrite }}>
+	{#if groups.length === 0 && !addingColumn}
+		<!-- Whole-board emptiness earns the blob: there is nothing to drag,
+		     nothing to drop, and one obvious next step. -->
+		<div class="boardempty">
+			<Empty heading="An empty board">
+				Columns give cards somewhere to be — most boards start with a todo, doing, done.
+				{#snippet action()}
+					{#if data.canWrite}
+						<button class="btn btn--sm btn--primary" onclick={() => (addingColumn = true)}>
+							<Icon name="plus" /> Add the first column
+						</button>
+					{/if}
+				{/snippet}
+			</Empty>
+		</div>
+	{/if}
+	{#each groups as group (group.column.id)}
+		{@const shown = visible(group.cards)}
+		<section class="col">
+			<div class="col-hd">
+				<h3>
+					<!-- The heading needs text of its own: an input alone leaves it
+					     without an accessible name, so assistive tech announces an
+					     unlabelled level-3 heading. -->
+					<span class="sr-only">{group.column.name}</span>
+					<input
+						class="inline-edit"
+						value={group.column.name}
+						readonly={!data.canWrite}
+						onblur={(e) => data.canWrite && renameColumn(group.column, e.currentTarget.value)}
+						onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+						aria-label="Column name"
+					/>
+				</h3>
+				<span class="n">{shown.length}</span>
+				<span class="sp"></span>
+				{#if data.canWrite}
+					<Menu align="right">
+						{#snippet trigger({ toggle })}
+							<button class="btn btn--sm btn--ghost" onclick={toggle}>
+								<Icon name="more" label="Column actions" />
+							</button>
+						{/snippet}
+						{#snippet children({ close: closeMenu })}
+							{@const at = groups.findIndex((g) => g.column.id === group.column.id)}
+							<button
+								disabled={at === 0}
+								onclick={() => {
+									closeMenu();
+									nudgeColumn(group.column, -1);
+								}}
+							>
+								← Move left
+							</button>
+							<button
+								disabled={at === groups.length - 1}
+								onclick={() => {
+									closeMenu();
+									nudgeColumn(group.column, 1);
+								}}
+							>
+								→ Move right
+							</button>
+							{#if data.canAdminister}
+								<hr />
+								<button
+									class="danger"
+									onclick={() => {
+										closeMenu();
+										archiveColumn(group.column);
+									}}
+								>
+									<Icon name="archive" /> Archive column
+								</button>
+							{/if}
+						{/snippet}
+					</Menu>
+				{/if}
+			</div>
+
+			<div class="col-body" data-column-body={group.column.id}>
+				{#each shown as card (card.id)}
+					<CardTile
+						{card}
+						labels={data.labels}
+						principals={data.principals}
+						meId={data.me?.id ?? null}
+						onopen={open}
+					/>
+				{:else}
+					<!-- An empty column is a place to drop something, not a place
+					     for the mascot. The blob is for whole-page emptiness. -->
+					<div class="dropzone">
+						{#if labelFilter.length}Nothing matches the filter.{:else}Nothing here.<br />Drop a card
+							in.{/if}
+					</div>
+				{/each}
+			</div>
+
+			<div class="col-ft">
+				{#if !data.canWrite}
+					<!-- Read-only viewers get no composer; the footer stays for rhythm. -->
+				{:else if addingTo === group.column.id}
+					<div use:dismissable={() => (addingTo = null)}>
+						<!-- svelte-ignore a11y_autofocus -->
+						<input
+							class="input"
+							bind:value={newCardTitle}
+							autofocus
+							placeholder="Card title"
+							onkeydown={(e) => {
+								if (e.key === 'Enter') addCard(group.column.id);
+								if (e.key === 'Escape') addingTo = null;
+							}}
+						/>
+						<div class="row-h" style="margin-top:var(--space-2)">
+							<button class="btn btn--sm btn--primary" onclick={() => addCard(group.column.id)}>
+								Add
+							</button>
+							<button class="btn btn--sm btn--ghost" onclick={() => (addingTo = null)}>
+								Cancel
+							</button>
+						</div>
+					</div>
+				{:else}
+					<button
+						class="btn btn--sm btn--ghost"
+						onclick={() => {
+							addingTo = group.column.id;
+							newCardTitle = '';
+						}}
+					>
+						<Icon name="plus" /> Add card
+					</button>
+				{/if}
+			</div>
+		</section>
+	{/each}
+
+	{#if !data.canWrite}
+		<!-- No structure edits for read-only viewers. -->
+	{:else if addingColumn}
+		<div class="addcol">
+			<!-- svelte-ignore a11y_autofocus -->
+			<input
+				class="input"
+				bind:this={columnInput}
+				bind:value={newColumnName}
+				autofocus
+				placeholder="Column name"
+				onkeydown={(e) => {
+					if (e.key === 'Enter') addColumn();
+					if (e.key === 'Escape') addingColumn = false;
+				}}
+			/>
+			<div class="row-h" style="margin-top:var(--space-2)">
+				<button class="btn btn--sm btn--primary" onclick={addColumn}>Add</button>
+				<button class="btn btn--sm btn--ghost" onclick={() => (addingColumn = false)}>Cancel</button
+				>
+			</div>
+		</div>
+	{:else}
+		<button class="addcol" onclick={() => (addingColumn = true)}>+ Add column</button>
+	{/if}
+</div>
+
+<!-- ======================================================================
+     CARD OVERLAY
+     The URL is already /cards/:id; the board stays mounted behind. A deep
+     link to the same URL server-renders the full card page instead.
+     ==================================================================== -->
+{#if openCard}
+	<div class="scrim">
+		<div
+			class="sheet"
+			role="dialog"
+			aria-modal="true"
+			aria-label={openCard.card.title}
+			use:dismissable={close}
+		>
+			<div class="sheet-hd">
+				<div style="min-width:0">
+					<div class="crumbs" style="margin-bottom:var(--space-2)">
+						{#if openCard.board}
+							<a href={routes.board(openCard.board.id)}>{openCard.board.name}</a>
+							{#if openCard.column}<span class="sep">/</span><span>{openCard.column.name}</span
+								>{/if}
+						{:else}
+							<span>Inbox</span>
+						{/if}
+					</div>
+					<h2>{openCard.card.title}</h2>
+				</div>
+				<span class="sp"></span>
+				<MdChip path="/cards/{openCard.card.id}" />
+				<a
+					class="btn btn--sm btn--ghost"
+					href={routes.card(openCard.card.id)}
+					title="Open as a page"
+				>
+					<Icon name="arrow" label="Open as a page" />
+				</a>
+				<button class="btn btn--sm btn--ghost" onclick={close}>
+					<Icon name="x" label="Close" />
+				</button>
+			</div>
+
+			<div class="sheet-body">
+				<div class="sheet-main">
+					<CardBody
+						cardId={openCard.card.id}
+						doc={openCard.doc}
+						attachments={openCard.attachments}
+						comments={openCard.comments}
+						feed={openCard.feed}
+						feedHasMore={openCard.feedHasMore}
+						feedLimit={openCard.feedLimit}
+						principals={openCard.principals}
+						me={data.me}
+						editable={openCard.canWrite}
+						refresh={refreshOpenCard}
+					/>
+				</div>
+				<aside class="sheet-side">
+					<CardMeta
+						card={openCard.card}
+						labels={openCard.labels}
+						principals={openCard.principals}
+						me={data.me}
+						canWrite={openCard.canWrite}
+						canAdminister={openCard.canAdminister}
+						linkedDocs={openCard.linkedDocs}
+						linkableDocs={openCard.linkableDocs}
+						compact
+						refresh={refreshOpenCard}
+						onleave={close}
+					/>
+				</aside>
+			</div>
+		</div>
+	</div>
+{/if}
+
+<style>
+	/* The filter menu's label swatch — the same dot as `.label i`, without the
+	   chip around it. */
+	.swatch {
+		width: 7px;
+		height: 7px;
+		border-radius: 2px;
+		background: var(--label-c);
+		flex: 0 0 auto;
+	}
+
+	/* The board card's inline title editor sits inside `.col-hd h3`, which
+	   already sets the type; the input only needs to stop being 100% wide so
+	   the count and menu keep their place. */
+	.col-hd h3 {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.addcol .input {
+		font-size: var(--text-base);
+	}
+
+	.boardempty {
+		flex: 1;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	/* The board bar's inline editors reuse .inline-edit; the h1/desc supply
+	   the type, the inputs only need to fill the line. */
+	.boardbar h1 .inline-edit,
+	.boardbar .desc .inline-edit {
+		width: 100%;
+	}
+
+	/* Archive panel: a flat strip under the board bar, not a board column —
+	   restoring is administration, not board work. */
+	.archpanel {
+		margin: 0 var(--space-6);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-md);
+		background: var(--surface);
+		padding: var(--space-2) var(--space-4);
+	}
+	.archhd {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		padding: var(--space-2) 0;
+		font-size: var(--text-sm);
+	}
+	/* Icon.svelte emits an unsized svg; this container must size it. */
+	.archhd > :global(svg) {
+		width: 15px;
+		height: 15px;
+		flex: 0 0 auto;
+		color: var(--ink-3);
+	}
+	.archhd .sp {
+		flex: 1;
+	}
+	.archrow {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		padding: var(--space-2) 0;
+		border-top: 1px solid var(--line-soft);
+		font-size: var(--text-sm);
+	}
+	.archrow .nm {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.archrow .kindtag {
+		font: 400 var(--text-xs) / 1 var(--font-mono);
+		color: var(--ink-3);
+	}
+	.archrow .btn {
+		margin-left: auto;
+	}
+	.archempty {
+		padding: var(--space-2) 0 var(--space-3);
+		font-size: var(--text-sm);
+		color: var(--ink-3);
+	}
+</style>

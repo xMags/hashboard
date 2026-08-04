@@ -1,0 +1,235 @@
+import { and, count, eq, inArray, ne } from 'drizzle-orm';
+import { GUEST_PRINCIPAL_ID } from '../../constants';
+import type { Db } from '../db/client';
+import { cardAssignees, cards, localCredentials, principals } from '../db/schema';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors';
+import { household, type Actor } from './access';
+import { record } from './activity';
+
+/**
+ * How many humans exist — the bootstrap gate shared by both sign-in paths.
+ * The migration-seeded Guest is kind 'human' but is nobody: counting it would
+ * make a fresh instance look populated, so the first real registrant would
+ * neither bootstrap to super nor see the open-registration path.
+ */
+export function humanCount(db: Db): number {
+	return db
+		.select({ n: count() })
+		.from(principals)
+		.where(and(eq(principals.kind, 'human'), ne(principals.id, GUEST_PRINCIPAL_ID)))
+		.get()!.n;
+}
+
+/** Login upsert: find by OIDC subject, refreshing profile fields on change. */
+export function ensureHumanFromOidc(
+	db: Db,
+	args: { subject: string; email: string; displayName: string }
+): Actor {
+	const existing = db
+		.select()
+		.from(principals)
+		.where(eq(principals.oidcSubject, args.subject))
+		.get();
+	if (existing) {
+		if (existing.email === args.email && existing.displayName === args.displayName) {
+			return existing;
+		}
+		return db
+			.update(principals)
+			.set({ email: args.email, displayName: args.displayName })
+			.where(eq(principals.id, existing.id))
+			.returning()
+			.get()!;
+	}
+	// The first human to ever sign in becomes the superadmin, exactly like the
+	// first local registration. Without this, an OIDC-first instance has no
+	// admin and no way to mint one — setRole caps at 'admin' and itself
+	// requires an admin. In-transaction so two racing first logins cannot
+	// both bootstrap.
+	return db.transaction((tx) => {
+		const bootstrap = humanCount(tx) === 0;
+		return tx
+			.insert(principals)
+			.values({
+				kind: 'human',
+				displayName: args.displayName,
+				email: args.email,
+				oidcSubject: args.subject,
+				role: bootstrap ? 'super' : 'user'
+			})
+			.returning()
+			.get();
+	});
+}
+
+/** Agents always belong to the actor's household owner, never to another agent. */
+export function createAgent(db: Db, actor: Actor, args: { displayName: string }): Actor {
+	if (!args.displayName.trim()) throw new ValidationError('agent displayName must not be empty');
+	const ownerId = actor.kind === 'agent' ? actor.ownerId! : actor.id;
+	return db
+		.insert(principals)
+		.values({ kind: 'agent', displayName: args.displayName, ownerId })
+		.returning()
+		.get();
+}
+
+/**
+ * The agent, if the actor's household owns it.
+ *
+ * `household` is the owner plus every agent under them, so an agent is in it
+ * exactly when the actor is its owner (or a sibling agent acting for that
+ * owner). Instance admins are deliberately NOT given a way in here: an agent
+ * acts with its owner's credentials, so its lifecycle is the owner's business.
+ */
+function ownedAgent(db: Db, actor: Actor, id: string) {
+	const agent = db.select().from(principals).where(eq(principals.id, id)).get();
+	if (!agent) throw new NotFoundError('agent');
+	if (agent.kind !== 'agent') throw new ValidationError('only agents can be deactivated');
+	if (!household(db, actor).includes(agent.id)) {
+		throw new ForbiddenError('cannot change an agent outside your household');
+	}
+	return agent;
+}
+
+/**
+ * Deactivate an agent. There is no delete — see `principals.disabled_at`.
+ *
+ * Two things stop as of now: its tokens no longer authenticate (`verifyToken`),
+ * and it comes off every card it was assigned to. The unassignments are
+ * recorded per card rather than performed silently, because a card's feed is
+ * the account of what happened to that card, and an assignee disappearing with
+ * no entry is a hole in it. Everything the agent already did keeps its name.
+ *
+ * Idempotent: disabling a disabled agent changes nothing and records nothing.
+ */
+export function disableAgent(db: Db, actor: Actor, id: string): Actor {
+	const agent = ownedAgent(db, actor, id);
+	if (agent.disabledAt) return agent;
+
+	return db.transaction((tx) => {
+		const dropped = tx
+			.delete(cardAssignees)
+			.where(eq(cardAssignees.principalId, agent.id))
+			.returning({ cardId: cardAssignees.cardId })
+			.all();
+
+		for (const { cardId } of dropped) {
+			// The board id travels on the event so board feeds show it too.
+			const card = tx
+				.select({ boardId: cards.boardId })
+				.from(cards)
+				.where(eq(cards.id, cardId))
+				.get();
+			record(tx, {
+				actorId: actor.id,
+				type: 'card.unassigned',
+				boardId: card?.boardId ?? null,
+				cardId,
+				data: { principalId: agent.id }
+			});
+		}
+
+		record(tx, { actorId: actor.id, type: 'agent.disabled', data: { principalId: agent.id } });
+
+		return tx
+			.update(principals)
+			.set({ disabledAt: new Date() })
+			.where(eq(principals.id, agent.id))
+			.returning()
+			.get()!;
+	});
+}
+
+/**
+ * Reactivate an agent: it can authenticate and be assigned again.
+ *
+ * The assignments dropped at deactivation do NOT come back. They were removed,
+ * not suspended, and re-adding them would resurrect work allocations the owner
+ * may well have handed to someone else in the meantime.
+ */
+export function enableAgent(db: Db, actor: Actor, id: string): Actor {
+	const agent = ownedAgent(db, actor, id);
+	if (!agent.disabledAt) return agent;
+
+	return db.transaction((tx) => {
+		record(tx, { actorId: actor.id, type: 'agent.enabled', data: { principalId: agent.id } });
+		return tx
+			.update(principals)
+			.set({ disabledAt: null })
+			.where(eq(principals.id, agent.id))
+			.returning()
+			.get()!;
+	});
+}
+
+export function getPrincipal(db: Db, id: string): Actor {
+	const row = db.select().from(principals).where(eq(principals.id, id)).get();
+	if (!row) throw new NotFoundError('principal');
+	return row;
+}
+
+/** The instance is a trusted workspace: the directory is visible to everyone signed in. */
+export function listPrincipals(db: Db): Actor[] {
+	return db.select().from(principals).all();
+}
+
+/**
+ * Just the named principals — for anonymous page payloads, which must resolve
+ * the names actually referenced (authors, assignees, feed actors) without
+ * shipping the instance's whole user directory to the internet.
+ */
+export function listPrincipalsById(db: Db, ids: string[]): Actor[] {
+	const unique = [...new Set(ids)];
+	if (!unique.length) return [];
+	return db.select().from(principals).where(inArray(principals.id, unique)).all();
+}
+
+/**
+ * Linking, direction 2: attach an OIDC identity to the logged-in principal
+ * (a local account connecting Authentik). Explicit-only — identities are
+ * never matched by email, which is unverified. Unlike ensureHumanFromOidc,
+ * this does not overwrite the profile: the account already has an identity;
+ * the IdP's email only fills a blank.
+ */
+export function linkOidcSubject(
+	db: Db,
+	actor: Actor,
+	args: { subject: string; email: string }
+): Actor {
+	if (actor.kind !== 'human') throw new ValidationError('agents cannot link an OIDC identity');
+	if (actor.oidcSubject === args.subject) return actor;
+	if (actor.oidcSubject) {
+		throw new ValidationError('a different OIDC identity is already linked to this account');
+	}
+	const claimed = db
+		.select({ id: principals.id })
+		.from(principals)
+		.where(eq(principals.oidcSubject, args.subject))
+		.get();
+	if (claimed) throw new ConflictError('this OIDC identity already belongs to another account');
+	return db
+		.update(principals)
+		.set({ oidcSubject: args.subject, ...(actor.email ? {} : { email: args.email || null }) })
+		.where(eq(principals.id, actor.id))
+		.returning()
+		.get()!;
+}
+
+/** Unlink OIDC. Guarded: the account must keep at least one way in. */
+export function unlinkOidcSubject(db: Db, actor: Actor): Actor {
+	if (!actor.oidcSubject) throw new ValidationError('no OIDC identity is linked to this account');
+	const creds = db
+		.select({ principalId: localCredentials.principalId })
+		.from(localCredentials)
+		.where(eq(localCredentials.principalId, actor.id))
+		.get();
+	if (!creds) {
+		throw new ValidationError('cannot remove the only sign-in method; set up a password first');
+	}
+	return db
+		.update(principals)
+		.set({ oidcSubject: null })
+		.where(eq(principals.id, actor.id))
+		.returning()
+		.get()!;
+}

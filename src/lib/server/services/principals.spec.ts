@@ -1,0 +1,213 @@
+import { eq } from 'drizzle-orm';
+import { describe, expect, it } from 'vitest';
+import { principals } from '../db/schema';
+import { testDb } from '../db/testing';
+import { ConflictError, ForbiddenError, ValidationError } from '../errors';
+import { assignCard, createCard, listAssignees } from './cards';
+import { recentFeed } from './feed';
+import { registerLocal } from './local-auth';
+import { principalView } from '../views';
+import {
+	createAgent,
+	disableAgent,
+	enableAgent,
+	ensureHumanFromOidc,
+	getPrincipal,
+	linkOidcSubject,
+	listPrincipals,
+	unlinkOidcSubject
+} from './principals';
+import { updateInstanceSettings } from './settings';
+import { issueToken, verifyToken } from './tokens';
+
+const PW = 'a-decent-password';
+
+function setup() {
+	const db = testDb();
+	const local = registerLocal(db, { username: 'root', password: PW }); // bootstrap
+	return { db, local };
+}
+
+describe('ensureHumanFromOidc bootstrap', () => {
+	it('the first human to sign in via OIDC becomes the superadmin', () => {
+		const db = testDb();
+		const first = ensureHumanFromOidc(db, { subject: 's1', email: 'a@b.c', displayName: 'Alice' });
+		expect(first.role).toBe('super');
+		const second = ensureHumanFromOidc(db, { subject: 's2', email: 'b@b.c', displayName: 'Bob' });
+		expect(second.role).toBe('user');
+		// The upsert path never touches the role.
+		expect(
+			ensureHumanFromOidc(db, { subject: 's2', email: 'b@b.c', displayName: 'Bob' }).role
+		).toBe('user');
+	});
+
+	it('does not bootstrap when a local registration got there first (and vice versa)', () => {
+		const { db } = setup(); // registerLocal bootstrapped 'root'
+		const alice = ensureHumanFromOidc(db, { subject: 's1', email: 'a@b.c', displayName: 'Alice' });
+		expect(alice.role).toBe('user');
+
+		const db2 = testDb();
+		const oidcRoot = ensureHumanFromOidc(db2, {
+			subject: 's1',
+			email: 'a@b.c',
+			displayName: 'Alice'
+		});
+		// The OIDC-minted super really is an admin: it can open registration.
+		updateInstanceSettings(db2, oidcRoot, { registrationEnabled: true });
+		expect(registerLocal(db2, { username: 'late', password: PW }).role).toBe('user');
+	});
+});
+
+describe('linkOidcSubject', () => {
+	it('attaches an OIDC identity to a local account', () => {
+		const { db, local } = setup();
+		const linked = linkOidcSubject(db, local, { subject: 'sub-root', email: 'r@x.y' });
+		expect(linked.oidcSubject).toBe('sub-root');
+		expect(linked.email).toBe('r@x.y'); // filled because it was blank
+	});
+
+	it('never overwrites an existing email — the account keeps its identity', () => {
+		const { db, local } = setup();
+		const withEmail = db
+			.update(principals)
+			.set({ email: 'kept@x.y' })
+			.where(eq(principals.id, local.id))
+			.returning()
+			.get()!;
+		const linked = linkOidcSubject(db, withEmail, { subject: 'sub-new', email: 'other@x.y' });
+		expect(linked.email).toBe('kept@x.y');
+	});
+
+	it('conflicts when the subject already belongs to another account', () => {
+		const { db, local } = setup();
+		ensureHumanFromOidc(db, { subject: 'claimed', email: 'a@b.c', displayName: 'Alice' });
+		expect(() => linkOidcSubject(db, local, { subject: 'claimed', email: '' })).toThrow(
+			ConflictError
+		);
+	});
+
+	it('is a no-op for the same subject, an error for a different one', () => {
+		const { db, local } = setup();
+		const linked = linkOidcSubject(db, local, { subject: 'sub-root', email: '' });
+		expect(linkOidcSubject(db, linked, { subject: 'sub-root', email: '' }).id).toBe(local.id);
+		expect(() => linkOidcSubject(db, linked, { subject: 'sub-other', email: '' })).toThrow(
+			'already linked'
+		);
+	});
+
+	it('rejects agents', () => {
+		const { db, local } = setup();
+		const agent = createAgent(db, local, { displayName: 'Bot' });
+		expect(() => linkOidcSubject(db, agent, { subject: 's', email: '' })).toThrow(ValidationError);
+	});
+});
+
+describe('unlinkOidcSubject', () => {
+	it('refuses when OIDC is the only sign-in method', () => {
+		const { db } = setup();
+		const alice = ensureHumanFromOidc(db, {
+			subject: 'sub-a',
+			email: 'a@b.c',
+			displayName: 'Alice'
+		});
+		expect(() => unlinkOidcSubject(db, alice)).toThrow('only sign-in method');
+	});
+
+	it('unlinks when local credentials remain', () => {
+		const { db, local } = setup();
+		const linked = linkOidcSubject(db, local, { subject: 'sub-root', email: '' });
+		expect(unlinkOidcSubject(db, linked).oidcSubject).toBeNull();
+	});
+
+	it('errors when nothing is linked', () => {
+		const { db, local } = setup();
+		expect(() => unlinkOidcSubject(db, local)).toThrow('no OIDC identity');
+	});
+});
+
+describe('agent deactivation', () => {
+	function withAgent() {
+		const { db, local } = setup();
+		const agent = createAgent(db, local, { displayName: 'claude' });
+		return { db, local, agent };
+	}
+
+	it('refuses a deactivated agent’s token, and takes it back on reactivation', () => {
+		const { db, local, agent } = withAgent();
+		const { raw } = issueToken(db, local, { principalId: agent.id, name: 'laptop' });
+		expect(verifyToken(db, raw)?.id).toBe(agent.id);
+
+		disableAgent(db, local, agent.id);
+		// Tokens are the only way an agent acts, so this is what makes
+		// deactivation mean anything. The token itself is left intact.
+		expect(verifyToken(db, raw)).toBeNull();
+
+		enableAgent(db, local, agent.id);
+		expect(verifyToken(db, raw)?.id).toBe(agent.id);
+	});
+
+	it('drops the agent off every card, and does not put it back on reactivation', () => {
+		const { db, local, agent } = withAgent();
+		const one = createCard(db, local, { title: 'one' });
+		const two = createCard(db, local, { title: 'two' });
+		assignCard(db, local, one.id, agent.id);
+		assignCard(db, local, two.id, agent.id);
+		expect(listAssignees(db, local, one.id)).toContain(agent.id);
+
+		disableAgent(db, local, agent.id);
+		expect(listAssignees(db, local, one.id)).not.toContain(agent.id);
+		expect(listAssignees(db, local, two.id)).not.toContain(agent.id);
+
+		enableAgent(db, local, agent.id);
+		expect(listAssignees(db, local, one.id)).not.toContain(agent.id);
+	});
+
+	it('records an unassignment per card so each card’s history explains it', () => {
+		const { db, local, agent } = withAgent();
+		const card = createCard(db, local, { title: 'one' });
+		assignCard(db, local, card.id, agent.id);
+		disableAgent(db, local, agent.id);
+
+		const types = recentFeed(db, local, 50).map((i) => i.entry.type);
+		expect(types).toContain('agent.disabled');
+		// Two: the assignment, then the deactivation removing it.
+		expect(types.filter((t) => t === 'card.unassigned')).toHaveLength(1);
+	});
+
+	it('cannot be assigned while deactivated', () => {
+		const { db, local, agent } = withAgent();
+		const card = createCard(db, local, { title: 'one' });
+		disableAgent(db, local, agent.id);
+		expect(() => assignCard(db, local, card.id, agent.id)).toThrow(ValidationError);
+	});
+
+	it('stays in the directory, flagged, so its past work keeps its name', () => {
+		const { db, local, agent } = withAgent();
+		disableAgent(db, local, agent.id);
+		// Still listed — comments and activity it authored have to render a name —
+		// and the flag is what assignee pickers filter on.
+		expect(listPrincipals(db).map((p) => p.id)).toContain(agent.id);
+		expect(principalView(getPrincipal(db, agent.id)).disabled).toBe(true);
+	});
+
+	it('refuses an agent outside the household, and refuses humans outright', () => {
+		const { db, local, agent } = withAgent();
+		const outsider = ensureHumanFromOidc(db, {
+			subject: 'out',
+			email: 'o@b.c',
+			displayName: 'Outsider'
+		});
+		expect(() => disableAgent(db, outsider, agent.id)).toThrow(ForbiddenError);
+		expect(() => disableAgent(db, local, local.id)).toThrow(ValidationError);
+	});
+
+	it('is idempotent', () => {
+		const { db, local, agent } = withAgent();
+		const first = disableAgent(db, local, agent.id);
+		const second = disableAgent(db, local, agent.id);
+		expect(second.disabledAt?.getTime()).toBe(first.disabledAt?.getTime());
+		// No second event for a no-op.
+		const disables = recentFeed(db, local, 50).filter((i) => i.entry.type === 'agent.disabled');
+		expect(disables).toHaveLength(1);
+	});
+});

@@ -1,0 +1,29 @@
+/* ============================================================================
+   Self-hosted type
+   ----------------------------------------------------------------------------
+   The mockups pulled all three families from fonts.googleapis.com. hashboard
+   is a self-hosted box whose first founding goal is speed, so the fonts ship
+   with it: no third-party connection on the critical path, no request to
+   Google from a private instance, and no flash while a CDN resolves.
+
+   These are the VARIABLE cuts, which is why the family names differ from the
+   ones in tokens.css — @fontsource-variable registers 'IBM Plex Sans
+   Variable', not 'IBM Plex Sans'. tokens.css is the shared token layer and
+   stays untouched, so rather than editing it, the three
+   type tokens are re-pointed here: self-hosted face first, the CDN/system name
+   second so a machine that already has the static family still renders
+   correctly, then the original fallback chain unchanged.
+
+   Load order is load-bearing — this file must come after tokens.css.
+   ========================================================================= */
+@import '@fontsource-variable/ibm-plex-sans';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/jetbrains-mono';
+
+:root {
+	--font-display: 'Space Grotesk Variable', 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+	--font-ui:
+		'IBM Plex Sans Variable', 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+	--font-mono:
+		'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+}

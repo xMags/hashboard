@@ -1,0 +1,20 @@
+/* The stylesheet entry point. Order is load-bearing and the reason this file
+   exists rather than several imports in the root layout:
+
+     tokens   the design language — primitives, ground, accent, scales
+     fonts    re-points the three type tokens at the self-hosted variable faces
+     editor   ProseMirror's own structural CSS (caret, gap cursor, selection)
+     app      the hashboard component layer, which reads only from the above
+
+   A component rule may only ever reference the semantic and scale layers. If
+   one of these files loaded out of order, that contract would still typecheck
+   and silently produce the wrong type or an unthemed control.
+
+   `app` comes LAST on purpose: it is the only file allowed to override
+   ProseMirror's defaults, and it does (see §14, which removes the editor's
+   focus outline in favour of the design's caret marker). */
+@import './tokens.css';
+@import './fonts.css';
+@import 'prosemirror-view/style/prosemirror.css';
+@import 'prosemirror-gapcursor/style/gapcursor.css';
+@import './app.css';

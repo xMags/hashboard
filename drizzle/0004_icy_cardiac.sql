@@ -1,0 +1,1 @@
+ALTER TABLE `principals` ADD `disabled_at` integer;

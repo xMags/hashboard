@@ -1,0 +1,42 @@
+# docker compose up -d --build
+#
+# Never scale this service past one replica: SQLite has one writer and the
+# app is designed as a single process — the same rule the pm2 config states.
+services:
+  hashboard:
+    build: .
+    container_name: hashboard
+    restart: unless-stopped
+    # Published on localhost only: TLS termination and the public hostname
+    # belong to the reverse proxy in front (the session cookie is Secure, so
+    # plain HTTP on a non-localhost address silently breaks sign-in — see
+    # README). Widen to "3000:3000" only if something else terminates TLS.
+    ports:
+      - '127.0.0.1:3000:3000'
+    environment:
+      # Pinned here as well as in the image so an env_file can never point
+      # the database outside the volume (a copied dev .env would try).
+      DATABASE_URL: /data/hashboard.db
+      # Pinned alongside the database for the same reason: both live on the
+      # volume below, so one backup of /data is a complete one.
+      ATTACHMENTS_DIR: /data/attachments
+      # Raise together — BODY_SIZE_LIMIT is adapter-node's transport cap (512K
+      # by default, which would reject most uploads), MAX_UPLOAD_MB is the
+      # per-file limit the service enforces.
+      BODY_SIZE_LIMIT: 32M
+      # MAX_UPLOAD_MB: '25'
+      # The public origin — required in production, OIDC redirect_uri and
+      # absolute URLs are built from it.
+      # ORIGIN: https://hashboard.example.com
+      # Behind a reverse proxy, required for per-IP rate limiting (README):
+      # ADDRESS_HEADER: X-Forwarded-For
+      # XFF_DEPTH: '1'
+      # OIDC sign-in (optional — local accounts work without it):
+      # OIDC_ISSUER: https://authentik.example.com/application/o/hashboard/
+      # OIDC_CLIENT_ID: ''
+      # OIDC_CLIENT_SECRET: ''
+    volumes:
+      - hashboard-data:/data
+
+volumes:
+  hashboard-data:

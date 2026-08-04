@@ -1,0 +1,297 @@
+/* ============================================================================
+   hashboard — design tokens
+   ----------------------------------------------------------------------------
+   Two independent axes, set as attributes on <html> (or any subtree):
+
+       <html data-theme="dark"  data-accent="per-theme">
+       <html data-theme="light" data-accent="violet">
+
+   `data-theme`  chooses the GROUND        — dark | light
+   `data-accent` chooses the ACCENT FAMILY — per-theme | violet | cyan
+
+   They are deliberately orthogonal. Accent is not baked into the theme
+   blocks, so any accent can be paired with any ground and either can be
+   swapped at runtime without touching the other.
+
+   LAYERING
+     0. Primitives  — raw values. Never reference these from a component.
+     1. Ground      — semantic surfaces and ink, per theme.
+     2. Accent      — the accent quartet, per accent family per theme.
+     3. Scales      — type, space, radius, depth, motion. Theme-independent.
+
+   The rule that keeps this honest: a component rule may only ever read from
+   layers 1-3. The moment a component references a primitive or a literal hex,
+   theming is broken for that component and nobody finds out until someone
+   adds a third theme.
+   ========================================================================= */
+
+/* ---------------------------------------------------------------------------
+   0. PRIMITIVES
+   Raw ramps. These exist so the semantic layers below have something to point
+   at, and so a value used in two places can't drift between them.
+   ------------------------------------------------------------------------ */
+:root {
+  /* void ramp — the near-black purples the brand has always used */
+  --void-900: #0b0a10;
+  --void-800: #0d0b14;
+  --void-700: #0e0c14;
+  --void-600: #121019;
+  --void-500: #1b1824;
+  --void-400: #241f31;
+  --void-300: #262231;
+  --void-200: #2e2939;
+
+  /* paper ramp — the lavender-tinted lights */
+  --paper-50:  #ffffff;
+  --paper-100: #faf7fe;
+  --paper-200: #f7f4fd;
+  --paper-300: #f5f1fd;
+  --paper-400: #f3eefd;
+  --paper-500: #ece5fa;
+  --paper-600: #ded3f7;
+
+  /* ink ramps.
+     Every step here clears 4.5:1 against the surface it is used on. That
+     constraint is what fixes the tint of the lower steps -- the earlier
+     values (#8b8598 / #5a5468 on dark, #8d7fb0 / #a99cc6 on light) were
+     chosen by eye and measured at 2.5-3.6:1, which is too low for the
+     timestamps, hints and placeholders they were carrying. */
+  --ink-dark-100: #e8e4f0;
+  --ink-dark-200: #b0a9c4;
+  --ink-dark-300: #948da9;
+  --ink-light-100: #3d3159;
+  --ink-light-200: #5f5478;
+  --ink-light-300: #6f6589;
+
+  /* brand hues.
+     Every value below is either lifted from production CSS or verified to
+     clear WCAG AA on the ground it is used against. See DESIGN.md. */
+  --cyan-400:   #22d3ee;   /* AA on void   — 9.25:1 as button label ground   */
+  --cyan-700:   #0e7490;   /* AA on paper  — 5.36:1 with white label         */
+  --cyan-800:   #0d7d8f;   /* ledge under cyan-400                           */
+  --cyan-950:   #0a5566;   /* ledge under cyan-700                           */
+  --cyan-ink:   #04212a;   /* label colour on a cyan-400 fill                */
+
+  --violet-300: #a78bfa;   /* AA on void  — 6.70:1                           */
+  --violet-600: #7c3aed;   /* AA on paper — 5.70:1. NOT #8b5cf6, see below.  */
+  --violet-800: #5b21b6;   /* ledge under violet-600                         */
+  --violet-900: #1a0f2e;   /* label colour on a violet-300 fill              */
+
+  /* Magenta is the alert/destructive hue and is never decorative.
+     If the interface is pink, something is wrong or something is gone. */
+  --magenta-400: #e879f9;  /* alert on void  */
+  --magenta-700: #c026a3;  /* alert on paper */
+
+  /* The brand gradient. The one place saturation is unconstrained.
+     Do not reuse these as UI colours -- they belong to the mark: the
+     wordmark's hash (.wm-hash in app.css) and the favicon, whose embedded
+     stops must match these. The five stops are per-band medians sampled
+     along a fitted gradient axis, not hand-picked; change them together
+     or not at all. */
+  --mark-1: #28f4fd;
+  --mark-2: #3d6bfa;
+  --mark-3: #ba53fb;
+  --mark-4: #e934fc;
+  --mark-5: #fa3ed6;
+  --mark-face: #000223;    /* the mark's ink, for dark fills behind the gradient */
+}
+
+/* ---------------------------------------------------------------------------
+   1. GROUND — per theme
+   ------------------------------------------------------------------------ */
+[data-theme="dark"] {
+  --ground:      var(--void-900);   /* the page behind everything            */
+  --surface:     var(--void-600);   /* panels, cards, the thing you read in  */
+  --surface-2:   var(--void-400);   /* raised: buttons, hover rows, chips    */
+  --raised:      var(--void-700);   /* headers and toolbars within a surface */
+
+  --line:        var(--void-300);   /* panel borders, decorative             */
+  --line-soft:   var(--void-500);   /* row dividers inside a panel           */
+  --line-strong: var(--void-200);   /* buttons: identified by fill + ledge,  */
+                                    /* so this border carries no information */
+  --line-control: #6a6378;          /* inputs: the border IS the only thing  */
+                                    /* identifying the field, so it must     */
+                                    /* clear 3:1 (WCAG 1.4.11)               */
+
+  --ink:         var(--ink-dark-100);
+  --ink-2:       var(--ink-dark-200);
+  --ink-3:       var(--ink-dark-300);
+
+  --ledge-neutral: var(--void-800); /* darker than surface-2, above ground   */
+  --alert:         var(--magenta-400);
+
+  /* On a near-black ground a drop shadow has nothing to fall onto. Depth on
+     dark comes from tonal separation and borders instead, so this is none. */
+  --elevation: none;
+
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --ground:      var(--paper-200);
+  --surface:     var(--paper-50);
+  --surface-2:   var(--paper-400);
+  --raised:      var(--paper-100);
+
+  --line:        var(--paper-500);
+  --line-soft:   var(--paper-300);
+  --line-strong: var(--paper-600);
+  --line-control: #8f81b0;          /* see the dark block for why this is    */
+                                    /* a separate token from --line-strong   */
+
+  --ink:         var(--ink-light-100);
+  --ink-2:       var(--ink-light-200);
+  --ink-3:       var(--ink-light-300);
+
+  --ledge-neutral: var(--paper-600);
+  --alert:         var(--magenta-700);
+
+  /* Light ground supports real shadow, so panels get it. This is the one
+     structural rule permitted to differ per theme, because it reflects a
+     physical fact about the grounds rather than a stylistic preference. */
+  --elevation: 0 1px 2px rgba(61,49,89,.05), 0 8px 24px rgba(139,92,246,.07);
+
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------------------------
+   2. ACCENT — per accent family, per theme
+
+   Every family must define the same four values. A component reads only
+   these, so switching families is a one-attribute change:
+
+     --accent        the hue itself: fills, links, active states, focus rings
+     --accent-ink    label colour ON an --accent fill (>= 4.5:1 against it)
+     --accent-wash   a low-saturation tint of --accent, for chips and washes
+     --ledge-accent  a darker shade of --accent, for the ledge under a fill
+   ------------------------------------------------------------------------ */
+
+/* per-theme (default) — cyan on dark, violet on light.
+   Each hue is optimal against its own ground. The cost is that the accent
+   changes hue when the theme flips; the benefit is the strongest contrast
+   figures of the three families. */
+[data-accent="per-theme"][data-theme="dark"],
+[data-theme="dark"]:not([data-accent]) {
+  --accent:       var(--cyan-400);
+  --accent-ink:   var(--cyan-ink);
+  --accent-wash:  rgba(34, 211, 238, .10);
+  --ledge-accent: var(--cyan-800);
+}
+[data-accent="per-theme"][data-theme="light"],
+[data-theme="light"]:not([data-accent]) {
+  --accent:       var(--violet-600);
+  --accent-ink:   var(--paper-50);
+  --accent-wash:  #f1eafe;
+  --ledge-accent: var(--violet-800);
+}
+
+/* violet — one hue, lightness tuned per ground.
+   Identity stays constant across the toggle. Clears AA on both. */
+[data-accent="violet"][data-theme="dark"] {
+  --accent:       var(--violet-300);
+  --accent-ink:   var(--violet-900);
+  --accent-wash:  rgba(167, 139, 250, .12);
+  --ledge-accent: var(--violet-600);
+}
+[data-accent="violet"][data-theme="light"] {
+  --accent:       var(--violet-600);
+  --accent-ink:   var(--paper-50);
+  --accent-wash:  #f1eafe;
+  --ledge-accent: var(--violet-800);
+}
+
+/* cyan — one hue, lightness tuned per ground.
+   Keeps the dark mode intact; the light teal drifts furthest from brand. */
+[data-accent="cyan"][data-theme="dark"] {
+  --accent:       var(--cyan-400);
+  --accent-ink:   var(--cyan-ink);
+  --accent-wash:  rgba(34, 211, 238, .10);
+  --ledge-accent: var(--cyan-800);
+}
+[data-accent="cyan"][data-theme="light"] {
+  --accent:       var(--cyan-700);
+  --accent-ink:   var(--paper-50);
+  --accent-wash:  #e0f6fb;
+  --ledge-accent: var(--cyan-950);
+}
+
+/* ---------------------------------------------------------------------------
+   3. SCALES — identical in every theme and accent
+   ------------------------------------------------------------------------ */
+:root {
+  /* --- type -------------------------------------------------------------
+     Three families, three jobs, no overlap:
+       display  headings and the wordmark
+       ui       every readable string: labels, prose, commit messages
+       mono     machine-generated values ONLY: hashes, counts, timestamps,
+                paths, byte sizes. Never prose. Mono is excellent at data
+                and stiff at sentences, which is why it is rationed.        */
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-ui:      'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono:    'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  /* Base is 13.5px, not 16px. This is dense developer tooling -- file trees,
+     tables, metadata -- and a 16px base pushes real work below the fold.
+     Prose contexts step up to --text-md. */
+  --text-2xs:  10.5px;  /* uppercase micro-labels, badges                   */
+  --text-xs:   11.5px;  /* mono data, fine print                            */
+  --text-sm:   12.5px;  /* secondary UI, nav, metadata                      */
+  --text-base: 13.5px;  /* default UI text, table cells                     */
+  --text-md:   15px;    /* prose, documentation body                        */
+  --text-lg:   19px;    /* section headings, repo titles                    */
+  --text-xl:   24px;
+  --text-2xl:  32px;
+  --text-3xl:  44px;    /* page titles only                                 */
+
+  --leading-tight: 1.25;
+  --leading-ui:    1.45;
+  --leading-prose: 1.62;
+
+  /* Negative tracking on display sizes only. At UI sizes it hurts. */
+  --tracking-display: -.022em;
+  --tracking-label:   .13em;   /* uppercase micro-labels need the opposite  */
+
+  /* --- space — 4px grid ------------------------------------------------- */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* --- radius ------------------------------------------------------------
+     Enough steps to express hierarchy, few enough to be memorable.        */
+  --radius-xs:   4px;    /* inline code, mono tags                          */
+  --radius-sm:   7px;    /* chips, nav items                                */
+  --radius-md:   9px;    /* buttons                                         */
+  --radius-lg:   11px;   /* panels, cards, dialogs                          */
+  --radius-full: 999px;  /* avatars, pill badges                            */
+
+  /* --- depth -------------------------------------------------------------
+     The ledge is the lit side of a solid block. Its colour comes from the
+     fill above it (--ledge-neutral / --ledge-accent), never from the border
+     palette -- a border token used as a shadow is brighter than the object
+     casting it on dark grounds, and the depth silently disappears.        */
+  --ledge:    3px;   /* filled controls              */
+  --ledge-sm: 2px;   /* small filled controls        */
+
+  /* --- motion ------------------------------------------------------------ */
+  --motion-press: 80ms;    /* button travel: must feel mechanical, not eased */
+  --motion-ui:    140ms;   /* hover, colour, background                      */
+  --ease:         cubic-bezier(.2, 0, .2, 1);
+
+  /* --- focus -------------------------------------------------------------
+     Always the accent, always offset. Offsetting is what keeps the ring
+     legible on a filled control, where an inset ring would vanish into
+     the fill. */
+  --focus-width:  2px;
+  --focus-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-press: 0ms; --motion-ui: 0ms; }
+}
