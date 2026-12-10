@@ -132,6 +132,12 @@
 
 				<h1 class="title" id="gate-title">hashboard</h1>
 				<p class="tagline">Boards and documents, for people and agents.</p>
+				<ul class="feats" aria-label="What you can do">
+					<li><Icon name="board" />Boards</li>
+					<li><Icon name="doc" />Documents</li>
+					<li><Icon name="bot" />Agents</li>
+					<li><Icon name="key" />API</li>
+				</ul>
 
 				<div class="notes">
 					{#if data.local.bootstrap}
@@ -186,11 +192,33 @@
 						</div>
 					{/if}
 				</div>
+				<!-- Cards travelling through three columns to done; gives way to any
+				     note above, so the card never carries both. Decorative. -->
+				<div class="flow" aria-hidden="true">
+					<Icon name="board" />
+					<span class="flow-cols">
+						{#each [0, 1, 2] as col (col)}
+							<span class="flow-col">
+								{#each [0, 1, 2, 3, 4, 5] as row (row)}<i style:--i={col * 6 + row}></i>{/each}
+							</span>
+						{/each}
+					</span>
+					<Icon name="check" />
+				</div>
 
 				<div class="ways">
 					{#if data.addon}
 						<a class="go" href={addonHref} rel="external" onclick={() => (leaving = true)}>
-							{data.addon.label}
+							{#if data.addon.logo}
+								<img
+									class="go-mark"
+									src={data.addon.logo.src}
+									alt=""
+									width={data.addon.logo.width}
+									height={data.addon.logo.height}
+								/>
+							{/if}
+							{leaving ? data.addon.pendingLabel : data.addon.label}
 							{@render arrow()}
 						</a>
 					{/if}
@@ -289,7 +317,9 @@
 			</section>
 		</div>
 
-		{#if delegated && !data.local.bootstrap}
+		{#if data.addon?.note}
+			<p class="help">{data.addon.note}</p>
+		{:else if delegated && !data.local.bootstrap}
 			<p class="help">New here? Your account is created the first time you sign in.</p>
 		{/if}
 	</div>
@@ -571,6 +601,82 @@
 		text-wrap: balance;
 	}
 
+	/* What hashboard is for, as four quiet chips. */
+	.feats {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 20px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.feats li {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		height: 30px;
+		padding: 0 11px;
+		border-radius: 6px;
+		box-shadow: inset 0 0 0 1px rgb(242 244 255 / 0.2);
+		background: rgb(242 244 255 / 0.05);
+		color: var(--g-ink-soft);
+		font-size: 12.5px;
+		font-weight: 500;
+	}
+	.feats :global(svg) {
+		width: 14px;
+		height: 14px;
+		color: var(--g-label);
+	}
+
+	/* Eighteen cards in three columns light up in turn, left to right, and land
+	   on the check: the board behind the card, told in one line. */
+	.flow {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin-top: 22px;
+		color: var(--g-label);
+	}
+	.notes:not(:empty) + .flow {
+		display: none;
+	}
+	.flow :global(svg) {
+		width: 15px;
+		height: 15px;
+		flex: 0 0 auto;
+	}
+	.flow-cols {
+		flex: 1;
+		display: flex;
+		gap: 16px;
+	}
+	.flow-col {
+		flex: 1;
+		display: flex;
+		justify-content: space-between;
+	}
+	.flow-col i {
+		width: 9px;
+		height: 9px;
+		border-radius: 2px;
+		background: rgb(242 244 255 / 0.14);
+		animation: lit 3.2s var(--g-ease) calc(var(--i) * 0.1s) infinite;
+	}
+	.flow-col:nth-child(1) i {
+		--lit: var(--mark-1);
+	}
+	.flow-col:nth-child(2) i {
+		--lit: var(--mark-2);
+	}
+	.flow-col:nth-child(3) i {
+		--lit: var(--mark-3);
+	}
+	.stage[data-state='opening'] .flow-col i {
+		animation-duration: 1.4s;
+		animation-delay: calc(var(--i) * 0.045s);
+	}
+
 	.gate input {
 		user-select: text;
 		-webkit-user-select: text;
@@ -667,6 +773,12 @@
 	.where {
 		font: 500 12px/1 var(--font-ui);
 		opacity: 0.7;
+	}
+	.go-mark {
+		display: block;
+		width: 24px;
+		height: 22px;
+		flex-shrink: 0;
 	}
 	.go-arrow {
 		position: absolute;
@@ -798,6 +910,17 @@
 			transform: translate(calc(100% + 26px), 0);
 		}
 	}
+	@keyframes lit {
+		0%,
+		70%,
+		100% {
+			background: rgb(242 244 255 / 0.14);
+		}
+		18%,
+		50% {
+			background: var(--lit);
+		}
+	}
 	@keyframes blink {
 		50% {
 			opacity: 0.25;
@@ -890,7 +1013,8 @@
 		.slot,
 		.sleeve,
 		.tile--moving,
-		.status i {
+		.status i,
+		.flow-col i {
 			animation: none !important;
 		}
 		.slot,
