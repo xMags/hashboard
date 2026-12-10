@@ -24,7 +24,7 @@ export class ValidationError extends ServiceError {}
 
 /**
  * Too many attempts. Distinct from Forbidden because the caller is not denied
- * — it is denied *now* — and because throwing it lets any surface share one
+ * (it is denied *now*), and because throwing it lets any surface share one
  * mapping instead of each handler assembling its own 429 response.
  */
 export class RateLimitError extends ServiceError {}

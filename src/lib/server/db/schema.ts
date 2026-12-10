@@ -31,7 +31,7 @@ const updatedAt = () =>
 // agent's own identity.
 // Roles are instance-wide: 'admin' manages users/settings/invites; 'super' is
 // the bootstrap admin (earliest human) and can never be modified by another
-// admin. Agents never carry a role — they inherit their owner's.
+// admin. Agents never carry a role; they inherit their owner's.
 export const principals = sqliteTable(
 	'principals',
 	{
@@ -69,7 +69,7 @@ export const principals = sqliteTable(
 		check('principals_agent_role_ck', sql`${t.kind} = 'human' OR ${t.role} = 'user'`)
 		// "Only agents can be disabled" is deliberately NOT a CHECK, unlike the
 		// invariants above. Adding one to an existing table forces SQLite to
-		// rebuild it (create-copy-drop-rename) — workable now that migrations
+		// rebuild it (create-copy-drop-rename), workable now that migrations
 		// run with FK enforcement off (client.ts#applyMigrations), but still a
 		// rewrite of the most-referenced table in the schema, with only a
 		// post-commit foreign_key_check behind it. Not worth it for this rule;
@@ -79,7 +79,7 @@ export const principals = sqliteTable(
 
 // Local username/password login, separate from principals on purpose: Actor is
 // the raw principals row and flows into API responses, so the hash must live
-// where it can never be selected by accident. Humans only (service-enforced —
+// where it can never be selected by accident. Humans only (service-enforced:
 // a CHECK can't reach across tables). Usernames are stored lowercase.
 export const localCredentials = sqliteTable('local_credentials', {
 	principalId: text('principal_id')
@@ -94,7 +94,7 @@ export const localCredentials = sqliteTable('local_credentials', {
 // Instance-wide toggles, a single CHECK-pinned row seeded by the migration.
 // registration_enabled is the master switch for local registration (OIDC
 // provisioning is governed by the IdP); invite_only additionally requires a
-// valid invite code. Both default OFF — a fresh instance bootstraps through
+// valid invite code. Both default OFF; a fresh instance bootstraps through
 // the zero-humans exception in registerLocal.
 export const instanceSettings = sqliteTable(
 	'instance_settings',
@@ -144,10 +144,10 @@ export const apiTokens = sqliteTable(
 );
 
 // NOTE on all three visibility columns: the enum is TypeScript-level only (no
-// CHECK — values are service-validated), and the SQL DEFAULT 'public' is
+// CHECK; values are service-validated), and the SQL DEFAULT 'public' is
 // vestigial. SQLite cannot change a column default without rebuilding the
-// table — ceremony a cosmetic default doesn't justify (see the migration note
-// in CLAUDE.md) — so services write the real default ('private') explicitly
+// table, ceremony a cosmetic default doesn't justify (see the migration note
+// in CLAUDE.md), so services write the real default ('private') explicitly
 // on every insert.
 export const boards = sqliteTable('boards', {
 	id: id(),
@@ -309,7 +309,7 @@ export const cardAssignees = sqliteTable(
 	]
 );
 
-// A card referencing a document — many-to-many, distinct from the one-to-one
+// A card referencing a document: many-to-many, distinct from the one-to-one
 // ownership of a card's description (cards.doc_id). Standalone docs only,
 // service-enforced (a CHECK cannot reach across tables). Deleting either end
 // deletes the link; the activity log keeps the story via data.docId.
@@ -332,11 +332,11 @@ export const cardDocLinks = sqliteTable(
 
 // A file attached to exactly one card or standalone document. The subject XOR
 // mirrors `comments`; it is a CHECK from the start because SQLite cannot gain
-// one later without rebuilding the table (heavyweight — see the migration
+// one later without rebuilding the table (heavyweight; see the migration
 // note in CLAUDE.md), so the shape was decided before the first row existed.
 //
 // CARD DESCRIPTION DOCS ARE NOT VALID SUBJECTS (service-enforced, like
-// card_doc_links — a CHECK cannot reach across tables). A card's description
+// card_doc_links: a CHECK cannot reach across tables). A card's description
 // is the card's body, so a file dropped into it belongs to the CARD; without
 // that rule one card would show two attachment lists that no rule keeps in
 // agreement.
@@ -345,7 +345,7 @@ export const cardDocLinks = sqliteTable(
 // synchronously, so a blob column would mean loading every file entirely into
 // memory to serve it, and would bloat the database file that README tells you
 // to `VACUUM INTO` for backups. The path is DERIVED from `id` (see
-// server/storage.ts) rather than stored — a path column is one that can lie.
+// server/storage.ts) rather than stored; a path column is one that can lie.
 //
 // No visibility column: the subject's is authoritative, exactly as a card
 // doc's is its card's. `sha256` is the ETag source, not a dedup key.

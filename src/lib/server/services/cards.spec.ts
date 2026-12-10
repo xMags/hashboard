@@ -106,7 +106,7 @@ describe('listLooseCards (inbox)', () => {
 		const inbox = listLooseCards(db, alice).map((c) => c.id);
 		expect(inbox).toContain(mine.id);
 		expect(inbox).not.toContain(theirs.id);
-		// still reachable directly — just not in the inbox
+		// still reachable directly, just not in the inbox
 		expect(getCard(db, alice, theirs.id).id).toBe(theirs.id);
 	});
 });
@@ -123,7 +123,7 @@ describe('gates', () => {
 			ForbiddenError
 		);
 		expect(() => archiveCard(db, bob, card.id)).toThrowError(ForbiddenError);
-		// public is read-only outside the household — content edits too
+		// public is read-only outside the household, content edits too
 		expect(() => updateCard(db, bob, card.id, { title: 'renamed' })).toThrowError(ForbiddenError);
 		archiveCard(db, alice, card.id);
 		expect(listBoardCards(db, alice, board.id).map((c) => c.id)).not.toContain(card.id);

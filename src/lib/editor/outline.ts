@@ -11,7 +11,7 @@ export type HeadingAnchor = OutlineEntry & { pos: number; size: number };
  *
  * This is the same list the server computes with `markdownOutline` over the
  * stored markdown, and the page prefers THIS one the moment the editor is up.
- * Not an optimisation — a correctness argument. The server's copy is a snapshot
+ * Not an optimisation; a correctness argument. The server's copy is a snapshot
  * of the last save, so a heading typed a second ago is not in it, and autosave
  * cannot refresh it without re-running the whole page load on every keystroke.
  * More importantly, the outline and the ids the outline links to have to agree,
@@ -19,14 +19,14 @@ export type HeadingAnchor = OutlineEntry & { pos: number; size: number };
  * have one: the rail and `headingAnchors` are the same walk of the same
  * document, so a heading cannot be listed under an id it does not carry.
  *
- * The server's copy still matters — it renders the rail before hydration, and
+ * The server's copy still matters: it renders the rail before hydration, and
  * it is what the markdown and JSON renditions serve.
  */
 export function documentOutline(doc: PMNode): HeadingAnchor[] {
 	const slug = createSlugger();
 	const anchors: HeadingAnchor[] = [];
 	// `descendants`, not `forEach`: markdown allows a heading inside a blockquote
-	// or a list item, and the renderer lists those too — missing one here would
+	// or a list item, and the renderer lists those too; missing one here would
 	// shift every later duplicate suffix out of step with the stored outline.
 	doc.descendants((node, pos) => {
 		if (node.type !== schema.nodes.heading) return true;

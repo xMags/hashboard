@@ -38,7 +38,7 @@ describe('household', () => {
 		expect(fromHuman).not.toContain(bob.id);
 	});
 
-	it('is empty for Guest — anonymous visitors own nothing', () => {
+	it('is empty for Guest: anonymous visitors own nothing', () => {
 		const { db, guest } = setup();
 		expect(household(db, guest)).toEqual([]);
 	});
@@ -100,7 +100,7 @@ describe('assignment', () => {
 		expect(getCard(db, alice, card.id).id).toBe(card.id);
 	});
 
-	it('opens a private board to principals assigned to a card on it — read, not write', () => {
+	it('opens a private board to principals assigned to a card on it (read, not write)', () => {
 		const { db, alice, bob } = setup();
 		const board = createBoard(db, bob, { name: 'bob private' });
 		const column = createColumn(db, bob, { boardId: board.id, name: 'todo' });

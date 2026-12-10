@@ -8,7 +8,7 @@ import { getPrincipal } from './services/principals';
  * Assert the actor the hooks gate has already guaranteed.
  *
  * Every page under `(app)` is behind `hooks.server.ts`, which redirects an
- * anonymous browser to sign-in before a load ever runs — so this narrows
+ * anonymous browser to sign-in before a load ever runs, so this narrows
  * `Actor | null` to `Actor` rather than handling a case that can occur.
  *
  * The redirect is the fail-safe, not the mechanism. If the gate is ever
@@ -21,7 +21,7 @@ export function actorOrRedirect(locals: App.Locals): Actor {
 }
 
 /**
- * The viewer, or the Guest principal for an anonymous browser — ONLY for the
+ * The viewer, or the Guest principal for an anonymous browser, ONLY for the
  * three shareable resource pages (/boards/:id, /cards/:id, /docs/:id), whose
  * loads run access checks that answer for Guest via visibility modes. Every
  * other page keeps actorOrRedirect. Pages distinguish "signed in" via

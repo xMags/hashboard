@@ -78,7 +78,7 @@
 		return out;
 	});
 
-	// Everything resets when the palette opens — it is a launcher, not a page.
+	// Everything resets when the palette opens; it is a launcher, not a page.
 	$effect(() => {
 		if (!open) return;
 		query = '';
@@ -146,7 +146,7 @@
 			if (mode !== 'search') create();
 			else if (items[selected]) activate(items[selected]);
 		} else if (e.key === 'Escape' && mode !== 'search') {
-			// One level back, not closed — dismissable handles the outer Escape.
+			// One level back, not closed; dismissable handles the outer Escape.
 			e.stopPropagation();
 			mode = 'search';
 			query = '';

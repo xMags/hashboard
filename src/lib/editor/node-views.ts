@@ -12,7 +12,7 @@ import type {
  *
  * Needs a node view rather than a `toDOM` spec for two reasons: the checkbox
  * has to be clickable (a `toDOM` hole cannot carry an event listener), and it
- * must sit OUTSIDE the editable content — otherwise the caret can be placed
+ * must sit OUTSIDE the editable content; otherwise the caret can be placed
  * inside the box and Backspace deletes the checkbox rather than the text.
  */
 class TaskItemView implements NodeView {

@@ -1,7 +1,7 @@
 /**
  * The editor's save state, lifted out of the editor component.
  *
- * The design puts this indicator in the DOCUMENT TOOLBAR, next to the title —
+ * The design puts this indicator in the DOCUMENT TOOLBAR, next to the title,
  * not next to the prose. The editor is the only thing that knows the state, and
  * the toolbar is the only thing that knows where it goes, so the editor
  * publishes it and the page renders it. Keeping the type here (rather than
@@ -12,7 +12,7 @@
  * `unsaved` is distinct from `saving` on purpose: between a keystroke and the
  * request actually going out there is a deliberate pause (see the autosave
  * pacing in DocEditor), and showing "saving…" during it claims something that
- * is not happening. The two states also mean different things to the reader —
+ * is not happening. The two states also mean different things to the reader:
  * "your work is in flight" versus "your work is still only in this tab".
  */
 export type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'conflict' | 'error';

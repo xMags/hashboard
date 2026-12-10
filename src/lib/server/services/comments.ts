@@ -66,7 +66,7 @@ export function listDocComments(db: Db, actor: Actor, docId: string): Comment[] 
 /**
  * Author-household, or the SUBJECT's administrator (moderation): the creator
  * of a card or doc may remove any comment on it. The moderation leg is also
- * the only path by which a Guest comment ever gets deleted — Guest's
+ * the only path by which a Guest comment ever gets deleted: Guest's
  * household is empty, so no one is ever "the author" of an anonymous comment.
  * Raw subject fetches on purpose: the moderator's administer right IS the
  * access, and an author may delete their comment on a subject they can no

@@ -11,7 +11,7 @@ bun.lockb
 
 # The design language, ported from the hand-authored source of truth.
 #
-# Both files are deliberately dense — one rule per line, aligned comment
+# Both files are deliberately dense: one rule per line, aligned comment
 # blocks, sections numbered so the layering argument reads top to bottom.
 # Prettier expands every rule onto its own set of lines, which would triple
 # their length, break the alignment the comments depend on, and make each of

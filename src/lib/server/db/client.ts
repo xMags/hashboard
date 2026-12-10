@@ -29,14 +29,14 @@ export function createDb(
 // DATABASE_URL). FK enforcement must be off while the migrator runs: SQLite
 // executes a table rebuild (drop column, add CHECK, …) as create-new → copy →
 // DROP TABLE → rename, and with enforcement on that DROP fails against any
-// populated inbound foreign keys. Only the connection can lift enforcement —
+// populated inbound foreign keys. Only the connection can lift enforcement:
 // `PRAGMA foreign_keys` is a no-op inside a transaction, and drizzle's
-// migrator wraps all pending migrations in one — so migration SQL can never
+// migrator wraps all pending migrations in one, so migration SQL can never
 // do it for itself. The foreign_key_check afterwards stands in for the
 // enforcement that was off, but it runs after the migrator's COMMIT: it
 // detects a bad migration rather than rolling it back, which is why CLAUDE.md
 // mandates rehearsing migrations against a snapshot of a populated database.
-// Mirrored in scripts/migrate.mjs (plain JS — production installs can't run
+// Mirrored in scripts/migrate.mjs (plain JS; production installs can't run
 // these TS sources); keep the two in sync.
 export function applyMigrations(
 	db: BetterSQLite3Database<typeof schema> & { $client: SqliteClient }

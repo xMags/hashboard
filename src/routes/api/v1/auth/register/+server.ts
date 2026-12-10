@@ -8,7 +8,7 @@ import { registerLocal } from '$lib/server/services/local-auth';
 import { createSession } from '$lib/server/services/sessions';
 import { json } from '@sveltejs/kit';
 
-// Open to the internet (exempted in hooks.server.ts), hence the limiter —
+// Open to the internet (exempted in hooks.server.ts), hence the limiter,
 // keyed by IP alone, since the username differs on every probing attempt.
 const limiter = new RateLimiter(10, 15 * 60 * 1000);
 

@@ -33,7 +33,7 @@ const FEED_MAX = 500;
 export const load: PageServerLoad = ({ locals, params, url }) => {
 	// Link-shareable page: anonymous visitors run as Guest, and the access
 	// checks below answer per visibility mode. `viewer` stays the signed-in
-	// principal or null — the payload is trimmed for the anonymous case.
+	// principal or null; the payload is trimmed for the anonymous case.
 	const viewer = locals.actor;
 	const actor = viewerOrGuest(locals);
 
@@ -52,7 +52,7 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 	}
 
 	// Placement, for the breadcrumb. A loose card has none, and cascade flows
-	// downward only — a link-shared card on a private board is readable while
+	// downward only: a link-shared card on a private board is readable while
 	// its board is not, so an invisible container degrades to the boardless
 	// crumb rather than failing the page.
 	let board = null;
@@ -80,7 +80,7 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 	const feed = enrichFeed(db, actor, feedRows.slice(0, feedLimit)).map(feedItemView);
 
 	// Anonymous payloads resolve only the principals and labels the page
-	// actually renders — the full instance directory/palette is signed-in
+	// actually renders; the full instance directory/palette is signed-in
 	// material, not internet material.
 	const principals = viewer
 		? principalDirectory(listPrincipals(db))

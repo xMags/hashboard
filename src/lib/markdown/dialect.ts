@@ -6,7 +6,7 @@ import { fenceLanguage, highlightHtml } from './highlight';
 export type MarkdownPlugin = (md: Md) => void;
 
 /**
- * hashboard's markdown dialect — defined once, used by three surfaces:
+ * hashboard's markdown dialect, defined once, used by three surfaces:
  *
  *   1. the read-only renderer (`render.ts`), for card descriptions and the
  *      document reading state,
@@ -15,13 +15,13 @@ export type MarkdownPlugin = (md: Md) => void;
  *   3. nothing else. If a fourth surface appears it uses this too.
  *
  * The three MUST agree. If the reader accepted a construct the editor did not,
- * opening a document would silently drop it on the next save — and `docs`
+ * opening a document would silently drop it on the next save, and `docs`
  * content is what the `.md` rendition serves to agents, so a drop is not a
  * cosmetic bug.
  *
  * `html: false` is the load-bearing option: raw HTML in a document is escaped
  * rather than passed through. Documents are written by authenticated principals
- * and by agents, and are read by everyone who can see the card — so unescaped
+ * and by agents, and are read by everyone who can see the card, so unescaped
  * HTML would be a stored-XSS vector reachable by anyone who can write a
  * comment-shaped string. Escaping at the parser means there is no sanitiser to
  * keep correct, and no sanitiser dependency to keep patched.
@@ -29,15 +29,15 @@ export type MarkdownPlugin = (md: Md) => void;
 export function createMarkdownIt(): Md {
 	// The default preset, which is CommonMark plus GFM tables and
 	// strikethrough. `typographer` stays off: it rewrites quotes and dashes,
-	// and this markdown is round-tripped back into storage — a renderer that
+	// and this markdown is round-tripped back into storage; a renderer that
 	// edits the author's punctuation would make every save a diff.
 	return MarkdownIt({
-		html: false, // see above — not negotiable
+		html: false, // see above; not negotiable
 		linkify: true,
 		breaks: false,
 		typographer: false,
 		// Fenced code gets hljs classes; '' falls back to markdown-it's own
-		// escaping. Only the renderer reads this — the editor's parser carries
+		// escaping. Only the renderer reads this; the editor's parser carries
 		// code as plain text and highlights it with decorations instead
 		// (editor/highlight.ts), from the same lowlight parse.
 		highlight: (code, lang) => highlightHtml(code, fenceLanguage(lang)) ?? ''

@@ -7,7 +7,7 @@
 	 * `{@html}` is safe here because `renderMarkdown` runs markdown-it with
 	 * `html: false`: raw HTML in a document is escaped at parse time, so the
 	 * string arriving here contains no author-supplied markup. That property is
-	 * asserted in markdown.spec.ts — if it ever regresses, every card
+	 * asserted in markdown.spec.ts. If it ever regresses, every card
 	 * description in the instance becomes an XSS vector, so the test matters
 	 * more than it looks.
 	 */
@@ -19,7 +19,7 @@
 <div class="prose" class:prose--compact={compact}>
 	<!-- The escaping happens at the PARSER, not here: renderMarkdown runs
 	     markdown-it with `html: false`, so raw HTML in a document is escaped into
-	     text before it ever reaches this string. Asserted in markdown.spec.ts —
+	     text before it ever reaches this string. Asserted in markdown.spec.ts:
 	     that test is what keeps this line safe. -->
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html html}

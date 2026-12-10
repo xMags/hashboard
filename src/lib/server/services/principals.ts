@@ -7,7 +7,7 @@ import { household, type Actor } from './access';
 import { record } from './activity';
 
 /**
- * How many humans exist — the bootstrap gate shared by both sign-in paths.
+ * How many humans exist: the bootstrap gate shared by both sign-in paths.
  * The migration-seeded Guest is kind 'human' but is nobody: counting it would
  * make a fresh instance look populated, so the first real registrant would
  * neither bootstrap to super nor see the open-registration path.
@@ -43,7 +43,7 @@ export function ensureHumanFromOidc(
 	}
 	// The first human to ever sign in becomes the superadmin, exactly like the
 	// first local registration. Without this, an OIDC-first instance has no
-	// admin and no way to mint one — setRole caps at 'admin' and itself
+	// admin and no way to mint one: setRole caps at 'admin' and itself
 	// requires an admin. In-transaction so two racing first logins cannot
 	// both bootstrap.
 	return db.transaction((tx) => {
@@ -136,7 +136,7 @@ function ownedAgent(db: Db, actor: Actor, id: string) {
 }
 
 /**
- * Deactivate an agent. There is no delete — see `principals.disabled_at`.
+ * Deactivate an agent. There is no delete; see `principals.disabled_at`.
  *
  * Two things stop as of now: its tokens no longer authenticate (`verifyToken`),
  * and it comes off every card it was assigned to. The unassignments are
@@ -218,7 +218,7 @@ export function listPrincipals(db: Db): Actor[] {
 }
 
 /**
- * Just the named principals — for anonymous page payloads, which must resolve
+ * Just the named principals, for anonymous page payloads, which must resolve
  * the names actually referenced (authors, assignees, feed actors) without
  * shipping the instance's whole user directory to the internet.
  */
@@ -230,7 +230,7 @@ export function listPrincipalsById(db: Db, ids: string[]): Actor[] {
 
 /**
  * Linking, direction 2: attach an OIDC identity to the logged-in principal
- * (a local account connecting Authentik). Explicit-only — identities are
+ * (a local account connecting Authentik). Explicit-only: identities are
  * never matched by email, which is unverified. Unlike ensureHumanFromOidc,
  * this does not overwrite the profile: the account already has an identity;
  * the IdP's email only fills a blank.

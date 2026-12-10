@@ -45,7 +45,7 @@ describe('linkDoc', () => {
 		expect(cardFeed(db, card.id).filter((e) => e.type === 'card.doc_linked')).toHaveLength(1);
 	});
 
-	it('refuses card descriptions — ownership is not reference', () => {
+	it('refuses card descriptions: ownership is not reference', () => {
 		const { db, alice } = setup();
 		const card = createCard(db, alice, { title: 'card' });
 		const other = createCard(db, alice, { title: 'other' });
@@ -81,7 +81,7 @@ describe('linkDoc', () => {
 });
 
 describe('link visibility asymmetries', () => {
-	it('linked docs ride along with their card — the cascade IS the share', () => {
+	it('linked docs ride along with their card: the cascade IS the share', () => {
 		const { db, alice, bob } = setup();
 		const card = createCard(db, alice, { title: 'public card', visibility: 'public' });
 		const doc = createDoc(db, alice, { title: 'diary' }); // private on its own

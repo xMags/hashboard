@@ -8,7 +8,7 @@ import type { RequestHandler } from './$types';
 // Stateless streamable HTTP: every POST is an independent JSON-RPC exchange
 // authenticated by the bearer token (the hooks gate guarantees an actor).
 // A fresh server+transport pair per request keeps requests isolated and fits
-// the sync service layer — no session state to manage.
+// the sync service layer, with no session state to manage.
 export const POST: RequestHandler = async (event) => {
 	const actor = actorOf(event);
 	const server = buildMcpServer(db, actor);

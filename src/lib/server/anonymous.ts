@@ -1,5 +1,5 @@
 /**
- * THE anonymous surface — the complete list of requests allowed past the
+ * THE anonymous surface: the complete list of requests allowed past the
  * hooks gate without an actor, added for link-based sharing (visibility
  * `link-read` / `link-write` / `public`). Everything else stays behind auth
  * exactly as before.
@@ -18,8 +18,8 @@
  */
 
 /**
- * The three shareable resource pages — the canonical URLs that ARE the share
- * links — plus their `__data.json` forms: SvelteKit fetches those for
+ * The three shareable resource pages (the canonical URLs that ARE the share
+ * links), plus their `__data.json` forms: SvelteKit fetches those for
  * client-side navigation, `invalidateAll`, the board page's card overlay
  * (`preloadData`), and `?feed=` paging, so blocking them would break the
  * anonymous UI while the page itself renders fine.
@@ -31,7 +31,7 @@ const PAGE = /^\/(boards|cards|docs)\/[^/]+(\/__data\.json)?$/;
  * grant: a file on a link-shared card is part of what the link shares, and an
  * `<img>` on an anonymously-rendered page fetches without credentials. The
  * handler asserts the SUBJECT's read for every request, so this widens
- * reachability only — an attachment on a private card still answers 401.
+ * reachability only; an attachment on a private card still answers 401.
  */
 const ATTACHMENT = /^\/attachments\/[^/]+$/;
 
@@ -52,7 +52,7 @@ const API: Array<{ method: string; pattern: RegExp }> = [
 	// commenting requires write on the subject
 	{ method: 'POST', pattern: /^\/api\/v1\/(cards|docs)\/[^/]+\/comments$/ },
 	// uploading requires write on the subject, and is additionally held down by
-	// a smaller per-file ceiling for Guest plus a per-IP limiter (see api.ts) —
+	// a smaller per-file ceiling for Guest plus a per-IP limiter (see api.ts):
 	// a leaked link-write URL costs bytes on someone's disk, not just rows.
 	// Listing and deleting attachments stay authenticated.
 	// (the ?filename= query is not part of the pathname this matches)

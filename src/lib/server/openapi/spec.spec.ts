@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { operations, openApiSpec, renderLlmsTxt } from './spec';
 
-// The document is assembled from three hand-wired seams — the operations
-// registry, the response-component registry, and buildPaths gluing them — so
+// The document is assembled from three hand-wired seams (the operations
+// registry, the response-component registry, and buildPaths gluing them), so
 // these tests hold the glue: every operation documents its response, and every
 // $ref lands on a component that exists.
 

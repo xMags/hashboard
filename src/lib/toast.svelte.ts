@@ -1,5 +1,5 @@
 /**
- * Transient failure messages for things that happen away from a form — a card
+ * Transient failure messages for things that happen away from a form: a card
  * move the server rejected, a token that could not be revoked.
  *
  * Deliberately not used for success: the app confirms success by showing the

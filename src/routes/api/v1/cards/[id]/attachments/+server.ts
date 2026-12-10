@@ -6,7 +6,7 @@ export const GET = api((event) => listCardAttachments(db, actorOf(event), event.
 
 // Uploading is a write on the card; link-write cards accept Guest uploads,
 // under the smaller anonymous ceiling and the per-IP limiter in readUpload.
-// The body is raw bytes, not a form — see readUpload for why that is forced.
+// The body is raw bytes, not a form; see readUpload for why that is forced.
 export const POST = api(async (event) => {
 	const actor = actorOrGuest(event);
 	const { filename, bytes } = await readUpload(event, actor);

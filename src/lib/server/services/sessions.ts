@@ -14,7 +14,7 @@ export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const RENEW_BELOW_MS = SESSION_TTL_MS / 2;
 const TOUCH_INTERVAL_MS = 60 * 60 * 1000;
 
-/** Humans only — agents authenticate with API tokens. Sweeps expired rows. */
+/** Humans only; agents authenticate with API tokens. Sweeps expired rows. */
 export function createSession(db: Db, principal: Actor): { raw: string; session: Session } {
 	if (principal.kind !== 'human') {
 		throw new ValidationError('sessions are for humans; agents use API tokens');

@@ -32,7 +32,7 @@
 
 	// Writable derived: a drop reorders it optimistically, and it re-seeds from
 	// the server whenever new data arrives. That is what makes the server the
-	// tiebreaker — an optimistic move the API rejects is corrected on the next
+	// tiebreaker: an optimistic move the API rejects is corrected on the next
 	// load, without a separate effect to keep the two in step.
 	let groups = $derived(build(data.columns, data.cards));
 
@@ -52,7 +52,7 @@
 		const url = new URL(page.url);
 		if (next.length) url.searchParams.set('labels', next.join(','));
 		else url.searchParams.delete('labels');
-		// A query-param-only update of the CURRENT url — no route to resolve.
+		// A query-param-only update of the CURRENT url; no route to resolve.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		replaceState(url, page.state);
 	}
@@ -68,7 +68,7 @@
 	let boardName = $derived(data.board.name);
 	let boardDescription = $derived(data.board.description ?? '');
 
-	/** The board's archive, fetched on demand — not part of the main payload. */
+	/** The board's archive, fetched on demand, not part of the main payload. */
 	type ArchivedPayload = {
 		columns: Array<{ id: string; name: string }>;
 		cards: Array<{ id: string; title: string }>;
@@ -91,7 +91,7 @@
 	 * Open a card as an overlay, with the URL becoming /cards/:id.
 	 *
 	 * `preloadData` runs the card page's own load, so the overlay is populated
-	 * by exactly the same server code that renders the standalone page — there
+	 * by exactly the same server code that renders the standalone page; there
 	 * is no second, overlay-shaped query to keep in step. If the load fails or
 	 * this is not a client-side navigation, fall through to a real navigation
 	 * so the card still opens.
@@ -110,7 +110,7 @@
 	 * Re-read the open card WITHOUT navigating.
 	 *
 	 * The overlay renders from `page.state`, and SvelteKit resets that state on
-	 * every navigation — including the one `invalidateAll()` performs. Calling
+	 * every navigation, including the one `invalidateAll()` performs. Calling
 	 * it from inside the overlay therefore unmounted the overlay mid-edit and
 	 * left the URL pointing at a card that was no longer on screen. So the
 	 * refresh re-runs the card's own load through `preloadData` and swaps the
@@ -126,7 +126,7 @@
 		if (!current) return;
 		const href = routes.card(current.card.id);
 		// `preloadData` memoises by href, so asking a second time hands back the
-		// FIRST answer — which, after a mutation, is exactly the stale one. The
+		// FIRST answer, which, after a mutation, is exactly the stale one. The
 		// card's load reads only `?feed=` and ignores every other parameter, so
 		// varying one is enough to make it run again. It never reaches the
 		// address bar: the fresh data is stored under the clean href below.
@@ -142,7 +142,7 @@
 
 	/**
 	 * The board's own data is refreshed once the overlay closes, by whichever
-	 * route closed it — the close button, Escape, or the browser's Back. Doing
+	 * route closed it: the close button, Escape, or the browser's Back. Doing
 	 * it on close rather than on mutation is what keeps the overlay alive.
 	 */
 	let boardStale = false;
@@ -211,7 +211,7 @@
 			return;
 		}
 		await invalidateAll();
-		// Boards are set up a few columns at a time — todo, doing, done — so the
+		// Boards are set up a few columns at a time (todo, doing, done), so the
 		// composer stays open and focused for the next one instead of making you
 		// find "+ Add column" again between each. Escape or Cancel closes it.
 		columnInput?.focus();
@@ -317,7 +317,7 @@
 	}
 </script>
 
-<svelte:head><title>{data.board.name} — hashboard</title></svelte:head>
+<svelte:head><title>{data.board.name} · hashboard</title></svelte:head>
 
 <div class="boardbar">
 	<div class="boardbar-title">
@@ -498,7 +498,7 @@
 		     nothing to drop, and one obvious next step. -->
 		<div class="boardempty">
 			<Empty heading="An empty board">
-				Columns give cards somewhere to be — most boards start with a todo, doing, done.
+				Columns give cards somewhere to be. Most boards start with a todo, doing, done.
 				{#snippet action()}
 					{#if data.canWrite}
 						<button class="btn btn--sm btn--primary" onclick={() => (addingColumn = true)}>
@@ -739,7 +739,7 @@
 {/if}
 
 <style>
-	/* The filter menu's label swatch — the same dot as `.label i`, without the
+	/* The filter menu's label swatch: the same dot as `.label i`, without the
 	   chip around it. */
 	.swatch {
 		width: 7px;
@@ -840,7 +840,7 @@
 		width: 100%;
 	}
 
-	/* Archive panel: a flat strip under the board bar, not a board column —
+	/* Archive panel: a flat strip under the board bar, not a board column;
 	   restoring is administration, not board work. */
 	.archpanel {
 		margin: 0 var(--space-6);

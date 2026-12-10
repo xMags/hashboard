@@ -9,7 +9,7 @@
 	 * rather than colour because the accent is already committed to
 	 * interaction, and a second hue would need a token the brand does not have.
 	 *
-	 * `me` marks the signed-in principal and is deliberately unstyled — see the
+	 * `me` marks the signed-in principal and is deliberately unstyled; see the
 	 * note on `.pr--me` in app.css §5. `identity` is the accented one, and there
 	 * is exactly one per screen: the avatar in the topbar.
 	 */

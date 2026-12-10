@@ -16,11 +16,11 @@ import { undoInputRule } from './input-rules';
  * ```` ```lang ```` + Enter → a fenced code block.
  *
  * The input rule in input-rules.ts already does this for ```` ```lang ```` +
- * SPACE, but input rules only run on typed text and Enter is a keydown — so
+ * SPACE, but input rules only run on typed text and Enter is a keydown, so
  * the completion everyone actually tries (three backticks, Enter) never
  * reached it. This command is that missing half: a paragraph holding exactly
  * a fence marker converts in place, and the marker's info string becomes the
- * block's language — which is how a language is chosen; there is no picker.
+ * block's language, which is how a language is chosen; there is no picker.
  */
 const fenceOnEnter: Command = (state, dispatch) => {
 	const { $head, empty } = state.selection;
@@ -44,8 +44,8 @@ const fenceOnEnter: Command = (state, dispatch) => {
  * code block, but a document that STARTS with one has the mirror problem: no
  * caret position exists above it, and unlike a heading there is no way to
  * split your way out. A standing first-paragraph invariant would be the wrong
- * mirror — most documents open with a heading, and each would grow a visible
- * empty line — so the escape is on demand instead: ArrowUp on the block's
+ * mirror (most documents open with a heading, and each would grow a visible
+ * empty line), so the escape is on demand instead: ArrowUp on the block's
  * first line inserts a paragraph above and moves the caret into it. Left
  * empty, that paragraph serializes to nothing (see serializeMarkdown).
  */
@@ -116,7 +116,7 @@ export function editorKeymap(): Plugin[] {
 			'Shift-Mod-0': setBlockType(nodes.paragraph),
 
 			// Undo the transformation an input rule just made, rather than
-			// deleting a character — so typing `# ` and immediately regretting
+			// deleting a character, so typing `# ` and immediately regretting
 			// it gives back "# " instead of an empty heading.
 			Backspace: undoInputRule
 		}),

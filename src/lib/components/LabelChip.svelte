@@ -6,7 +6,7 @@
 	 * A label: a hue dot beside an `--ink-2` name, never a saturated fill.
 	 *
 	 * The name carries the meaning, so the hue is only a fast index and is
-	 * allowed to be decorative — which is why it is not held to 4.5:1 while
+	 * allowed to be decorative, which is why it is not held to 4.5:1 while
 	 * every other colour in the system is.
 	 *
 	 * `dotOnly` is the compressed form, for where the name already sits beside

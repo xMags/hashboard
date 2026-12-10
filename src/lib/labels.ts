@@ -8,7 +8,7 @@
  *   1. The label NAME is always `--ink-2`; the hue is a dot beside it, never a
  *      fill and never the text colour. That is CSS's job (`.label i`).
  *   2. MAGENTA IS NOT IN THE PALETTE. A user-creatable magenta label would
- *      make `--alert` — "something is broken or gone" — mean nothing within a
+ *      make `--alert` ("something is broken or gone") mean nothing within a
  *      week. This module is the gate: the labels UI offers exactly this list.
  */
 export const LABEL_COLORS = [
@@ -37,7 +37,7 @@ export function isLabelColor(value: string): value is LabelColor {
  *
  * The column is free text and the REST API accepts any string, so a label
  * created through the API can hold something outside the palette. Rather than
- * refusing to render it, an unrecognised value falls back to slate — a label
+ * refusing to render it, an unrecognised value falls back to slate. A label
  * whose hue is wrong is a cosmetic problem; a label that fails to render is a
  * card whose metadata silently disappeared.
  */
@@ -49,7 +49,7 @@ export function labelClass(color: string | null | undefined): string {
  * The rail's board dot.
  *
  * `boards` has no colour column, and adding one would be a migration for pure
- * decoration — the dot exists so a board is findable in a list by shape, not
+ * decoration; the dot exists so a board is findable in a list by shape, not
  * to carry meaning. Deriving it from the id gives every board a stable,
  * distinct-enough hue for free, and it never has to be chosen, stored or
  * migrated. Same palette as labels, so nothing new enters the design.

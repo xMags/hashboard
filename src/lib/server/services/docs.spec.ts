@@ -132,7 +132,7 @@ describe('doc visibility', () => {
 		expect(getDoc(db, bob, doc.id).visibility).toBe('public');
 	});
 
-	it('setDocVisibility refuses card docs — they inherit the card', () => {
+	it('setDocVisibility refuses card docs: they inherit the card', () => {
 		const { db, alice } = setup();
 		const card = createCard(db, alice, { title: 'a card' });
 		const { doc } = getCardWithDoc(db, alice, card.id);

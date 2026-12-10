@@ -36,7 +36,7 @@ export function listUsers(db: Db, actor: Actor): AdminUserView[] {
 /**
  * Promote/demote between 'user' and 'admin'. 'super' is out of reach in both
  * directions: it cannot be granted (the type excludes it) and the super
- * principal cannot be touched — the bootstrap admin is undemotable, which is
+ * principal cannot be touched: the bootstrap admin is undemotable, which is
  * also what guarantees the instance always has an admin.
  */
 export function setRole(
@@ -67,7 +67,7 @@ export function setRole(
 
 /**
  * Admin password reset, for locked-out local users. Requires the target to
- * already hold local credentials — creating them belongs to the target
+ * already hold local credentials; creating them belongs to the target
  * (POST /api/v1/me/credentials), not to an admin picking someone's username.
  * The super's password is only resettable by the super themself: resetting a
  * password IS taking over the account, so this closes the takeover route
@@ -80,7 +80,7 @@ export function resetUserPassword(
 ): void {
 	assertInstanceAdmin(db, actor);
 	// Defensive: Guest can hold no credentials, so this could only ever be a
-	// mistake — refuse it by name rather than by the missing-credentials error.
+	// mistake. Refuse it by name rather than by the missing-credentials error.
 	if (args.principalId === GUEST_PRINCIPAL_ID) {
 		throw new ValidationError('the guest principal cannot hold credentials');
 	}

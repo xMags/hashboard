@@ -19,7 +19,7 @@ import { removeBlob } from '../storage';
 export type DocRevision = typeof docRevisions.$inferSelect;
 
 // Another content save by the same author within this window updates their
-// last revision in place instead of appending — history reads as editing
+// last revision in place instead of appending; history reads as editing
 // sessions, not as one snapshot per autosave. Sliding: each save extends the
 // session.
 const REVISION_COALESCE_MS = 5 * 60 * 1000;
@@ -76,7 +76,7 @@ export function getDoc(db: Db, actor: Actor, id: string): Doc {
 /**
  * Read assert (NotFound) plus write assert (Forbidden) in one step. Write is
  * its own grant now: household, link-write, or a writable card that owns or
- * links the doc — reading alone no longer edits.
+ * links the doc. Reading alone no longer edits.
  */
 export function getDocForWrite(db: Db, actor: Actor, id: string): Doc {
 	const doc = getDoc(db, actor, id);
@@ -88,7 +88,7 @@ export function getDocForWrite(db: Db, actor: Actor, id: string): Doc {
 
 /**
  * Autosave with optimistic concurrency: the client sends the version it
- * edited from. The check-and-increment is a single UPDATE — if zero rows
+ * edited from. The check-and-increment is a single UPDATE: if zero rows
  * change, someone else saved first and the caller gets a ConflictError
  * carrying the current version. Every accepted save that changes content
  * snapshots the new state to doc_revisions.
@@ -126,7 +126,7 @@ export function saveDoc(
 			throw new ConflictError('doc was modified by someone else', current.version);
 		}
 		if (contentChanged) {
-			// docs.version above still bumps on EVERY accepted write — it is the
+			// docs.version above still bumps on EVERY accepted write; it is the
 			// concurrency token behind the 409. Only the history is coarser.
 			const last = tx
 				.select()
@@ -221,7 +221,7 @@ export function listRevisions(db: Db, actor: Actor, docId: string): DocRevision[
 		.all();
 }
 
-/** Standalone docs only — a card doc lives and dies with its card. */
+/** Standalone docs only; a card doc lives and dies with its card. */
 export function deleteDoc(db: Db, actor: Actor, id: string): void {
 	const doc = getDoc(db, actor, id);
 	if (doc.kind !== 'standalone') {
@@ -235,7 +235,7 @@ export function deleteDoc(db: Db, actor: Actor, id: string): void {
 	// which files were this doc's. Read here rather than through the attachments
 	// service: that module imports this one for its access checks, and calling
 	// back into it would make the pair a cycle. This is the only subject
-	// deletion in the app — cards are archive-only.
+	// deletion in the app; cards are archive-only.
 	const blobIds = db
 		.select({ id: attachments.id })
 		.from(attachments)

@@ -14,7 +14,7 @@ export const load: PageServerLoad = ({ locals }) => {
 
 	return {
 		crumbs: [{ label: 'API tokens' }] satisfies Crumb[],
-		// Only the household's own tokens, and never the token itself — the
+		// Only the household's own tokens, and never the token itself; the
 		// service stores a hash, and the raw value was shown once at creation.
 		tokens: listTokens(db, actor)
 			.map((token) => ({

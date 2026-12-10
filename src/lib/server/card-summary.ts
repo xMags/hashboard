@@ -9,8 +9,8 @@ import { cardView } from './views';
  * Build the card payload a board or list needs, for a whole set of cards at
  * once.
  *
- * Batched rather than per-card on purpose. The obvious shape — call
- * `listCardLabels`, `listAssignees` and `listCardComments` inside a loop —
+ * Batched rather than per-card on purpose. The obvious shape (call
+ * `listCardLabels`, `listAssignees` and `listCardComments` inside a loop)
  * re-runs the card's access check once per lookup, so a board of forty cards
  * costs a few hundred queries. Every card here has already been returned by an
  * access-filtered read, so the joins below can be plain.
@@ -52,7 +52,7 @@ export function cardViews(db: Db, _actor: Actor, cards: Card[]): CardView[] {
 	}
 
 	// A card's description is its doc; "has one" means the body is non-empty,
-	// not that the row exists — every card gets a doc row the moment it is
+	// not that the row exists: every card gets a doc row the moment it is
 	// created, so existence would leave the icon permanently on.
 	const nonEmptyDocs = new Set(
 		db

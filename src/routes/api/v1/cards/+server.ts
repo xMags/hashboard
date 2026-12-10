@@ -3,7 +3,7 @@ import { actorOrGuest, api, created, parseDate, readBody } from '$lib/server/api
 import { db } from '$lib/server/db';
 import { createCard } from '$lib/server/services/cards';
 
-// Without columnId the card is loose (no board) — it lives at its own URL.
+// Without columnId the card is loose (no board); it lives at its own URL.
 // Anonymous (Guest) creation is service-gated: writable column required,
 // visibility forced private.
 export const POST = api(async (event) => {

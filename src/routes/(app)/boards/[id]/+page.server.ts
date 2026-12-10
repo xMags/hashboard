@@ -22,7 +22,7 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 	try {
 		board = getBoard(db, actor, params.id);
 	} catch (e) {
-		// A private board the actor cannot see throws NotFound, deliberately —
+		// A private board the actor cannot see throws NotFound, deliberately:
 		// the answer must not distinguish "does not exist" from "not yours".
 		if (e instanceof NotFoundError) {
 			if (!viewer) redirect(303, `/auth/login?redirectTo=${encodeURIComponent(url.pathname)}`);
@@ -32,8 +32,8 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 	}
 
 	const columns = listColumns(db, actor, board.id);
-	// Board grants cascade to every card on it — placement is publication to
-	// the board's audience — so this list is deliberately unfiltered.
+	// Board grants cascade to every card on it (placement is publication to
+	// the board's audience), so this list is deliberately unfiltered.
 	const cards = listBoardCards(db, actor, board.id);
 	const unit = household(db, actor);
 

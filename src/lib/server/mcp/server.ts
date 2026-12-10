@@ -138,7 +138,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'list_boards',
 		{
 			description:
-				'List boards visible to you (name, id, visibility). archived=true lists your archived boards instead — the ids unarchive_board needs.',
+				'List boards visible to you (name, id, visibility). archived=true lists your archived boards instead: the ids unarchive_board needs.',
 			inputSchema: { archived: z.boolean().optional() }
 		},
 		guard(({ archived }) =>
@@ -208,7 +208,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'get_board_archive',
 		{
 			description:
-				"A board's archived columns and cards — the ids unarchive_column and unarchive_card need.",
+				"A board's archived columns and cards: the ids unarchive_column and unarchive_card need.",
 			inputSchema: { boardId: z.string() }
 		},
 		guard(({ boardId }) =>
@@ -368,7 +368,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'assign_card',
 		{
 			description:
-				'Assign a principal (human or agent) to a card — reserved for the card creator and current assignees. Assigning a private card shares it with them durably (survives visibility flips). The Guest principal cannot be assigned.',
+				'Assign a principal (human or agent) to a card, reserved for the card creator and current assignees. Assigning a private card shares it with them durably (survives visibility flips). The Guest principal cannot be assigned.',
 			inputSchema: { cardId: z.string(), principalId: z.string() }
 		},
 		guard(({ cardId, principalId }) => {
@@ -393,7 +393,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'inbox',
 		{
 			description:
-				"Your household's loose cards (created by or assigned to you/your agents). archived=true lists the archived loose cards instead — the corner of the archive that belongs to no board.",
+				"Your household's loose cards (created by or assigned to you/your agents). archived=true lists the archived loose cards instead: the corner of the archive that belongs to no board.",
 			inputSchema: { archived: z.boolean().optional() }
 		},
 		guard(({ archived }) =>
@@ -436,7 +436,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'save_doc',
 		{
 			description:
-				'Save a document (card descriptions included — use the doc id from get_card frontmatter). baseVersion must match the version you read; a conflict error returns the currentVersion to re-read and retry.',
+				'Save a document (card descriptions included; use the doc id from get_card frontmatter). baseVersion must match the version you read; a conflict error returns the currentVersion to re-read and retry.',
 			inputSchema: {
 				docId: z.string(),
 				baseVersion: z.number().int().nonnegative(),
@@ -463,7 +463,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'delete_doc',
 		{
 			description:
-				'Permanently delete a standalone document (creator-only). Card description docs cannot be deleted — archive the card instead.',
+				'Permanently delete a standalone document (creator-only). Card description docs cannot be deleted; archive the card instead.',
 			inputSchema: { docId: z.string() }
 		},
 		guard(({ docId }) => {
@@ -491,7 +491,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'list_revisions',
 		{
 			description:
-				"A document's content snapshots, newest first: version, author, time and size — not the content itself. GET /api/v1/docs/<id>/revisions returns the full snapshots.",
+				"A document's content snapshots, newest first: version, author, time and size, not the content itself. GET /api/v1/docs/<id>/revisions returns the full snapshots.",
 			inputSchema: { docId: z.string() }
 		},
 		guard(({ docId }) =>
@@ -537,7 +537,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'attach_file',
 		{
 			description:
-				`Attach a file to exactly one of a card or a standalone document, with its content base64-encoded. Max ${Math.floor(MCP_MAX_UPLOAD_BYTES / 1024)} KB decoded — this path holds the whole payload in one message, so it is for reports, logs and diffs rather than bulk transfer. For anything larger, POST the raw bytes to /api/v1/cards/<id>/attachments?filename=NAME (or /api/v1/docs/<id>/...) with a binary content type such as application/octet-stream — NOT multipart/form-data, which the server rejects before routing. ` +
+				`Attach a file to exactly one of a card or a standalone document, with its content base64-encoded. Max ${Math.floor(MCP_MAX_UPLOAD_BYTES / 1024)} KB decoded; this path holds the whole payload in one message, so it is for reports, logs and diffs rather than bulk transfer. For anything larger, POST the raw bytes to /api/v1/cards/<id>/attachments?filename=NAME (or /api/v1/docs/<id>/...) with a binary content type such as application/octet-stream, NOT multipart/form-data, which the server rejects before routing. ` +
 				"The stored content type is decided from the filename's extension. A card description cannot hold files; attach to the card itself.",
 			inputSchema: {
 				cardId: z.string().optional(),
@@ -547,8 +547,8 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 			}
 		},
 		guard(({ cardId, docId, filename, contentBase64 }) => {
-			// Buffer.from never throws on malformed base64 — it silently decodes
-			// garbage — so the shape is checked explicitly before decoding.
+			// Buffer.from never throws on malformed base64 (it silently decodes
+			// garbage), so the shape is checked explicitly before decoding.
 			const normalized = contentBase64.replace(/\s+/g, '');
 			if (!/^[A-Za-z0-9+/]*={0,2}$/.test(normalized) || normalized.length % 4 !== 0) {
 				throw new ValidationError('contentBase64 is not valid base64');
@@ -599,7 +599,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'delete_comment',
 		{
 			description:
-				"Delete a comment — allowed for the author's household, or the creator of the card/document it sits on (moderation).",
+				"Delete a comment: allowed for the author's household, or the creator of the card/document it sits on (moderation).",
 			inputSchema: { commentId: z.string() }
 		},
 		guard(({ commentId }) => {
@@ -683,7 +683,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'link_doc_to_card',
 		{
 			description:
-				"Link a standalone document to a card (a reference, not ownership — card descriptions cannot be linked). Requires write on BOTH: a link publishes the card's sharing grants onto the document. Idempotent.",
+				"Link a standalone document to a card (a reference, not ownership; card descriptions cannot be linked). Requires write on BOTH: a link publishes the card's sharing grants onto the document. Idempotent.",
 			inputSchema: { cardId: z.string(), docId: z.string() }
 		},
 		guard(({ cardId, docId }) => {
@@ -708,7 +708,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'list_principals',
 		{
 			description:
-				'Workspace directory: all humans and agents, for assignment. Includes the synthetic Guest principal (anonymous link visitors) — it cannot be assigned.'
+				'Workspace directory: all humans and agents, for assignment. Includes the synthetic Guest principal (anonymous link visitors); it cannot be assigned.'
 		},
 		guard(() =>
 			text(
@@ -734,7 +734,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 				if (hits.length === 0) return;
 				lines.push(`## ${label}`);
 				for (const hit of hits) {
-					const snippet = hit.snippet ? ` — ${hit.snippet}` : '';
+					const snippet = hit.snippet ? `: ${hit.snippet}` : '';
 					lines.push(`- ${hit.title} (id: ${hit.id}) → ${link(hit)}${snippet}`);
 				}
 				lines.push('');
@@ -790,7 +790,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 	// --- admin (require the admin or super role; agents inherit their owner's) ---
 	// Deliberately no password-reset tool: routing fresh passwords through an
 	// LLM context would persist them in conversation logs. The same rule keeps
-	// the whole credential/identity lifecycle off MCP — token minting, local
+	// the whole credential/identity lifecycle off MCP: token minting, local
 	// credentials, and agent creation/deactivation stay on the REST and UI
 	// surfaces, where the human at the console holds the secrets an agent
 	// must never see.
@@ -866,7 +866,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 	server.registerTool(
 		'admin_delete_invite',
 		{
-			description: 'Admin: revoke an unused invite. Used invites stay — they are the audit trail.',
+			description: 'Admin: revoke an unused invite. Used invites stay; they are the audit trail.',
 			inputSchema: { inviteId: z.string() }
 		},
 		guard(({ inviteId }) => {

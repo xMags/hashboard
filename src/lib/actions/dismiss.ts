@@ -16,7 +16,7 @@ import type { Action } from 'svelte/action';
  * Every open dismissable surface, outermost first.
  *
  * Escape must close ONE surface: the topmost. Both surfaces listen on
- * `document`, and `stopPropagation` is powerless there — it stops an event
+ * `document`, and `stopPropagation` is powerless there: it stops an event
  * descending to other NODES, not other listeners already bound to the same
  * node, so the sheet's handler ran alongside the menu's. A menu opened inside
  * a card overlay therefore vanished together with the overlay on one Escape.
@@ -71,7 +71,7 @@ export const dismissable: Action<HTMLElement, () => void> = (node, close) => {
  * one `querySelector` with all of these comma-joined returns whatever matches
  * first in DOCUMENT order, not the first group that matches. A sheet renders
  * its close button above its form, so the single-call version handed focus to
- * Close every time — and Enter, the natural next keystroke, dismissed the
+ * Close every time, and Enter, the natural next keystroke, dismissed the
  * dialog instead of submitting it. Within a group document order is the right
  * tiebreak: the first field is the one you want.
  */

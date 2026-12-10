@@ -8,10 +8,10 @@
 
 	let { data }: PageProps = $props();
 
-	// Open on the form that can actually get you in. Read once — the user owns
+	// Open on the form that can actually get you in. Read once; the user owns
 	// it after that. Two register-first cases: a fresh instance (bootstrap),
 	// and an OIDC-provisioned instance that opened registration while no local
-	// account exists yet — there, a sign-in form is a dead end and the switch
+	// account exists yet: there, a sign-in form is a dead end and the switch
 	// below never renders (it needs loginAvailable), so register must be the
 	// entry.
 	let mode = $state<'signin' | 'register'>(

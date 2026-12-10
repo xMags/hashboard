@@ -29,7 +29,7 @@ import { buildResponseSchemas, type ResponseName } from './responses';
 
 // The OpenAPI document is built from the same zod schemas the routes validate
 // with, so request bodies cannot drift. Response bodies are typed too: every
-// operation names a component from responses.ts — schemas that are pinned at
+// operation names a component from responses.ts: schemas that are pinned at
 // compile time to the row/view types the services return, so a schema that
 // falls behind the database breaks `npm run check`, not a consumer.
 
@@ -50,7 +50,7 @@ type Operation = {
 	/**
 	 * The success body: a component name from responses.ts, `{ array: name }`
 	 * for a list of it, or null for the one endpoint whose body is not worth a
-	 * schema (the OpenAPI document itself). Required on purpose — a new
+	 * schema (the OpenAPI document itself). Required on purpose: a new
 	 * endpoint cannot be registered without saying what it returns.
 	 */
 	response: ResponseName | { array: ResponseName } | null;
@@ -79,7 +79,7 @@ export const operations: Operation[] = [
 		tag: 'auth',
 		summary: 'Log in with a local username and password',
 		description:
-			'Sets the hb_session cookie. Failures are a generic 403 — whether the username exists is not disclosed. Rate-limited per username+IP.',
+			'Sets the hb_session cookie. Failures are a generic 403; whether the username exists is not disclosed. Rate-limited per username+IP.',
 		body: Login,
 		response: 'Principal',
 		success: { status: '200', description: 'The authenticated principal (session cookie set)' },
@@ -187,7 +187,7 @@ export const operations: Operation[] = [
 		description: 'The raw token appears in this response exactly once and is never stored.',
 		body: IssueToken,
 		response: 'TokenIssued',
-		success: { status: '201', description: '{ raw, token } — save raw immediately' }
+		success: { status: '201', description: '{ raw, token }: save raw immediately' }
 	},
 	{
 		method: 'delete',
@@ -386,7 +386,7 @@ export const operations: Operation[] = [
 		path: '/api/v1/cards/{id}/assignees/{principalId}',
 		tag: 'cards',
 		summary:
-			'Assign a principal — creator/assignees only; assignment shares the card durably (survives visibility flips)',
+			'Assign a principal (creator/assignees only); assignment shares the card durably (survives visibility flips)',
 		response: 'Ok'
 	},
 	{
@@ -400,7 +400,7 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/cards/{id}/links',
 		tag: 'cards',
-		summary: 'List documents linked to a card (id, title, visibility — never content)',
+		summary: 'List documents linked to a card (id, title, visibility; never content)',
 		response: { array: 'LinkedDoc' }
 	},
 	{
@@ -430,7 +430,7 @@ export const operations: Operation[] = [
 		tag: 'attachments',
 		summary: 'Attach a file to a card',
 		description:
-			'The raw file as the request body, named by ?filename=. Send a binary content type — SvelteKit rejects cross-site form submissions before routing, and it treats multipart/form-data, x-www-form-urlencoded and text/plain as forms. curl: --data-binary @report.pdf -H "Content-Type: application/octet-stream" ".../attachments?filename=report.pdf". Uploading needs write on the card. The stored content type is decided server-side from the extension — the declared one is ignored. Fetch the bytes at /attachments/{id}; embed them in any markdown document as ![alt](/attachments/{id}).',
+			'The raw file as the request body, named by ?filename=. Send a binary content type: SvelteKit rejects cross-site form submissions before routing, and it treats multipart/form-data, x-www-form-urlencoded and text/plain as forms. curl: --data-binary @report.pdf -H "Content-Type: application/octet-stream" ".../attachments?filename=report.pdf". Uploading needs write on the card. The stored content type is decided server-side from the extension; the declared one is ignored. Fetch the bytes at /attachments/{id}; embed them in any markdown document as ![alt](/attachments/{id}).',
 		upload: true,
 		query: [{ name: 'filename', description: 'Required. Its extension decides the content type.' }],
 		response: 'Attachment',
@@ -459,7 +459,7 @@ export const operations: Operation[] = [
 		method: 'delete',
 		path: '/api/v1/attachments/{id}',
 		tag: 'attachments',
-		summary: "Remove a file — the uploader's household, or the subject's creator (moderation)",
+		summary: "Remove a file: the uploader's household, or the subject's creator (moderation)",
 		response: 'Ok'
 	},
 	{
@@ -544,7 +544,7 @@ export const operations: Operation[] = [
 		body: SaveDoc,
 		response: 'Doc',
 		conflict:
-			'Someone saved first — the body carries currentVersion; re-read, merge, retry with the new baseVersion.'
+			'Someone saved first; the body carries currentVersion; re-read, merge, retry with the new baseVersion.'
 	},
 	{
 		method: 'patch',
@@ -552,7 +552,7 @@ export const operations: Operation[] = [
 		tag: 'docs',
 		summary: "Change a standalone document's visibility (creator-only)",
 		description:
-			"Card description docs have no visibility of their own — they inherit the card's; PATCH them and you get a 400.",
+			"Card description docs have no visibility of their own; they inherit the card's; PATCH them and you get a 400.",
 		body: PatchDoc,
 		response: 'Doc'
 	},
@@ -698,7 +698,7 @@ export const operations: Operation[] = [
 		description: 'The raw code appears in this response exactly once and is never stored.',
 		body: CreateInvite,
 		response: 'InviteCreated',
-		success: { status: '201', description: '{ code, invite } — save code immediately' }
+		success: { status: '201', description: '{ code, invite }: save code immediately' }
 	},
 	{
 		method: 'delete',
@@ -733,15 +733,15 @@ export const operations: Operation[] = [
 
 const DESCRIPTION = `Self-hosted, agent-native board and document workspace.
 
-**Authentication** — every endpoint except health, this document, the local login/register pair, and link-shared resources (below) requires a bearer token (\`Authorization: Bearer hb_…\`) or a session cookie. Humans sign in via OIDC SSO in the browser or with a local username/password (\`POST /api/v1/auth/login\`); agents use API tokens issued through \`POST /api/v1/tokens\`. Agents are first-class principals: their actions are attributed to them, and their visibility resolves through the human who owns them. Instance administration (the \`admin\` tag) requires the admin or super role.
+**Authentication**: every endpoint except health, this document, the local login/register pair, and link-shared resources (below) requires a bearer token (\`Authorization: Bearer hb_…\`) or a session cookie. Humans sign in via OIDC SSO in the browser or with a local username/password (\`POST /api/v1/auth/login\`); agents use API tokens issued through \`POST /api/v1/tokens\`. Agents are first-class principals: their actions are attributed to them, and their visibility resolves through the human who owns them. Instance administration (the \`admin\` tag) requires the admin or super role.
 
-**Sharing** — boards, cards and standalone documents carry a \`visibility\` mode: \`private\` (the default — creator household plus card assignees), \`link-read\` / \`link-write\` (anyone with the canonical URL may read / read-and-write, but the item is never listed for outsiders), and \`public\` (listed for every account, world-readable, still read-only outside the household). The canonical URL is the share link; container grants cascade downward (board → its cards → their description and linked docs). Anonymous requests to shared resources are attributed to the synthetic Guest principal. Visibility changes, archival and deletion always remain creator-only.
+**Sharing**: boards, cards and standalone documents carry a \`visibility\` mode: \`private\` (the default: creator household plus card assignees), \`link-read\` / \`link-write\` (anyone with the canonical URL may read / read-and-write, but the item is never listed for outsiders), and \`public\` (listed for every account, world-readable, still read-only outside the household). The canonical URL is the share link; container grants cascade downward (board → its cards → their description and linked docs). Anonymous requests to shared resources are attributed to the synthetic Guest principal. Visibility changes, archival and deletion always remain creator-only.
 
-**Markdown renditions** — every resource URL (\`/boards/{id}\`, \`/cards/{id}\`, \`/docs/{id}\`) also serves a markdown rendition: append \`.md\` to the URL, or send \`Accept: text/markdown\`. The YAML frontmatter carries the ids and the doc \`version\` needed to round-trip edits through \`PUT /api/v1/docs/{id}\`. \`Accept: application/json\` on those URLs returns the same composite payloads as this API.
+**Markdown renditions**: every resource URL (\`/boards/{id}\`, \`/cards/{id}\`, \`/docs/{id}\`) also serves a markdown rendition: append \`.md\` to the URL, or send \`Accept: text/markdown\`. The YAML frontmatter carries the ids and the doc \`version\` needed to round-trip edits through \`PUT /api/v1/docs/{id}\`. \`Accept: application/json\` on those URLs returns the same composite payloads as this API.
 
-**MCP** — these operations are exposed as Model Context Protocol tools at \`POST /mcp\` (stateless streamable HTTP, same bearer token), with one deliberate exception: the credential and identity lifecycle (tokens, passwords, agent management) is REST-only, so fresh secrets never transit an LLM context.
+**MCP**: these operations are exposed as Model Context Protocol tools at \`POST /mcp\` (stateless streamable HTTP, same bearer token), with one deliberate exception: the credential and identity lifecycle (tokens, passwords, agent management) is REST-only, so fresh secrets never transit an LLM context.
 
-**Errors** — \`404\` for missing *and* invisible objects (existence is never confirmed), \`403\` for "can read but can't do" (content edits need write — household, link-write, or a writable container; visibility flips, archival, deletion are creator-only), \`409\` for conflicts (doc saves carry \`currentVersion\`), \`400\` for validation, \`429\` for rate-limited requests (login, registration, anonymous uploads).`;
+**Errors**: \`404\` for missing *and* invisible objects (existence is never confirmed), \`403\` for "can read but can't do" (content edits need write: household, link-write, or a writable container; visibility flips, archival, deletion are creator-only), \`409\` for conflicts (doc saves carry \`currentVersion\`), \`400\` for validation, \`429\` for rate-limited requests (login, registration, anonymous uploads).`;
 
 function pathParams(path: string): string[] {
 	return [...path.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]);
@@ -861,7 +861,7 @@ export const openApiSpec = {
 	}
 };
 
-/** /llms.txt — generated from the same registry so it can't drift. */
+/** /llms.txt: generated from the same registry so it can't drift. */
 export function renderLlmsTxt(): string {
 	const byTag = new Map<string, Operation[]>();
 	for (const op of operations) {
@@ -878,34 +878,34 @@ All endpoints (except /api/v1/health, /api/v1/openapi.json, /api/docs, this file
 
 ## Sharing
 
-Boards, cards and standalone documents carry a \`visibility\` mode: \`private\` (default — creator household + card assignees), \`link-read\` / \`link-write\` (anyone with the canonical URL may read / read+write; never listed for outsiders), \`public\` (listed for every account, world-readable, read-only outside the household). The canonical URL is the share link — link-shared resources (and their \`.md\` renditions) answer without authentication; anonymous edits are attributed to the synthetic Guest principal. Grants cascade downward: board → its cards → their description and linked docs. Visibility flips, archival and deletion stay creator-only.
+Boards, cards and standalone documents carry a \`visibility\` mode: \`private\` (default: creator household + card assignees), \`link-read\` / \`link-write\` (anyone with the canonical URL may read / read+write; never listed for outsiders), \`public\` (listed for every account, world-readable, read-only outside the household). The canonical URL is the share link; link-shared resources (and their \`.md\` renditions) answer without authentication; anonymous edits are attributed to the synthetic Guest principal. Grants cascade downward: board → its cards → their description and linked docs. Visibility flips, archival and deletion stay creator-only.
 
 ## Reading anything as markdown
 
 Append \`.md\` to any resource URL to get a markdown rendition with YAML frontmatter:
 
-- /boards/{id}.md — the board: columns and card links
-- /cards/{id}.md — the card: metadata, description, comments; frontmatter carries the doc id and version
-- /docs/{id}.md — the document
+- /boards/{id}.md: the board: columns and card links
+- /cards/{id}.md: the card: metadata, description, comments; frontmatter carries the doc id and version
+- /docs/{id}.md: the document
 
 The frontmatter \`version\` round-trips into PUT /api/v1/docs/{id} as \`baseVersion\` (409 with currentVersion on conflict). \`Accept: text/markdown\` and \`Accept: application/json\` work on the same URLs.
 
 ## Attachments
 
-Files attach to a card or a standalone document: \`POST .../attachments?filename=NAME\` with the raw bytes as the body and a BINARY content type — SvelteKit refuses cross-site form submissions before routing, and counts multipart/form-data, x-www-form-urlencoded and text/plain as forms, so a \`curl -F\` upload is rejected with a 403 that never reaches the app. Use \`--data-binary @file -H "Content-Type: application/octet-stream"\`. A card description's files belong to the card itself, so attach there. The bytes are served from GET /attachments/{id} — no filename in the path, since a trailing \`.md\` would be read as a markdown rendition — and that URL embeds directly in any document as \`![alt](/attachments/{id})\`. Attachments have no visibility of their own: reading one needs read on its subject, uploading needs write, removing needs to be the uploader or the subject's creator. The content type is decided server-side from the file extension; anything unrecognised is served as an opaque download.
+Files attach to a card or a standalone document: \`POST .../attachments?filename=NAME\` with the raw bytes as the body and a BINARY content type: SvelteKit refuses cross-site form submissions before routing, and counts multipart/form-data, x-www-form-urlencoded and text/plain as forms, so a \`curl -F\` upload is rejected with a 403 that never reaches the app. Use \`--data-binary @file -H "Content-Type: application/octet-stream"\`. A card description's files belong to the card itself, so attach there. The bytes are served from GET /attachments/{id} (no filename in the path, since a trailing \`.md\` would be read as a markdown rendition), and that URL embeds directly in any document as \`![alt](/attachments/{id})\`. Attachments have no visibility of their own: reading one needs read on its subject, uploading needs write, removing needs to be the uploader or the subject's creator. The content type is decided server-side from the file extension; anything unrecognised is served as an opaque download.
 
 ## MCP
 
-POST /mcp is a stateless Model Context Protocol server (streamable HTTP, JSON responses) exposing these operations as tools — everything except the credential and identity lifecycle (tokens, passwords, agent management), which is REST-only so fresh secrets never transit an LLM context. Same bearer token.
+POST /mcp is a stateless Model Context Protocol server (streamable HTTP, JSON responses) exposing these operations as tools: everything except the credential and identity lifecycle (tokens, passwords, agent management), which is REST-only so fresh secrets never transit an LLM context. Same bearer token.
 
 ## REST API
 
-Full spec: /api/v1/openapi.json — interactive reference: /api/docs
+Full spec: /api/v1/openapi.json; interactive reference: /api/docs
 `;
 	for (const [tag, ops] of byTag) {
 		out += `\n### ${tag}\n\n`;
 		for (const op of ops) {
-			out += `- ${op.method.toUpperCase()} ${op.path} — ${op.summary}\n`;
+			out += `- ${op.method.toUpperCase()} ${op.path}: ${op.summary}\n`;
 		}
 	}
 	return out;

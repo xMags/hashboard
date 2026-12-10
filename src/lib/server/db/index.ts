@@ -19,7 +19,7 @@ function boot() {
 }
 
 // SvelteKit's postbuild analysis imports every server chunk, so this module
-// scope also runs during `vite build` — unguarded, a build would open and
+// scope also runs during `vite build`; unguarded, a build would open and
 // migrate whatever database .env points at, and fail outright where none
 // exists (the Docker build stage). Nothing queries during analysis, so the
 // undefined never escapes.

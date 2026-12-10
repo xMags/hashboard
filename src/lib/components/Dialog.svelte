@@ -7,7 +7,7 @@
 	 * A modal sheet.
 	 *
 	 * Reuses `.scrim` and `.sheet` from the card overlay so that a "new board"
-	 * dialog and an opened card read as the same kind of object — the only
+	 * dialog and an opened card read as the same kind of object; the only
 	 * difference is width. On dark, `--elevation` is `none`, so separation comes
 	 * from the tonal step, the border and the scrim rather than an invented
 	 * shadow.
@@ -26,7 +26,7 @@
 		footer?: Snippet;
 		/**
 		 * Widen the sheet for content that cannot be narrowed without being
-		 * destroyed — a document comparison carrying tables and code blocks, as
+		 * destroyed: a document comparison carrying tables and code blocks, as
 		 * against a name and a description. Default stays `sheet--sm`: a dialog
 		 * asking one question should not be the size of a card.
 		 */
@@ -90,7 +90,7 @@
 
 	/* Wide enough for a document with a table in it, and never wider than the
 	   window. `sheet--sm` put a 635px-wide comparison into a 388px box, which
-	   clipped every table and code block in it — the exact content this app
+	   clipped every table and code block in it, the exact content this app
 	   exists to hold. */
 	.sheet--wide {
 		width: min(1040px, calc(100vw - 2 * var(--space-6)));

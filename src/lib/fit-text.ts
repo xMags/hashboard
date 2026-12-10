@@ -3,7 +3,7 @@ import type { Action } from 'svelte/action';
 /**
  * Shrink a single-line text control's font until its content fits its box.
  *
- * An `<input>` cannot wrap, so a long value in a fixed box just clips — which
+ * An `<input>` cannot wrap, so a long value in a fixed box just clips, which
  * is how a card titled "Read the NPMplus access list docs" rendered as "Read
  * the NPMplus access lis". This steps the font down from the element's
  * styled size (read once, before any override, so the design token stays the
@@ -13,7 +13,7 @@ import type { Action } from 'svelte/action';
  * the input clips again, which is the honest outcome for a title that long.
  *
  * The action's parameter is the text itself, purely so Svelte re-runs the fit
- * when the value changes from EITHER side — typing or a server rename. Only
+ * when the value changes from EITHER side: typing or a server rename. Only
  * `update` cares that it changed; nothing reads the value, so the mount
  * function does not even bind it.
  */

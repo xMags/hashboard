@@ -27,7 +27,7 @@ function sameDay(a: Date, b: Date): boolean {
 /**
  * Feed timestamps: `14:02` for today, `Aug 2` for this year, `Aug 2, 2025`
  * beyond it. Reading a feed, the useful question for a recent event is "when
- * today" and for an old one "which day" — never both.
+ * today" and for an old one "which day", never both.
  */
 export function eventTime(value: Date | string, now = new Date()): string {
 	const date = toDate(value);
@@ -74,13 +74,13 @@ function plural(n: number, unit: string): string {
 	return `${n} ${unit}${n === 1 ? '' : 's'}`;
 }
 
-/** `2026-08-06` — the metadata rail's due date. */
+/** `2026-08-06`: the metadata rail's due date. */
 export function isoDate(value: Date | string): string {
 	const date = toDate(value);
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** `2026-08-01 09:14` — the metadata rail's created stamp. */
+/** `2026-08-01 09:14`: the metadata rail's created stamp. */
 export function isoDateTime(value: Date | string): string {
 	const date = toDate(value);
 	return `${isoDate(date)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -94,7 +94,7 @@ export function isoInstant(value: Date | string): string {
 /**
  * File sizes: `842 B`, `13.6 KB`, `2.1 MB`.
  *
- * Decimal units, matching what an operating system's file browser shows —
+ * Decimal units, matching what an operating system's file browser shows:
  * someone comparing this against the file they just picked should see the same
  * number, and being right about IEC prefixes would only make them disagree.
  */
@@ -107,7 +107,7 @@ export function fileSize(bytes: number): string {
 		value /= 1000;
 		unit += 1;
 	}
-	// One decimal below 10 (`2.1 MB`), none above it (`842 KB`) — the extra digit
+	// One decimal below 10 (`2.1 MB`), none above it (`842 KB`); the extra digit
 	// stops mattering exactly when the leading ones carry the magnitude.
 	return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
 }
@@ -139,7 +139,7 @@ export type DueState = 'none' | 'later' | 'soon' | 'overdue';
  * Which treatment a due date gets on a card.
  *
  * Note what is NOT here: an "alert" state. The design is explicit that an
- * overdue card is late, not broken — magenta stays reserved for the 409 and
+ * overdue card is late, not broken; magenta stays reserved for the 409 and
  * for destructive actions, so `overdue` is carried by weight and full ink
  * (`.due--over`) instead of by hue.
  */
@@ -156,7 +156,7 @@ export function dueState(value: Date | string | null, now = new Date()): DueStat
  *
  * Two words give their initials (`Ada Chen` → `AC`); one word gives its
  * first two letters (`claude` → `CL`, `ci-runner` → `CI`). Deliberately simple
- * and total — every principal has to get a legible pair of characters, and the
+ * and total: every principal has to get a legible pair of characters, and the
  * shape of the avatar, not its letters, is what distinguishes a human from an
  * agent.
  */

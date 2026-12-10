@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 /**
  * One outline, derived twice. The server reads the stored markdown; the editor
  * reads the ProseMirror document it is showing, and stamps the ids the rail's
- * links land on. Different representations, different code paths — and the page
+ * links land on. Different representations, different code paths, and the page
  * swaps between the two lists the moment the editor mounts, so a reader must
  * never be able to tell which one they are looking at. These tests hold the two
  * against each other rather than against a hand-written list.

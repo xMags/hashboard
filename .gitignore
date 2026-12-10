@@ -24,7 +24,7 @@ vite.config.ts.timestamp-*
 # SQLite
 *.db
 
-# Attachment bytes (ATTACHMENTS_DIR default) — user data, never the repo's
+# Attachment bytes (ATTACHMENTS_DIR default): user data, never the repo's
 /data
 
 # IDE

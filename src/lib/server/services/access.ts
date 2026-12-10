@@ -16,10 +16,10 @@ export type Doc = typeof docs.$inferSelect;
  *
  * - `canRead*` / `canWrite*` assert access to an ID the caller ALREADY
  *   presented (a URL, an API param). They answer for the whole world on
- *   `link-*` items — that is what "anyone with the link" means.
+ *   `link-*` items; that is what "anyone with the link" means.
  * - `*ListedWhere` / `isCardListed` govern DISCOVERY surfaces: lists, search,
  *   the overview feed, backlinks. They never match `link-*` items for
- *   outsiders, because under URL-as-capability an ID is the grant itself —
+ *   outsiders, because under URL-as-capability an ID is the grant itself:
  *   listing a link-shared item would BE sharing it.
  *
  * Never filter a list with a `canRead*` predicate.
@@ -42,10 +42,10 @@ function worldWritable(visibility: Visibility | null): boolean {
 
 /**
  * The access unit is the "household": a human plus every agent they own.
- * Agents act with their owner's credentials, so all members share one view —
+ * Agents act with their owner's credentials, so all members share one view,
  * in both directions (the owner sees what their agents are assigned to).
  *
- * Guest — the synthetic principal behind anonymous link visitors — owns
+ * Guest, the synthetic principal behind anonymous link visitors, owns
  * nothing: its unit is empty, so creator/household grants (including
  * canAdminister) never apply to it. Anonymous access flows exclusively
  * through visibility modes and their cascade.
@@ -93,7 +93,7 @@ function boardById(db: Db, id: string): Board | undefined {
 }
 
 // ---------------------------------------------------------------------------
-// Point predicates — assert access to a presented ID. Never use in lists.
+// Point predicates: assert access to a presented ID. Never use in lists.
 // ---------------------------------------------------------------------------
 
 export function canReadBoard(db: Db, unit: string[], board: Board): boolean {
@@ -104,7 +104,7 @@ export function canReadBoard(db: Db, unit: string[], board: Board): boolean {
 
 /**
  * Board write: household or a link-write board. Assignment on a card grants
- * board READ only — assignment shares the card, not the board's edit rights
+ * board READ only; assignment shares the card, not the board's edit rights
  * (and a self-assignment must never be able to mint board-wide write).
  */
 export function canWriteBoard(db: Db, unit: string[], board: Board): boolean {
@@ -166,8 +166,8 @@ export function canWriteDoc(db: Db, unit: string[], doc: Doc): boolean {
 }
 
 /**
- * The card's direct circle: creator household plus current assignees. This —
- * never mode-derived write — is who may assign and unassign, because
+ * The card's direct circle: creator household plus current assignees. This,
+ * never mode-derived write, is who may assign and unassign, because
  * assignment is a durable grant that survives a visibility flip: if link-write
  * were enough, any stranger holding a link-write URL could self-assign and
  * keep access after the owner revokes the link.
@@ -195,7 +195,7 @@ export function canAdministerCard(db: Db, unit: string[], card: Card): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// Listed predicates — discovery surfaces. `public` and ownership only:
+// Listed predicates: discovery surfaces. `public` and ownership only:
 // matching a link-* item here would leak its ID, and the ID is the grant.
 // ---------------------------------------------------------------------------
 
@@ -217,7 +217,7 @@ export function boardListedWhere(db: Db, unit: string[]): SQL {
 /**
  * The card-listed condition against an arbitrary `cards` reference, so
  * docListedWhere can reuse it under an alias (hence the structural column
- * subset — an aliased table carries a different branded name). The board leg
+ * subset; an aliased table carries a different branded name). The board leg
  * mirrors boardListedWhere; its assignee test needs its own cards alias
  * because the expression may already sit inside a query over `cards`.
  */
@@ -266,7 +266,7 @@ export function cardListedWhere(db: Db, unit: string[]): SQL {
  * WHERE fragment selecting standalone docs for lists and search. The kind
  * guard is part of the fragment on purpose: card docs carry NULL visibility
  * (they inherit their card's), so a bare visibility test would silently drop
- * them — self-guarding beats a predicate that lies in mixed-kind queries.
+ * them; self-guarding beats a predicate that lies in mixed-kind queries.
  * Transitive: a doc linked to a listed card is listed (its board included).
  */
 export function docListedWhere(db: Db, unit: string[]): SQL {
@@ -314,7 +314,7 @@ export function isDocListed(db: Db, unit: string[], doc: Doc): boolean {
 }
 
 /**
- * Instance administration (user management, settings, invites) — distinct from
+ * Instance administration (user management, settings, invites), distinct from
  * canAdminister, which is per-object ownership. Agents inherit their owner's
  * role, consistent with acting on the owner's credentials everywhere else.
  */

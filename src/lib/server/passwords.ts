@@ -16,7 +16,7 @@ const MAX_MEM = 192 * 1024 * 1024;
 /**
  * Hash format: scrypt$N$r$p$<salt>$<key>, salt and key base64url. The
  * parameters travel with the hash so they can be raised later without
- * invalidating existing credentials — verification always replays the
+ * invalidating existing credentials: verification always replays the
  * stored parameters, never the current constants.
  */
 export function hashPassword(password: string): string {

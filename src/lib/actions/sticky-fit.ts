@@ -3,7 +3,7 @@ import type { Action } from 'svelte/action';
 /**
  * Sticky that never clips.
  *
- * A sticky side rail should sit motionless at its natural resting offset —
+ * A sticky side rail should sit motionless at its natural resting offset:
  * any gap between `top` and where it already rests becomes visible travel on
  * the first pixels of scroll. But when the rail is TALLER than the viewport
  * allows, a motionless pin makes its bottom unreachable forever. Those two
@@ -13,7 +13,7 @@ import type { Action } from 'svelte/action';
  * `viewport − height − gap`, so the rail scrolls just enough for its bottom
  * to come into reach, then sticks.
  *
- * The CSS stays the source of truth for the preferred offset — this reads
+ * The CSS stays the source of truth for the preferred offset; this reads
  * the declared `top` once and only ever overrides it downward, clearing the
  * override the moment the element fits again (window grown, content shrunk).
  */

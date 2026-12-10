@@ -126,7 +126,7 @@ export function getCardWithDoc(db: Db, actor: Actor, id: string): { card: Card; 
 /**
  * All live cards on the board, ordered by pos (caller groups by column). No
  * per-card filter on purpose: board grants cascade, so every card on a board
- * the actor can read is readable through it — placement is publication to the
+ * the actor can read is readable through it: placement is publication to the
  * board's audience.
  */
 export function listBoardCards(db: Db, actor: Actor, boardId: string): Card[] {
@@ -170,10 +170,10 @@ export function listLooseCards(db: Db, actor: Actor): Card[] {
 }
 
 /**
- * Archived cards for the archive panel. `boardId` scopes to one board — no
+ * Archived cards for the archive panel. `boardId` scopes to one board, no
  * per-card filter there, matching listBoardCards (cascade covers the board's
  * archive too). `null` selects archived LOOSE cards, which have no container
- * to cascade from, so that branch keeps the inbox's ownership scoping —
+ * to cascade from, so that branch keeps the inbox's ownership scoping;
  * dropping it would expose every archived loose card instance-wide.
  */
 export function listArchivedCards(db: Db, actor: Actor, boardId: string | null): Card[] {
@@ -215,7 +215,7 @@ export function listArchivedCards(db: Db, actor: Actor, boardId: string | null):
  * The card a document belongs to, if it is a card description.
  *
  * `cards.doc_id` is unique, so this is one row or none. Exists because a card
- * doc's own URL is legitimate — the rendition layer serves it — but a human
+ * doc's own URL is legitimate (the rendition layer serves it), but a human
  * arriving there wants the card, not a headless editor with none of the card's
  * metadata around it.
  */
@@ -231,7 +231,7 @@ export function getCardForDoc(db: Db, actor: Actor, docId: string): Card | null 
  * Two filters, and they are not the same one: `principalId` selects whose
  * workload this is, `cardListedWhere` selects what the ACTOR may know about.
  * Asking "what is my agent working on" must not become a way to enumerate
- * cards the agent was assigned by someone outside the household — and as a
+ * cards the agent was assigned by someone outside the household, and as a
  * discovery surface it uses Listed semantics, never `canRead` (which would
  * disclose link-* card ids, and ids are capabilities).
  */
@@ -381,7 +381,7 @@ function setArchived(db: Db, actor: Actor, id: string, archived: boolean): Card 
 
 /**
  * Assignment doubles as sharing: assignees of a private card can see it. That
- * makes assigning a grant-minting act — one that outlives a visibility flip —
+ * makes assigning a grant-minting act, one that outlives a visibility flip,
  * so it is reserved for the card's direct circle (creator household plus
  * current assignees), never for mode-derived writers: a stranger holding a
  * link-write URL must not be able to self-assign durable access.
@@ -392,7 +392,7 @@ export function assignCard(db: Db, actor: Actor, cardId: string, principalId: st
 		throw new ForbiddenError('only the creator or an assignee can assign this card');
 	}
 	const assignee = getPrincipal(db, principalId);
-	// A deactivated agent cannot pick work up, so it must not be handed any —
+	// A deactivated agent cannot pick work up, so it must not be handed any;
 	// otherwise deactivation would be undone by anyone with the API. Guest is
 	// nobody: assigning it would grant every anonymous visitor insider rights.
 	if (assignee.disabledAt) throw new ValidationError('that agent is deactivated');

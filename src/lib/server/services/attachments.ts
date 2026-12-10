@@ -20,7 +20,7 @@ export type Attachment = typeof attachments.$inferSelect;
 /**
  * Files attached to a card or a standalone document.
  *
- * An attachment carries no visibility of its own — the subject's is
+ * An attachment carries no visibility of its own; the subject's is
  * authoritative, exactly as a card description doc's is its card's. So the
  * rules here are all restatements of the subject's:
  *
@@ -33,8 +33,8 @@ export type Attachment = typeof attachments.$inferSelect;
  * an anonymous upload and only the subject's owner can clear it away.
  *
  * Listed predicates deliberately do not appear. Attachments are not a
- * discovery surface — they are only ever reached through a subject the caller
- * already presented — so there is no list for a `link-*` id to leak into.
+ * discovery surface (they are only ever reached through a subject the caller
+ * already presented), so there is no list for a `link-*` id to leak into.
  */
 
 /** Bytes an actor may upload in one file. Guest is capped far lower. */
@@ -63,7 +63,7 @@ export function addAttachment(
 	const doc = args.docId ? getDocForWrite(db, actor, args.docId) : null;
 	// A card's description is the card's body, so a file that lands in it
 	// belongs to the CARD. Without this the same card would show two attachment
-	// lists — its own and its description's — that no rule keeps in agreement.
+	// lists (its own and its description's) that no rule keeps in agreement.
 	// Service-enforced because a CHECK cannot read `docs.kind` from here.
 	if (doc && doc.kind !== 'standalone') {
 		throw new ValidationError(
@@ -76,7 +76,7 @@ export function addAttachment(
 	const sha256 = sha256Of(args.bytes);
 	const id = crypto.randomUUID();
 
-	// File first, row second — see storage.ts. An interruption here costs an
+	// File first, row second; see storage.ts. An interruption here costs an
 	// unreferenced file; the other order would cost a row that promises bytes
 	// nobody can fetch.
 	writeBlob(id, args.bytes);

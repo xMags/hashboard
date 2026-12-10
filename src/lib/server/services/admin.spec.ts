@@ -57,7 +57,7 @@ describe('setRole', () => {
 		expect(demoted.role).toBe('user');
 	});
 
-	it('the superadmin can never be modified — not even by another admin', () => {
+	it('the superadmin can never be modified, not even by another admin', () => {
 		const { db, root, user } = setup();
 		const admin = setRole(db, root, { principalId: user.id, role: 'admin' });
 		expect(() => setRole(db, admin, { principalId: root.id, role: 'user' })).toThrow(
@@ -145,7 +145,7 @@ describe('invites admin', () => {
 		);
 	});
 
-	it('revokes unused invites only — used ones are the audit trail', () => {
+	it('revokes unused invites only; used ones are the audit trail', () => {
 		const { db, root } = setup();
 		updateInstanceSettings(db, root, { inviteOnly: true });
 		const spare = createInvite(db, root);

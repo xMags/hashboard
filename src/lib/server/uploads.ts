@@ -15,7 +15,7 @@ const DEFAULT_MAX_MB = 25;
  * Anonymous visitors upload under a much smaller cap than account holders.
  *
  * A `link-write` URL is a capability its owner hands out deliberately, and it
- * already permits anonymous comments and cards — but those cost bytes, and
+ * already permits anonymous comments and cards, but those cost bytes, and
  * files cost megabytes. This bounds what a leaked link can do to the disk of a
  * self-hosted box; the per-IP limiter on the route bounds the rate.
  */
@@ -24,7 +24,7 @@ export const GUEST_MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 /**
  * The MCP path is tighter still: base64 inflates by a third and the whole
  * payload rides inside one JSON-RPC message, held in memory in full. Agents
- * attach reports, logs and diffs — this is generous for those and refuses to
+ * attach reports, logs and diffs; this is generous for those and refuses to
  * be a file transfer protocol.
  */
 export const MCP_MAX_UPLOAD_BYTES = 1024 * 1024;
@@ -83,7 +83,7 @@ const CONTENT_TYPES: Record<string, string> = {
 
 /**
  * Which types may be served inline. The set itself lives in `lib/constants.ts`
- * because the client needs the same answer — see the reasoning there, including
+ * because the client needs the same answer; see the reasoning there, including
  * why SVG and PDF are excluded despite being viewable.
  */
 export function isInlineType(contentType: string): boolean {
@@ -109,7 +109,7 @@ const MAX_FILENAME = 200;
 /**
  * A filename fit to store and to put in a header.
  *
- * Path traversal is not what this defends against — the stored name never
+ * Path traversal is not what this defends against: the stored name never
  * builds a path (`storage.ts` derives that from the id), so `../../etc/passwd`
  * is inert by construction rather than by filtering. What this DOES prevent is
  * header injection: the name is echoed into `Content-Disposition`, where a
@@ -128,7 +128,7 @@ export function sanitizeFilename(raw: string): string {
 		.trim();
 	if (!cleaned) return 'file';
 	if (cleaned.length <= MAX_FILENAME) return cleaned;
-	// Truncate the STEM, so the extension survives — it is what decides the
+	// Truncate the STEM, so the extension survives: it is what decides the
 	// content type, and a name cut mid-extension would serve as octet-stream.
 	const dot = cleaned.lastIndexOf('.');
 	if (dot <= 0 || cleaned.length - dot > 12) return cleaned.slice(0, MAX_FILENAME);
@@ -142,7 +142,7 @@ export function sanitizeFilename(raw: string): string {
  * makes a non-Latin name arrive intact.
  */
 export function contentDisposition(filename: string, inline: boolean): string {
-	// Anything outside printable ASCII becomes an underscore in the fallback —
+	// Anything outside printable ASCII becomes an underscore in the fallback,
 	// which also re-removes the quotes and control characters sanitizeFilename
 	// already took out, so a name that reached storage before that existed still
 	// cannot break out of the quoted string.

@@ -50,7 +50,7 @@ describe('columns', () => {
 
 	it('archives and restores a column, board-creator-only', () => {
 		const { db, alice, bob } = setup();
-		// public so bob can even see it — the point is the Forbidden, not a 404
+		// public so bob can even see it; the point is the Forbidden, not a 404
 		const board = createBoard(db, alice, { name: 'project', visibility: 'public' });
 		const column = createColumn(db, alice, { boardId: board.id, name: 'todo' });
 		archiveColumn(db, alice, column.id);

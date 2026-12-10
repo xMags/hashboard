@@ -5,7 +5,7 @@ import * as oidc from 'openid-client';
 import type { RequestHandler } from './$types';
 
 // Starts the OIDC round trip. This used to live at /auth/login, which is now
-// the sign-in PAGE — a route that redirected straight to the IdP left no
+// the sign-in PAGE; a route that redirected straight to the IdP left no
 // surface for local credentials, an expiry notice or a failure message.
 export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 	const config = await oidcConfig();

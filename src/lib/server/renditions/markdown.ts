@@ -6,7 +6,7 @@ import type { Comment } from '../services/comments';
 import type { Label } from '../services/labels';
 
 // Pure markdown renderers for the rendition layer. Every rendition opens with
-// YAML frontmatter so agents can act on what they read — notably `version`,
+// YAML frontmatter so agents can act on what they read, notably `version`,
 // which round-trips into PUT /api/v1/docs/:id as baseVersion.
 
 function yamlValue(value: unknown): string {
@@ -35,12 +35,12 @@ export function renderDocMarkdown(
 		visibility: doc.visibility,
 		board: doc.boardId,
 		version: doc.version,
-		// Frontmatter ONLY — never a body section: agents round-trip this body
+		// Frontmatter ONLY, never a body section: agents round-trip this body
 		// wholesale into PUT /docs/:id, and a rendered backlinks section would
 		// get saved into the document itself. Full .md paths: fetch one and you
 		// get markdown back, no Accept headers to know about.
 		linked_cards: linkedCards.length ? linkedCards.map((c) => `/cards/${c.id}.md`) : undefined,
-		// Same rule, and the same reason — an "## Attachments" heading appended
+		// Same rule, and the same reason: an "## Attachments" heading appended
 		// here would be written back into the document on the agent's next save.
 		// No `.md` suffix: these are bytes, not renditions.
 		attachments: attachments.length ? attachments.map((a) => attachmentUrl(a.id)) : undefined,
@@ -72,7 +72,7 @@ export function renderCardMarkdown(args: {
 		assignees: args.assignees.length ? args.assignees.map((a) => a.displayName) : undefined,
 		doc: doc.id,
 		version: doc.version,
-		// Full .md paths, like linked_cards — fetch one and you get markdown back.
+		// Full .md paths, like linked_cards: fetch one and you get markdown back.
 		linked_docs: args.linkedDocs.length
 			? args.linkedDocs.map((d) => `/docs/${d.id}.md`)
 			: undefined,
@@ -84,7 +84,7 @@ export function renderCardMarkdown(args: {
 	});
 	let out = `${head}\n# ${card.title}\n\n${doc.content}\n`;
 	if (args.linkedDocs.length) {
-		// Body links carry .md — a markdown reader stays in markdown.
+		// Body links carry .md: a markdown reader stays in markdown.
 		out += `\n## Linked documents\n\n`;
 		for (const linked of args.linkedDocs) {
 			out += `- [${linked.title ?? 'Untitled'}](/docs/${linked.id}.md)\n`;

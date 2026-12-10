@@ -35,12 +35,12 @@ describe('registerLocal', () => {
 		expect(root.kind).toBe('human');
 	});
 
-	it('bootstrap happens exactly once — registration is closed by default afterwards', () => {
+	it('bootstrap happens exactly once; registration is closed by default afterwards', () => {
 		const { db } = setup();
 		expect(() => registerLocal(db, { username: 'second', password: PW })).toThrow(ValidationError);
 	});
 
-	it('bootstrap also applies when humans exist only via OIDC — it requires zero humans', () => {
+	it('bootstrap also applies when humans exist only via OIDC; it requires zero humans', () => {
 		const db = testDb();
 		ensureHumanFromOidc(db, { subject: 'sub1', email: 'a@b.c', displayName: 'Alice' });
 		// An OIDC human exists, so this is NOT a fresh instance: closed by default.
@@ -81,7 +81,7 @@ describe('registerLocal', () => {
 		expect(() =>
 			registerLocal(db, { username: 'ghost', password: PW, inviteCode: 'hbi_bogus' })
 		).toThrow(ValidationError);
-		// The username must still be free — the principal was not half-created.
+		// The username must still be free; the principal was not half-created.
 		updateInstanceSettings(db, root, { inviteOnly: false });
 		expect(registerLocal(db, { username: 'ghost', password: PW }).role).toBe('user');
 	});

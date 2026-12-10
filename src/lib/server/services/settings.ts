@@ -12,7 +12,7 @@ export type InstanceSettings = typeof instanceSettings.$inferSelect;
  */
 export function getInstanceSettings(db: Db): InstanceSettings {
 	const row = db.select().from(instanceSettings).where(eq(instanceSettings.id, 1)).get();
-	if (!row) throw new Error('instance_settings row missing — migrations not applied?');
+	if (!row) throw new Error('instance_settings row missing; migrations not applied?');
 	return row;
 }
 
