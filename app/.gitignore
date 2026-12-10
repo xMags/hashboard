@@ -1,0 +1,35 @@
+node_modules
+
+# Output
+.output
+.vercel
+.netlify
+.wrangler
+/.svelte-kit
+/build
+
+# Env
+.env
+.env.*
+!.env.example
+!.env.test
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# SQLite
+*.db
+*.db-shm
+*.db-wal
+
+# Local data: the dev database and attachment bytes (ATTACHMENTS_DIR default)
+/data
+
+# vendored at install time by scripts/copy-scalar.mjs
+/static/vendor
+
+# Instance-specific code and assets (see src/lib/server/auth/addon.ts):
+# private to each deployment, never part of the repository.
+/src/local
+/static/local

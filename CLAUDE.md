@@ -14,6 +14,8 @@ The name doesn't mean anything; it just sounded nice. Boards are real containers
 
 ## Commands
 
+**The SvelteKit app lives in `app/`**: its code, config, `.env` and dev database. The repository root holds only `compose.yaml` (builds `app/`), `deploy/` (pm2) and the docs. Run every command below from `app/`, and read every path in this file (`src/…`, `drizzle/`, `scripts/…`) as relative to it.
+
 ```
 npm run dev          # dev server (vite, loads .env)
 npm run build        # production build via adapter-node → build/

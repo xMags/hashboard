@@ -4,7 +4,8 @@
 # app is designed as a single process, the same rule the pm2 config states.
 services:
   hashboard:
-    build: .
+    # The app and its Dockerfile live in app/.
+    build: ./app
     container_name: hashboard
     restart: unless-stopped
     # Published on localhost only: TLS termination and the public hostname
@@ -14,10 +15,10 @@ services:
     ports:
       - '127.0.0.1:3000:3000'
     # Secrets (OIDC_CLIENT_SECRET, a sign-in add-on's settings) come from
-    # .env, which never enters the image. Anything pinned under `environment`
+    # app/.env, which never enters the image. Anything pinned under `environment`
     # below wins over it.
     env_file:
-      - path: .env
+      - path: app/.env
         required: false
     environment:
       # Pinned here as well as in the image so an env_file can never point

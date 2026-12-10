@@ -1,44 +1,18 @@
-node_modules
-
-# Output
-.output
-.vercel
-.netlify
-.wrangler
-/.svelte-kit
-/build
+# The app keeps its own rules in app/.gitignore.
 
 # OS
 .DS_Store
 Thumbs.db
 
-# Env
-.env
-.env.*
-!.env.example
-!.env.test
-
-# Vite
-vite.config.js.timestamp-*
-vite.config.ts.timestamp-*
-# SQLite
-*.db
-
-# Attachment bytes (ATTACHMENTS_DIR default): user data, never the repo's
-/data
-
 # IDE
 .vscode
 .idea
-*.db-shm
-*.db-wal
 
-# vendored at install time by scripts/copy-scalar.mjs
-/static/vendor
+# Secrets, wherever they end up
+.env
+.env.*
+!.env.example
 
-
-# Instance-specific code, assets and notes (see src/lib/server/auth/addon.ts):
+# Instance-specific notes for Claude (see CLAUDE.md, "Sign-in add-on"):
 # private to each deployment, never part of the repository.
-/src/local
-/static/local
 /CLAUDE.local.md
