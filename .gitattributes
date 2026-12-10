@@ -1,0 +1,4 @@
+# Keep LF line endings in every checkout, Windows included: Prettier enforces
+# LF, and shell scripts must run in Linux containers. Binary files are
+# detected and left alone.
+* text=auto eol=lf

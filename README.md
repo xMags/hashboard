@@ -120,14 +120,14 @@ browser / agent ──https──> reverse proxy (TLS) ──> hashboard (Svelte
                                                     └── /data: SQLite (WAL) + attachment files
 ```
 
-| Piece      | What it does                                                                                                                                                                  |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Piece      | What it does                                                                                                                                                                      |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Services   | All business logic lives in `app/src/lib/server/services`, one module per area. Pages, REST and MCP are thin adapters over the same functions, so every surface behaves the same. |
-| Renditions | `hooks.server.ts` answers every resource URL as HTML, markdown or JSON from one place, so no page can forget its machine-readable form.                                       |
-| Access     | Two kinds of check: one for opening something you have the link to, one for what may be listed. Lists never reveal a link-shared item.                                        |
-| Documents  | Saves are versioned (`UPDATE … WHERE version = ?`); every change also lands in the revision history. No live merging, by design, so an agent's stale write is always caught.  |
-| Sign-in    | OIDC (code flow with PKCE), local passwords (scrypt) and an optional sign-in add-on all end in the same server-side session.                                                  |
-| Database   | SQLite through Drizzle, migrations committed in `drizzle/` and applied on boot. Attachment bytes live on disk beside it.                                                      |
+| Renditions | `hooks.server.ts` answers every resource URL as HTML, markdown or JSON from one place, so no page can forget its machine-readable form.                                           |
+| Access     | Two kinds of check: one for opening something you have the link to, one for what may be listed. Lists never reveal a link-shared item.                                            |
+| Documents  | Saves are versioned (`UPDATE … WHERE version = ?`); every change also lands in the revision history. No live merging, by design, so an agent's stale write is always caught.      |
+| Sign-in    | OIDC (code flow with PKCE), local passwords (scrypt) and an optional sign-in add-on all end in the same server-side session.                                                      |
+| Database   | SQLite through Drizzle, migrations committed in `drizzle/` and applied on boot. Attachment bytes live on disk beside it.                                                          |
 
 The design decisions behind all of this are written down in [`CLAUDE.md`](CLAUDE.md).
 
