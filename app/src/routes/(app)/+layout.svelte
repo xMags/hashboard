@@ -111,7 +111,7 @@
 	}
 
 	// The settings pages share one sidebar entry; it is current on any of them.
-	const SETTINGS_PATHS = ['/labels', '/tokens', '/admin'];
+	const SETTINGS_PATHS = ['/account', '/labels', '/tokens', '/admin'];
 	const inSettings = $derived(SETTINGS_PATHS.includes(page.url.pathname));
 </script>
 
@@ -140,13 +140,9 @@
 	</button>
 {/snippet}
 
-<!-- The account menu's items, shared by the sidebar and the phone tab bar.
-     The tab bar has no Settings row of its own, so its menu carries one. -->
-{#snippet accountItems(withSettings: boolean)}
-	{#if withSettings}
-		<a href={routes.labels()}><Icon name="settings" /> Settings</a>
-		<hr />
-	{/if}
+<!-- The sidebar's account menu. On phones the same items live on the
+     Account settings tab (routes/(app)/account). -->
+{#snippet accountItems()}
 	{@render themeControls()}
 	<hr />
 	<a href="/api/docs" rel="external"><Icon name="code" /> API reference</a>
@@ -325,19 +321,16 @@
 						</button>
 					{/snippet}
 
-					{@render accountItems(false)}
+					{@render accountItems()}
 				</Menu>
 			</div>
 		</nav>
 
 		<TabBar
-			me={data.me}
 			boards={data.rail.boards}
 			inboxCount={data.rail.inboxCount}
 			settingsCurrent={inSettings}
-		>
-			{#snippet account()}{@render accountItems(true)}{/snippet}
-		</TabBar>
+		/>
 	{/if}
 
 	<main>
