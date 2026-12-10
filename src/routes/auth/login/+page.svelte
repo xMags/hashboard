@@ -728,7 +728,10 @@
 	.go {
 		position: relative;
 		height: 56px;
-		padding: 0 52px 0 20px;
+		/* Centred, with equal room either side so the arrow pinned at the
+		   right never pulls the label off centre. */
+		padding: 0 52px;
+		justify-content: center;
 		border: 0;
 		border-radius: 8px;
 		background: var(--g-ink);
@@ -1001,6 +1004,11 @@
 		}
 		.go {
 			height: 54px;
+			padding: 0 16px;
+			white-space: nowrap;
+		}
+		.go-arrow {
+			display: none;
 		}
 		.help {
 			font-size: 12.5px;
