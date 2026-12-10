@@ -126,7 +126,7 @@
 
 			<section class="sleeve" aria-labelledby="gate-title">
 				<div class="cap">
-					<span>{mode === 'register' ? 'Create account' : 'Sign in'}</span>
+					<span>Invite only</span>
 					<span>{data.addon?.caption ?? page.url.host}</span>
 				</div>
 
