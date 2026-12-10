@@ -130,7 +130,11 @@
 					<span>{data.addon?.caption ?? page.url.host}</span>
 				</div>
 
-				<h1 class="title" id="gate-title">hashboard</h1>
+				<!-- The wordmark: the gradient # stands for "hash". Screen readers get
+				     the full name from the hidden word instead of the symbol. -->
+				<h1 class="title" id="gate-title">
+					<span class="title-hash" aria-hidden="true">#</span><span class="sr-only">hash</span>board
+				</h1>
 				<p class="tagline">Boards and documents, for people and agents.</p>
 				<ul class="feats" aria-label="What you can do">
 					<li><Icon name="board" />Boards</li>
@@ -594,6 +598,20 @@
 		letter-spacing: -0.04em;
 		white-space: nowrap;
 		color: var(--g-ink);
+	}
+	.title-hash {
+		display: inline-block;
+		margin-right: 0.06em;
+		background: linear-gradient(
+			135deg,
+			var(--mark-1),
+			var(--mark-2) 35%,
+			var(--mark-3) 70%,
+			var(--mark-5)
+		);
+		background-clip: text;
+		-webkit-background-clip: text;
+		color: transparent;
 	}
 	.tagline {
 		margin: 14px 0 0;
