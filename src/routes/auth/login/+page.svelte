@@ -298,7 +298,9 @@
 				</div>
 
 				<div class="cap cap--foot">
-					<span class="status"><i></i>{working ? 'Signing in' : 'Ready'}</span>
+					<span class="status">
+						{#if working}<i></i>Signing in{:else}© 2026 shy{/if}
+					</span>
 					{#if data.local.registrationOpen && data.local.loginAvailable}
 						<button
 							class="metalink"
