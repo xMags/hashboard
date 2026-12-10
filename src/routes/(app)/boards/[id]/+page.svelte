@@ -10,12 +10,10 @@
 	import CardTile from '$lib/components/CardTile.svelte';
 	import Empty from '$lib/components/Empty.svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import MdChip from '$lib/components/MdChip.svelte';
 	import Menu from '$lib/components/Menu.svelte';
 	import PrincipalSet from '$lib/components/PrincipalSet.svelte';
 	import { dismissable } from '$lib/actions/dismiss';
-	import Dialog from '$lib/components/Dialog.svelte';
-	import VisibilityPicker from '$lib/components/VisibilityPicker.svelte';
+	import ShareMenu from '$lib/components/ShareMenu.svelte';
 	import type { CardView, ColumnView, Visibility } from '$lib/types';
 	import type { PageProps } from './$types';
 
@@ -59,7 +57,13 @@
 		replaceState(url, page.state);
 	}
 	let boardMenuOpen = $state(false);
-	let sharingOpen = $state(false);
+	// Phones show one column at a time, picked from a row of tabs. Falls back
+	// to the first column when the chosen one is gone (archived, filtered out
+	// by a reload), so a tab is always selected.
+	let phoneColumn = $state<string | null>(null);
+	const phoneColumnId = $derived(
+		groups.find((g) => g.column.id === phoneColumn)?.column.id ?? groups[0]?.column.id ?? null
+	);
 	// Writable deriveds: the inputs own them while typing, re-seeded on load.
 	let boardName = $derived(data.board.name);
 	let boardDescription = $derived(data.board.description ?? '');
@@ -316,7 +320,7 @@
 <svelte:head><title>{data.board.name} — hashboard</title></svelte:head>
 
 <div class="boardbar">
-	<div style="min-width:0;flex:1">
+	<div class="boardbar-title">
 		<h1>
 			<span class="sr-only">{data.board.name}</span>
 			<input
@@ -347,13 +351,13 @@
 	     Short names hid it; anything longer clipped. The title block growing on
 	     its own already pushes everything after it to the right. -->
 
-	<MdChip path="/boards/{data.board.id}" />
+	<PrincipalSet principals={members} meId={data.me?.id ?? null} />
 
 	<Menu bind:open={filterOpen} align="right">
 		{#snippet trigger({ toggle })}
-			<button class="btn btn--sm btn--ghost" onclick={toggle}>
+			<button class="btn btn--sm" onclick={toggle}>
 				<Icon name="filter" /> Filter
-				{#if labelFilter.length}<span class="tag-mono">{labelFilter.length}</span>{/if}
+				{#if labelFilter.length}<span class="badge">{labelFilter.length}</span>{/if}
 			</button>
 		{/snippet}
 		<div class="menu-label">Labels</div>
@@ -381,12 +385,18 @@
 		{/if}
 	</Menu>
 
-	<PrincipalSet principals={members} meId={data.me?.id ?? null} />
+	<ShareMenu
+		visibility={data.board.visibility}
+		canAdminister={data.canAdminister}
+		onchange={setBoardVisibility}
+		resourcePath="/boards/{data.board.id}"
+		note="Everyone who can see this board can see the cards on it."
+	/>
 
 	{#if data.me}
 		<Menu bind:open={boardMenuOpen} align="right">
 			{#snippet trigger({ toggle })}
-				<button class="btn btn--sm btn--ghost" onclick={toggle}>
+				<button class="btn btn--sm btn--icon" onclick={toggle}>
 					<Icon name="more" label="Board actions" />
 				</button>
 			{/snippet}
@@ -406,14 +416,6 @@
 				</button>
 				{#if data.canAdminister}
 					<hr />
-					<button
-						onclick={() => {
-							closeMenu();
-							sharingOpen = true;
-						}}
-					>
-						<Icon name="globe" /> Sharing…
-					</button>
 					<button
 						class="danger"
 						onclick={() => {
@@ -438,22 +440,6 @@
 		</button>
 	{/if}
 </div>
-
-<Dialog bind:open={sharingOpen} title="Sharing">
-	<p style="font-size:var(--text-sm);color:var(--ink-2);text-wrap:pretty">
-		Board sharing cascades: whoever can see this board sees every card on it, and whoever can edit
-		it can edit them.
-	</p>
-	<VisibilityPicker
-		visibility={data.board.visibility}
-		canAdminister={data.canAdminister}
-		onchange={setBoardVisibility}
-		resourcePath="/boards/{data.board.id}"
-	/>
-	{#snippet footer()}
-		<button class="btn btn--sm" onclick={() => (sharingOpen = false)}>Done</button>
-	{/snippet}
-</Dialog>
 
 {#if archived}
 	<div class="archpanel">
@@ -492,6 +478,20 @@
 
 <!-- The overlay suppresses dragging: a pointerdown that lands on the scrim
      should dismiss the card, not start moving one behind it. -->
+{#if groups.length > 1}
+	<div class="coltabs" role="tablist" aria-label="Columns">
+		{#each groups as group (group.column.id)}
+			<button
+				role="tab"
+				aria-selected={group.column.id === phoneColumnId}
+				onclick={() => (phoneColumn = group.column.id)}
+			>
+				{group.column.name}<span class="n">{visible(group.cards).length}</span>
+			</button>
+		{/each}
+	</div>
+{/if}
+
 <div class="board" use:cardDrag={{ onDrop: moveCard, enabled: !openCard && data.canWrite }}>
 	{#if groups.length === 0 && !addingColumn}
 		<!-- Whole-board emptiness earns the blob: there is nothing to drag,
@@ -509,128 +509,129 @@
 			</Empty>
 		</div>
 	{/if}
-	{#each groups as group (group.column.id)}
-		{@const shown = visible(group.cards)}
-		<section class="col">
-			<div class="col-hd">
-				<h3>
-					<!-- The heading needs text of its own: an input alone leaves it
+	{#if groups.length}<div class="lanes">
+			{#each groups as group (group.column.id)}
+				{@const shown = visible(group.cards)}
+				<section class="col" class:col--off={group.column.id !== phoneColumnId}>
+					<div class="col-hd">
+						<h3>
+							<!-- The heading needs text of its own: an input alone leaves it
 					     without an accessible name, so assistive tech announces an
 					     unlabelled level-3 heading. -->
-					<span class="sr-only">{group.column.name}</span>
-					<input
-						class="inline-edit"
-						value={group.column.name}
-						readonly={!data.canWrite}
-						onblur={(e) => data.canWrite && renameColumn(group.column, e.currentTarget.value)}
-						onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-						aria-label="Column name"
-					/>
-				</h3>
-				<span class="n">{shown.length}</span>
-				<span class="sp"></span>
-				{#if data.canWrite}
-					<Menu align="right">
-						{#snippet trigger({ toggle })}
-							<button class="btn btn--sm btn--ghost" onclick={toggle}>
-								<Icon name="more" label="Column actions" />
-							</button>
-						{/snippet}
-						{#snippet children({ close: closeMenu })}
-							{@const at = groups.findIndex((g) => g.column.id === group.column.id)}
-							<button
-								disabled={at === 0}
-								onclick={() => {
-									closeMenu();
-									nudgeColumn(group.column, -1);
-								}}
-							>
-								← Move left
-							</button>
-							<button
-								disabled={at === groups.length - 1}
-								onclick={() => {
-									closeMenu();
-									nudgeColumn(group.column, 1);
-								}}
-							>
-								→ Move right
-							</button>
-							{#if data.canAdminister}
-								<hr />
-								<button
-									class="danger"
-									onclick={() => {
-										closeMenu();
-										archiveColumn(group.column);
-									}}
-								>
-									<Icon name="archive" /> Archive column
-								</button>
-							{/if}
-						{/snippet}
-					</Menu>
-				{/if}
-			</div>
+							<span class="sr-only">{group.column.name}</span>
+							<input
+								class="inline-edit"
+								value={group.column.name}
+								readonly={!data.canWrite}
+								onblur={(e) => data.canWrite && renameColumn(group.column, e.currentTarget.value)}
+								onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+								aria-label="Column name"
+							/>
+						</h3>
+						<span class="n">{shown.length}</span>
+						<span class="sp"></span>
+						{#if data.canWrite}
+							<Menu align="right">
+								{#snippet trigger({ toggle })}
+									<button class="btn btn--sm btn--ghost btn--icon" onclick={toggle}>
+										<Icon name="more" label="Column actions" />
+									</button>
+								{/snippet}
+								{#snippet children({ close: closeMenu })}
+									{@const at = groups.findIndex((g) => g.column.id === group.column.id)}
+									<button
+										disabled={at === 0}
+										onclick={() => {
+											closeMenu();
+											nudgeColumn(group.column, -1);
+										}}
+									>
+										← Move left
+									</button>
+									<button
+										disabled={at === groups.length - 1}
+										onclick={() => {
+											closeMenu();
+											nudgeColumn(group.column, 1);
+										}}
+									>
+										→ Move right
+									</button>
+									{#if data.canAdminister}
+										<hr />
+										<button
+											class="danger"
+											onclick={() => {
+												closeMenu();
+												archiveColumn(group.column);
+											}}
+										>
+											<Icon name="archive" /> Archive column
+										</button>
+									{/if}
+								{/snippet}
+							</Menu>
+						{/if}
+					</div>
 
-			<div class="col-body" data-column-body={group.column.id}>
-				{#each shown as card (card.id)}
-					<CardTile
-						{card}
-						labels={data.labels}
-						principals={data.principals}
-						meId={data.me?.id ?? null}
-						onopen={open}
-					/>
-				{:else}
-					<!-- An empty column is a place to drop something, not a place
+					<div class="col-body" data-column-body={group.column.id}>
+						{#each shown as card (card.id)}
+							<CardTile
+								{card}
+								labels={data.labels}
+								principals={data.principals}
+								meId={data.me?.id ?? null}
+								onopen={open}
+							/>
+						{:else}
+							<!-- An empty column is a place to drop something, not a place
 					     for the mascot. The blob is for whole-page emptiness. -->
-					<div class="dropzone">
-						{#if labelFilter.length}Nothing matches the filter.{:else}Nothing here.<br />Drop a card
-							in.{/if}
+							<div class="dropzone">
+								{#if labelFilter.length}Nothing matches the filter{:else}No cards yet{/if}
+							</div>
+						{/each}
 					</div>
-				{/each}
-			</div>
 
-			<div class="col-ft">
-				{#if !data.canWrite}
-					<!-- Read-only viewers get no composer; the footer stays for rhythm. -->
-				{:else if addingTo === group.column.id}
-					<div use:dismissable={() => (addingTo = null)}>
-						<!-- svelte-ignore a11y_autofocus -->
-						<input
-							class="input"
-							bind:value={newCardTitle}
-							autofocus
-							placeholder="Card title"
-							onkeydown={(e) => {
-								if (e.key === 'Enter') addCard(group.column.id);
-								if (e.key === 'Escape') addingTo = null;
-							}}
-						/>
-						<div class="row-h" style="margin-top:var(--space-2)">
-							<button class="btn btn--sm btn--primary" onclick={() => addCard(group.column.id)}>
-								Add
+					<div class="col-ft">
+						{#if !data.canWrite}
+							<!-- Read-only viewers get no composer; the footer stays for rhythm. -->
+						{:else if addingTo === group.column.id}
+							<div use:dismissable={() => (addingTo = null)}>
+								<!-- svelte-ignore a11y_autofocus -->
+								<input
+									class="input"
+									bind:value={newCardTitle}
+									autofocus
+									placeholder="Card title"
+									onkeydown={(e) => {
+										if (e.key === 'Enter') addCard(group.column.id);
+										if (e.key === 'Escape') addingTo = null;
+									}}
+								/>
+								<div class="row-h" style="margin-top:var(--space-2)">
+									<button class="btn btn--sm btn--primary" onclick={() => addCard(group.column.id)}>
+										Add
+									</button>
+									<button class="btn btn--sm btn--ghost" onclick={() => (addingTo = null)}>
+										Cancel
+									</button>
+								</div>
+							</div>
+						{:else}
+							<button
+								class="btn btn--sm btn--ghost"
+								onclick={() => {
+									addingTo = group.column.id;
+									newCardTitle = '';
+								}}
+							>
+								<Icon name="plus" /> Add card
 							</button>
-							<button class="btn btn--sm btn--ghost" onclick={() => (addingTo = null)}>
-								Cancel
-							</button>
-						</div>
+						{/if}
 					</div>
-				{:else}
-					<button
-						class="btn btn--sm btn--ghost"
-						onclick={() => {
-							addingTo = group.column.id;
-							newCardTitle = '';
-						}}
-					>
-						<Icon name="plus" /> Add card
-					</button>
-				{/if}
-			</div>
-		</section>
-	{/each}
+				</section>
+			{/each}
+		</div>{/if}
 
 	{#if !data.canWrite}
 		<!-- No structure edits for read-only viewers. -->
@@ -655,7 +656,9 @@
 			</div>
 		</div>
 	{:else}
-		<button class="addcol" onclick={() => (addingColumn = true)}>+ Add column</button>
+		<button class="addcol" onclick={() => (addingColumn = true)}
+			><Icon name="plus" /> Add column</button
+		>
 	{/if}
 </div>
 
@@ -687,15 +690,14 @@
 					<h2>{openCard.card.title}</h2>
 				</div>
 				<span class="sp"></span>
-				<MdChip path="/cards/{openCard.card.id}" />
 				<a
-					class="btn btn--sm btn--ghost"
+					class="btn btn--sm btn--ghost btn--icon"
 					href={routes.card(openCard.card.id)}
 					title="Open as a page"
 				>
 					<Icon name="arrow" label="Open as a page" />
 				</a>
-				<button class="btn btn--sm btn--ghost" onclick={close}>
+				<button class="btn btn--sm btn--ghost btn--icon" onclick={close}>
 					<Icon name="x" label="Close" />
 				</button>
 			</div>
@@ -751,12 +753,77 @@
 	   already sets the type; the input only needs to stop being 100% wide so
 	   the count and menu keep their place. */
 	.col-hd h3 {
-		flex: 1;
 		min-width: 0;
+	}
+	/* The name's input is as wide as the name, so the count sits right after
+	   it rather than at the far end of the header. */
+	.col-hd h3 .inline-edit {
+		field-sizing: content;
+		width: auto;
+		max-width: 180px;
 	}
 
 	.addcol .input {
 		font-size: var(--text-base);
+	}
+
+	/* Phone-only: one column at a time, chosen here. On wider screens every
+	   column shows and the tabs are not rendered visible at all. */
+	.coltabs {
+		display: none;
+	}
+	@media (max-width: 720px) {
+		.coltabs {
+			display: flex;
+			gap: var(--space-1);
+			padding: 0 var(--space-4) var(--space-3);
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+		.coltabs button {
+			flex: 0 0 auto;
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+			height: 36px;
+			padding: 0 var(--space-3);
+			border: none;
+			border-radius: var(--radius-sm);
+			background: transparent;
+			color: var(--ink-2);
+			font: 500 14px / 1 var(--font-ui);
+			cursor: pointer;
+		}
+		.coltabs button[aria-selected='true'] {
+			background: var(--accent-wash);
+			color: var(--ink);
+		}
+		.coltabs .n {
+			font-size: var(--text-sm);
+			color: var(--ink-3);
+		}
+		.lanes {
+			flex: 1;
+			min-width: 0;
+		}
+		/* The tab already names the column and counts its cards; renaming,
+		   reordering and adding columns is board structure, done on a wider
+		   screen. */
+		.lanes :global(.col-hd),
+		.board :global(.addcol) {
+			display: none;
+		}
+		.lanes :global(.col) {
+			padding-top: 6px;
+		}
+		.lanes :global(.col.col--off) {
+			display: none;
+		}
+		.lanes :global(.col) {
+			width: auto;
+			flex: 1 1 auto;
+			max-height: none;
+		}
 	}
 
 	.boardempty {

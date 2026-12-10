@@ -59,7 +59,7 @@
 					await api.upload(endpoint, file);
 				} catch (error) {
 					const detail = error instanceof ApiError ? error.message : 'the server did not respond';
-					toasts.push(`Could not upload ${file.name} — ${detail}`);
+					toasts.push(`Could not upload ${file.name}: ${detail}`);
 				}
 				uploading = uploading.slice(1);
 			}
@@ -78,7 +78,7 @@
 			await refresh();
 		} catch (error) {
 			const detail = error instanceof ApiError ? error.message : 'the server did not respond';
-			toasts.push(`Could not remove ${attachment.filename} — ${detail}`);
+			toasts.push(`Could not remove ${attachment.filename}: ${detail}`);
 		} finally {
 			busy = false;
 		}
@@ -150,7 +150,7 @@
 			</div>
 			{#if canRemove(file)}
 				<button
-					class="btn btn--sm btn--ghost"
+					class="btn btn--sm btn--icon btn--danger-ghost"
 					disabled={busy}
 					title="Remove {file.filename}"
 					onclick={() => remove(file)}
@@ -188,44 +188,54 @@
 			<Icon name="clip" /> Attach a file
 			<span class="hint">or drop one here</span>
 		</button>
-	{:else if attachments.length === 0}
-		<p class="empty">No files attached.</p>
 	{/if}
 </div>
 
 <style>
+	/* Files sit in a wrapping row of tiles, with the "attach" tile last, where
+	   the next one will appear. The whole row is the drop target. */
 	.files {
 		display: flex;
-		flex-direction: column;
+		flex-wrap: wrap;
 		gap: var(--space-2);
 		border-radius: var(--radius-md);
-		/* Transparent rather than absent, so the border appearing on drag does not
-		   reflow everything below it by two pixels. */
-		border: 1px dashed transparent;
+		/* Transparent rather than absent, so the outline appearing on drag does
+		   not reflow everything below it. */
+		outline: 1px dashed transparent;
+		outline-offset: 4px;
 		transition:
-			border-color 0.12s ease,
-			background 0.12s ease;
+			outline-color var(--motion-ui) var(--ease),
+			background var(--motion-ui) var(--ease);
+	}
+	.files:empty {
+		display: none;
 	}
 	.files--over {
-		border-color: var(--accent);
-		background: var(--accent-wash, transparent);
+		outline-color: var(--accent);
+		background: var(--accent-wash);
 	}
 	.file {
 		display: flex;
 		align-items: center;
-		gap: var(--space-3);
+		gap: 10px;
 		min-width: 0;
+		max-width: 280px;
+		height: 52px;
+		padding: 0 6px 0 8px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-md);
+		background: var(--surface);
 	}
 	.thumb {
 		flex: none;
-		width: 40px;
-		height: 40px;
+		width: 34px;
+		height: 34px;
 		border-radius: var(--radius-sm);
 		overflow: hidden;
 		display: grid;
 		place-items: center;
-		background: var(--surface-2);
-		color: var(--ink-3);
+		background: var(--accent-wash);
+		color: var(--accent);
 	}
 	.thumb img {
 		width: 100%;
@@ -233,23 +243,22 @@
 		object-fit: cover;
 		display: block;
 	}
-	/* app.css sizes icons per CONTEXT (`.btn svg`, `.badge svg`, …) and nothing
-	   there matches a bare tile, so without this the svg takes the 300×150
-	   default for a replaced element with no intrinsic size and gets clipped
-	   into a dark smear. `:global` because the svg belongs to Icon.svelte, so
-	   this component's scoping attribute is never on it. */
+	/* Icon.svelte emits an unsized svg; a bare tile matches no sizing rule in
+	   app.css, so it is sized here. */
 	.thumb--icon :global(svg) {
-		width: 18px;
-		height: 18px;
+		width: 17px;
+		height: 17px;
 	}
 	.meta {
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
 		flex: 1;
+		line-height: 1.3;
 	}
 	.nm {
-		font-size: var(--text-sm);
+		font-size: var(--text-base);
+		font-weight: 500;
 		color: var(--ink);
 		text-decoration: none;
 		overflow: hidden;
@@ -258,17 +267,23 @@
 	}
 	a.nm:hover {
 		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 	.sub {
 		font-size: var(--text-xs);
 		color: var(--ink-3);
-		font-family: var(--font-mono);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.file--pending {
 		opacity: 0.6;
 	}
 	.add {
-		align-self: flex-start;
+		height: 52px;
+		padding: 0 var(--space-4);
+		border-style: dashed;
+		color: var(--ink-2);
 	}
 	.hint {
 		color: var(--ink-3);
@@ -279,9 +294,5 @@
 		.hint {
 			display: none;
 		}
-	}
-	.empty {
-		font-size: var(--text-sm);
-		color: var(--ink-3);
 	}
 </style>

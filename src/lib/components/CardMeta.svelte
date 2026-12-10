@@ -7,8 +7,8 @@
 	import LabelChip from '$lib/components/LabelChip.svelte';
 	import Menu from '$lib/components/Menu.svelte';
 	import Principal from '$lib/components/Principal.svelte';
-	import VisibilityPicker from '$lib/components/VisibilityPicker.svelte';
-	import { isoDate, isoDateTime } from '$lib/format';
+	import ShareMenu from '$lib/components/ShareMenu.svelte';
+	import { dueLabel, isoDate, longDate } from '$lib/format';
 	import type { CardView, LabelView, LinkedDocView, PrincipalView, Visibility } from '$lib/types';
 
 	/**
@@ -154,203 +154,274 @@
 	const creator = $derived(principals[card.createdBy]);
 </script>
 
-<div class="side-grp">
-	<div class="sectlabel" style="margin:0">Assignees</div>
-	{#each assignees as assignee (assignee.id)}
-		<div class="prline">
-			<Principal principal={assignee} me={assignee.id === me?.id} />
-			<span class="nm">{assignee.displayName}</span>
-			{#if assignee.kind === 'agent'}<span class="kind">agent</span>{/if}
-		</div>
-	{:else}
-		{#if !canMutateMeta}<div class="val" style="color:var(--ink-3)">Nobody yet</div>{/if}
-	{/each}
-
-	{#if canMutateMeta}
-		<Menu bind:open={assignOpen}>
-			{#snippet trigger({ toggle })}
-				<button class="btn btn--sm btn--ghost" style="margin-left:-8px" onclick={toggle}>
-					<Icon name="plus" /> Assign
-				</button>
-			{/snippet}
-			<div class="menu-label">Assign to</div>
-			{#each assignable as principal (principal.id)}
-				<button
-					role="menuitemcheckbox"
-					aria-checked={card.assigneeIds.includes(principal.id)}
-					onclick={() => toggleAssignee(principal.id)}
-				>
-					<Principal {principal} me={principal.id === me?.id} />
-					{principal.displayName}
-					{#if card.assigneeIds.includes(principal.id)}
-						<span class="sp" style="flex:1"></span><Icon name="check" />
-					{/if}
-				</button>
+<div class="props">
+	<div class="prop">
+		<span class="k">Assignees</span>
+		<div class="v">
+			{#each assignees as assignee (assignee.id)}
+				<span class="who">
+					<Principal principal={assignee} me={assignee.id === me?.id} />
+					<span class="nm">{assignee.displayName}</span>
+					{#if assignee.kind === 'agent'}<span class="kind">Agent</span>{/if}
+				</span>
+			{:else}
+				{#if !canMutateMeta}<span class="none">Nobody</span>{/if}
 			{/each}
-		</Menu>
-	{/if}
-</div>
+			{#if canMutateMeta}
+				<Menu bind:open={assignOpen}>
+					{#snippet trigger({ toggle })}
+						<button class="add" onclick={toggle}>
+							<Icon name="plus" />{assignees.length ? '' : 'Assign'}
+							{#if assignees.length}<span class="sr-only">Assign</span>{/if}
+						</button>
+					{/snippet}
+					<div class="menu-label">Assign to</div>
+					{#each assignable as principal (principal.id)}
+						<button
+							role="menuitemcheckbox"
+							aria-checked={card.assigneeIds.includes(principal.id)}
+							onclick={() => toggleAssignee(principal.id)}
+						>
+							<Principal {principal} me={principal.id === me?.id} />
+							{principal.displayName}
+							{#if card.assigneeIds.includes(principal.id)}
+								<span style="flex:1"></span><Icon name="check" />
+							{/if}
+						</button>
+					{/each}
+				</Menu>
+			{/if}
+		</div>
+	</div>
 
-<div class="side-grp">
-	<div class="sectlabel" style="margin:0">Labels</div>
-	<div class="wrap-h">
-		{#each cardLabels as label (label.id)}
-			<LabelChip {label} />
-		{:else}
-			{#if !canMutateMeta}<span class="val" style="color:var(--ink-3)">None</span>{/if}
-		{/each}
-		{#if canMutateMeta}
-			<Menu bind:open={labelOpen}>
-				{#snippet trigger({ toggle })}
-					<button class="btn btn--sm btn--ghost" style="padding:3px 6px" onclick={toggle}>
-						<Icon name="plus" label="Add a label" />
-					</button>
-				{/snippet}
-				<div class="menu-label">Labels</div>
-				{#each allLabels as label (label.id)}
-					<button
-						role="menuitemcheckbox"
-						aria-checked={card.labelIds.includes(label.id)}
-						onclick={() => toggleLabel(label.id)}
-					>
-						<LabelChip {label} />
-						{#if card.labelIds.includes(label.id)}
-							<span style="flex:1"></span><Icon name="check" />
-						{/if}
-					</button>
-				{:else}
-					<a href={routes.labels()}>Create the first label</a>
-				{/each}
-			</Menu>
-		{/if}
+	<div class="prop">
+		<span class="k">Labels</span>
+		<div class="v v--wrap">
+			{#each cardLabels as label (label.id)}
+				<LabelChip {label} />
+			{:else}
+				{#if !canMutateMeta}<span class="none">None</span>{/if}
+			{/each}
+			{#if canMutateMeta}
+				<Menu bind:open={labelOpen}>
+					{#snippet trigger({ toggle })}
+						<button class="add" onclick={toggle}>
+							<Icon name="plus" />{cardLabels.length ? '' : 'Add'}
+							{#if cardLabels.length}<span class="sr-only">Add a label</span>{/if}
+						</button>
+					{/snippet}
+					<div class="menu-label">Labels</div>
+					{#each allLabels as label (label.id)}
+						<button
+							role="menuitemcheckbox"
+							aria-checked={card.labelIds.includes(label.id)}
+							onclick={() => toggleLabel(label.id)}
+						>
+							<LabelChip {label} />
+							{#if card.labelIds.includes(label.id)}
+								<span style="flex:1"></span><Icon name="check" />
+							{/if}
+						</button>
+					{:else}
+						<a href={routes.labels()}>Create the first label</a>
+					{/each}
+				</Menu>
+			{/if}
+		</div>
+	</div>
+
+	<div class="prop">
+		<span class="k">Due</span>
+		<div class="v">
+			{#if canMutateMeta}
+				<input
+					class="input input--bare"
+					type="date"
+					value={card.dueAt ? isoDate(card.dueAt) : ''}
+					onchange={(e) => setDue(e.currentTarget.value)}
+					aria-label="Due date"
+				/>
+			{:else}
+				<span class:none={!card.dueAt}>{card.dueAt ? dueLabel(card.dueAt) : 'No date'}</span>
+			{/if}
+		</div>
+	</div>
+
+	<div class="prop">
+		<span class="k">Documents</span>
+		<div class="v v--col">
+			{#each linkedDocs as linked (linked.id)}
+				<a class="doclink" href={routes.doc(linked.id)}>
+					<Icon name="doc" />
+					<span class="nm">{linked.title ?? 'Untitled'}</span>
+				</a>
+			{:else}
+				{#if !canMutateMeta}<span class="none">None</span>{/if}
+			{/each}
+			{#if canMutateMeta}
+				<Menu bind:open={linkOpen}>
+					{#snippet trigger({ toggle })}
+						<button class="add" onclick={toggle}><Icon name="plus" />Link a document</button>
+					{/snippet}
+					<div class="menu-label">Link a document</div>
+					{#each linkableDocs as doc (doc.id)}
+						<button
+							role="menuitemcheckbox"
+							aria-checked={linkedDocIds.has(doc.id)}
+							onclick={() => toggleDocLink(doc.id)}
+						>
+							<Icon name="doc" />
+							{doc.title}
+							{#if linkedDocIds.has(doc.id)}
+								<span style="flex:1"></span><Icon name="check" />
+							{/if}
+						</button>
+					{:else}
+						<a href={routes.docs()}>Create the first document</a>
+					{/each}
+				</Menu>
+			{/if}
+		</div>
+	</div>
+
+	<div class="prop">
+		<span class="k">Sharing</span>
+		<div class="v">
+			<ShareMenu
+				visibility={card.visibility}
+				{canAdminister}
+				onchange={setVisibility}
+				resourcePath="/cards/{card.id}"
+				note="Placing a card on a board also shares it with everyone who can see the board."
+			/>
+		</div>
 	</div>
 </div>
 
-<div class="side-grp">
-	<div class="sectlabel" style="margin:0">Documents</div>
-	{#each linkedDocs as linked (linked.id)}
-		<a class="doclink" href={routes.doc(linked.id)}>
-			<Icon name="doc" />
-			<span class="nm">{linked.title ?? 'Untitled'}</span>
-			{#if linked.visibility === 'public'}
-				<Icon name="globe" label="Public" />
-			{:else if linked.visibility === 'link-read' || linked.visibility === 'link-write'}
-				<Icon name="link" label="Shared by link" />
-			{/if}
-		</a>
-	{:else}
-		{#if !canMutateMeta}<span class="val" style="color:var(--ink-3)">None</span>{/if}
-	{/each}
-
-	{#if canMutateMeta}
-		<Menu bind:open={linkOpen}>
-			{#snippet trigger({ toggle })}
-				<button class="btn btn--sm btn--ghost" style="margin-left:-8px" onclick={toggle}>
-					<Icon name="plus" /> Link a document
-				</button>
-			{/snippet}
-			<div class="menu-label">Link a document</div>
-			{#each linkableDocs as doc (doc.id)}
-				<button
-					role="menuitemcheckbox"
-					aria-checked={linkedDocIds.has(doc.id)}
-					onclick={() => toggleDocLink(doc.id)}
-				>
-					<Icon name="doc" />
-					{doc.title}
-					{#if linkedDocIds.has(doc.id)}
-						<span class="sp" style="flex:1"></span><Icon name="check" />
-					{/if}
-				</button>
-			{:else}
-				<a href={routes.docs()}>Create the first document</a>
-			{/each}
-		</Menu>
-	{/if}
-</div>
-
-<div class="side-grp">
-	<div class="sectlabel" style="margin:0">Due</div>
-	{#if canMutateMeta}
-		<input
-			class="input"
-			type="date"
-			value={card.dueAt ? isoDate(card.dueAt) : ''}
-			onchange={(e) => setDue(e.currentTarget.value)}
-			aria-label="Due date"
-		/>
-	{:else}
-		<div class="val val--mono">{card.dueAt ? isoDate(card.dueAt) : '—'}</div>
-	{/if}
-</div>
-
-<div class="side-grp">
-	<div class="sectlabel" style="margin:0">Sharing</div>
-	<VisibilityPicker
-		visibility={card.visibility}
-		{canAdminister}
-		onchange={setVisibility}
-		resourcePath="/cards/{card.id}"
-	/>
-</div>
-
-<div class="side-grp">
-	<div class="sectlabel" style="margin:0">Created</div>
-	<div class="val val--mono">{isoDateTime(card.createdAt)}</div>
-	{#if creator}<div class="val" style="color:var(--ink-2)">by {creator.displayName}</div>{/if}
-</div>
+<p class="created">
+	Created {longDate(card.createdAt)}{#if creator}&nbsp;by {creator.displayName}{/if}
+</p>
 
 {#if canAdminister}
-	<div class="side-grp" style="padding-top:var(--space-4);border-top:1px solid var(--line)">
+	<div class="actions">
 		{#if card.boardId}
-			<button
-				class="btn btn--sm btn--ghost"
-				style="justify-content:flex-start;margin-left:-8px"
-				disabled={busy}
-				onclick={detach}
-			>
-				<Icon name="detach" /> Detach from board
+			<button class="btn btn--sm btn--ghost" disabled={busy} onclick={detach}>
+				<Icon name="detach" /> Take off the board
 			</button>
 		{/if}
-		<button
-			class="btn btn--sm btn--ghost"
-			style="justify-content:flex-start;margin-left:-8px"
-			disabled={busy}
-			onclick={archive}
-		>
+		<button class="btn btn--sm btn--ghost" disabled={busy} onclick={archive}>
 			<Icon name="archive" /> Archive
 		</button>
 		{#if !compact}
-			<!-- The mockup also offered "Delete card". There is deliberately no
-			     delete in the service layer or the REST API — a card is archived,
-			     and the activity log outlives it. Rendering a button that cannot
-			     work would be worse than not offering it. -->
-			<p class="vis-hint" style="margin-top:var(--space-2)">
-				Archiving hides the card everywhere but keeps its history. There is no delete.
-			</p>
+			<!-- There is deliberately no delete in the service layer or the API: a
+			     card is archived, and its activity outlives it. -->
+			<p class="hint">Archiving hides the card everywhere but keeps its history.</p>
 		{/if}
 	</div>
 {/if}
 
 <style>
-	.vis-hint {
+	.props {
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+		background: var(--surface);
+		padding: var(--space-1) var(--space-4);
+	}
+	.prop {
+		display: grid;
+		grid-template-columns: 84px minmax(0, 1fr);
+		gap: var(--space-3);
+		align-items: start;
+		padding: 10px 0;
+	}
+	.prop + .prop {
+		border-top: 1px solid var(--line-soft);
+	}
+	.k {
 		font-size: var(--text-sm);
 		color: var(--ink-3);
-		line-height: var(--leading-ui);
-		text-wrap: pretty;
+		line-height: 24px;
 	}
-	.side-grp :global(.menu button) {
+	.v {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+		min-height: 24px;
+		font-size: var(--text-base);
+		color: var(--ink);
+		min-width: 0;
+	}
+	.v--col {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 4px;
+	}
+	.who {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-width: 0;
+		max-width: 100%;
+	}
+	.who .nm {
+		overflow: hidden;
+		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.kind {
+		font-size: var(--text-xs);
+		color: var(--ink-3);
+	}
+	.none {
+		color: var(--ink-3);
+	}
+	/* A quiet inline "add" affordance: text-sized, no box until hovered. */
+	.add {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		height: 24px;
+		padding: 0 6px;
+		margin-left: -6px;
+		border: none;
+		border-radius: var(--radius-xs);
+		background: transparent;
+		color: var(--ink-3);
+		font: 400 var(--text-base) / 1 var(--font-ui);
+		cursor: pointer;
+	}
+	.v--wrap .add,
+	.who + .add {
+		margin-left: 0;
+	}
+	.add:hover {
+		background: var(--surface-2);
+		color: var(--ink);
+	}
+	.add :global(svg) {
+		width: 14px;
+		height: 14px;
+	}
+	.input--bare {
+		height: 24px;
+		width: 100%;
+		padding: 0 6px;
+		margin-left: -7px;
+		border-color: transparent;
+		background: transparent;
+	}
+	.input--bare:hover {
+		border-color: var(--line-control);
 	}
 	.doclink {
 		display: flex;
 		align-items: center;
-		gap: var(--space-2);
-		font-size: var(--text-sm);
+		gap: 6px;
+		max-width: 100%;
 		color: var(--ink);
 		text-decoration: none;
 	}
-	/* Icon.svelte emits an unsized svg; this container must size it. */
 	.doclink :global(svg) {
 		width: 14px;
 		height: 14px;
@@ -358,12 +429,37 @@
 		color: var(--ink-3);
 	}
 	.doclink:hover .nm {
-		text-decoration: underline;
+		color: var(--accent);
 	}
 	.doclink .nm {
 		min-width: 0;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.props :global(.menu button) {
+		white-space: nowrap;
+	}
+	.created {
+		margin: var(--space-3) var(--space-1) 0;
+		font-size: var(--text-sm);
+		color: var(--ink-3);
+	}
+	.actions {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		margin-top: var(--space-4);
+		padding-top: var(--space-3);
+		border-top: 1px solid var(--line);
+	}
+	.actions .btn {
+		margin-left: -8px;
+	}
+	.hint {
+		margin-top: var(--space-1);
+		font-size: var(--text-sm);
+		color: var(--ink-3);
+		text-wrap: pretty;
 	}
 </style>

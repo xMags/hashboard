@@ -49,7 +49,7 @@
 <Dialog bind:open title="Place on a board">
 	{#if !chosen}
 		{#if boards.length === 0}
-			<p class="hint">No boards yet — create one from the overview first.</p>
+			<p class="hint">No boards yet. Create one from Home first.</p>
 		{:else}
 			<div class="pick">
 				{#each boards as board (board.id)}
@@ -77,7 +77,7 @@
 		{#if columns === null}
 			<p class="hint">Loading columns…</p>
 		{:else if columns.length === 0}
-			<p class="hint">{chosen.name} has no columns yet — add one on the board first.</p>
+			<p class="hint">{chosen.name} has no columns yet. Add one on the board first.</p>
 		{:else}
 			<div class="pick">
 				{#each columns as column (column.id)}

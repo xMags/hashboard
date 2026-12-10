@@ -9,19 +9,19 @@
 	);
 	const detail = $derived(
 		page.status === 404
-			? 'This URL does not point at anything you can see — it may not exist, or it may not be yours to look at.'
+			? 'There is nothing you can see at this address. It may not exist, or it may not be shared with you.'
 			: (page.error?.message ?? 'An unexpected error occurred.')
 	);
 </script>
 
-<svelte:head><title>{page.status} — hashboard</title></svelte:head>
+<svelte:head><title>{page.status} · hashboard</title></svelte:head>
 
 <div class="errwrap">
 	<div class="mark" aria-hidden="true">#</div>
 	<div class="code">{page.status}</div>
 	<h1>{title}</h1>
 	<p>{detail}</p>
-	<a class="btn btn--sm" href={routes.overview()}>Back to the overview</a>
+	<a class="btn btn--sm" href={routes.overview()}>Go home</a>
 </div>
 
 <style>
@@ -37,20 +37,19 @@
 	}
 	/* Same treatment as .empty .mark: the hash at display scale, dimmed. */
 	.errwrap .mark {
-		font: 700 64px/1 var(--font-display);
+		font: 600 64px/1 var(--font-ui);
 		color: var(--ink-3);
 		opacity: 0.6;
 		margin-bottom: var(--space-2);
 		user-select: none;
 	}
 	.code {
-		font: 500 var(--text-xs) / 1 var(--font-mono);
+		font-size: var(--text-sm);
 		color: var(--ink-3);
-		letter-spacing: 0.1em;
 	}
 	.errwrap h1 {
-		font: 600 var(--text-2xl) / 1.15 var(--font-display);
-		letter-spacing: var(--tracking-display);
+		font: 600 var(--text-2xl) / 1.15 var(--font-ui);
+		letter-spacing: -0.02em;
 	}
 	.errwrap p {
 		color: var(--ink-2);

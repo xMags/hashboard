@@ -479,7 +479,7 @@
 	{/if}
 </div>
 
-<Dialog bind:open={compareOpen} title="Compare — yours against v{save.conflictVersion}" wide>
+<Dialog bind:open={compareOpen} title="Compare your version with v{save.conflictVersion}" wide>
 	<div class="compare">
 		<div>
 			<div class="sectlabel">Yours · based on v{save.version}</div>

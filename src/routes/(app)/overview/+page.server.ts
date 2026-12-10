@@ -2,19 +2,11 @@ import { cardViews } from '$lib/server/card-summary';
 import type { Crumb } from '$lib/routes';
 import { db } from '$lib/server/db';
 import { listArchivedBoards, listBoards } from '$lib/server/services/boards';
-import {
-	listArchivedCards,
-	listAssignees,
-	listBoardCards,
-	listCardsAssignedTo,
-	listLooseCards
-} from '$lib/server/services/cards';
-import { listColumns } from '$lib/server/services/columns';
+import { listArchivedCards, listCardsAssignedTo, listLooseCards } from '$lib/server/services/cards';
 import { listDocs } from '$lib/server/services/docs';
 import { recentFeed } from '$lib/server/services/feed';
 import { listLabels } from '$lib/server/services/labels';
 import { listPrincipals } from '$lib/server/services/principals';
-import { listTokens } from '$lib/server/services/tokens';
 import { docView, feedItemView, labelView, principalDirectory } from '$lib/server/views';
 import { actorOrRedirect } from '$lib/server/guard';
 import type { PageServerLoad } from './$types';
@@ -22,33 +14,11 @@ import type { PageServerLoad } from './$types';
 const FEED_LIMIT = 20;
 const FEED_MAX = 200;
 const DOC_PREVIEW = 5;
-/** The board card's preview shows four column bars; more would be noise. */
-const MINICOL_BARS = 4;
 
 export const load: PageServerLoad = ({ locals, url }) => {
 	const actor = actorOrRedirect(locals);
 
-	const boards = listBoards(db, actor).map((board) => {
-		const columns = listColumns(db, actor, board.id);
-		const cards = listBoardCards(db, actor, board.id);
-		const assigneeIds = new Set<string>();
-		for (const card of cards) {
-			for (const id of listAssignees(db, actor, card.id)) assigneeIds.add(id);
-		}
-		return {
-			id: board.id,
-			name: board.name,
-			description: board.description,
-			visibility: board.visibility,
-			cardCount: cards.length,
-			// Card counts per column, for the four-bar shape preview. It reads
-			// as "this is a board" at a glance without a screenshot.
-			columnCounts: columns
-				.slice(0, MINICOL_BARS)
-				.map((column) => cards.filter((card) => card.columnId === column.id).length),
-			memberIds: [...assigneeIds]
-		};
-	});
+	const boardCount = listBoards(db, actor).length;
 
 	const inbox = cardViews(db, actor, listLooseCards(db, actor));
 
@@ -79,20 +49,19 @@ export const load: PageServerLoad = ({ locals, url }) => {
 	// enough to recognise which credential is which without revealing one.
 	const ownerId = actor.kind === 'agent' ? actor.ownerId : actor.id;
 	const principals = listPrincipals(db);
-	const tokens = listTokens(db, actor).filter((t) => !t.revokedAt);
-	const agents = principals
-		.filter((p) => p.kind === 'agent' && p.ownerId === ownerId)
-		.map((agent) => ({
-			id: agent.id,
-			displayName: agent.displayName,
-			ownerName: principals.find((p) => p.id === agent.ownerId)?.displayName ?? 'unknown',
-			assignedCount: listCardsAssignedTo(db, actor, agent.id).length,
-			tokenCount: tokens.filter((t) => t.principalId === agent.id).length
-		}));
+	// Cards on which one of the viewer's own agents is working: the agents
+	// belong to the same household, so their assignments are the viewer's
+	// to see.
+	const agentCards = new Set<string>();
+	for (const agent of principals) {
+		if (agent.kind !== 'agent' || agent.ownerId !== ownerId) continue;
+		for (const card of listCardsAssignedTo(db, actor, agent.id)) agentCards.add(card.id);
+	}
+	const agentCardCount = agentCards.size;
 
 	return {
-		crumbs: [{ label: 'Overview' }] satisfies Crumb[],
-		boards,
+		crumbs: [{ label: 'Home' }] satisfies Crumb[],
+		boardCount,
 		inbox,
 		myWork,
 		archivedBoards,
@@ -104,7 +73,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		// A full window means there is probably more — recentFeed pages
 		// internally, so the +1 trick is not available here.
 		feedHasMore: feed.length === feedLimit,
-		agents,
+		agentCardCount,
 		labels: Object.fromEntries(listLabels(db).map((l) => [l.id, labelView(l)])),
 		principals: principalDirectory(principals)
 	};

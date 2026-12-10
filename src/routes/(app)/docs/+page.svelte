@@ -18,8 +18,8 @@
 
 	const VIS_OPTIONS: Array<{ value: Visibility; label: string }> = [
 		{ value: 'private', label: 'Private' },
-		{ value: 'link-read', label: 'Link — view' },
-		{ value: 'link-write', label: 'Link — edit' },
+		{ value: 'link-read', label: 'Link can view' },
+		{ value: 'link-write', label: 'Link can edit' },
 		{ value: 'public', label: 'Public' }
 	];
 
@@ -38,15 +38,14 @@
 	}
 </script>
 
-<svelte:head><title>Documents — hashboard</title></svelte:head>
+<svelte:head><title>Documents · hashboard</title></svelte:head>
 
 <div class="page page--settings">
 	<div class="page-hd">
 		<div>
 			<h1>Documents</h1>
 			<p>
-				Specs, notes, runbooks — the things that are not tasks. A card's description is a document
-				too; those live on their cards.
+				Specs, notes and runbooks: writing that isn't a task. Card descriptions live on their cards.
 			</p>
 		</div>
 		<span class="sp"></span>
@@ -71,15 +70,15 @@
 							<span class="badge"><Icon name="link" /> link</span>
 						{/if}
 						<time class="data" datetime={isoInstant(doc.updatedAt)}>
-							v{doc.version} · {compactAge(doc.updatedAt)}
+							{compactAge(doc.updatedAt)}
 						</time>
 					</a>
 				{/each}
 			</div>
 		{:else}
 			<Empty heading="No documents yet">
-				A document is a first-class object, not a task pretending to be one. Every one gets a
-				version, a revision history and its own <code class="tag-mono">.md</code> URL.
+				Write specs, notes and runbooks in full markdown. Every save is kept in the document's
+				history.
 				{#snippet action()}
 					<button class="btn btn--sm btn--primary" onclick={() => (newOpen = true)}>
 						<Icon name="plus" /> New document

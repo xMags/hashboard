@@ -4,6 +4,7 @@
 	import Dialog from '$lib/components/Dialog.svelte';
 	import Empty from '$lib/components/Empty.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import SettingsTabs from '$lib/components/SettingsTabs.svelte';
 	import LabelChip from '$lib/components/LabelChip.svelte';
 	import { DEFAULT_LABEL_COLOR, LABEL_COLORS, type LabelColor } from '$lib/labels';
 	import type { PageProps } from './$types';
@@ -57,17 +58,13 @@
 	}
 </script>
 
-<svelte:head><title>Labels — hashboard</title></svelte:head>
+<svelte:head><title>Labels · hashboard</title></svelte:head>
 
 <div class="page page--settings">
-	<div class="page-hd">
-		<div>
-			<h1>Labels</h1>
-			<p>
-				One instance-wide palette. Card metadata must not depend on placement, so a loose card and a
-				board card share the same labels and moving a card never invalidates them.
-			</p>
-		</div>
+	<div class="page-hd"><h1>Settings</h1></div>
+	<SettingsTabs />
+	<div class="page-hd page-hd--sub">
+		<p>Labels are shared by every board, so a card keeps its labels wherever it moves.</p>
 		<span class="sp"></span>
 		<button class="btn btn--sm btn--primary" onclick={() => (newOpen = true)}>
 			<Icon name="plus" /> New label
@@ -79,7 +76,7 @@
 			<div class="rows">
 				{#each data.labels as label (label.id)}
 					<div class="row" style="cursor:default">
-						<LabelChip {label} />
+						<LabelChip {label} dotOnly />
 						<input
 							class="inline-edit labelname"
 							value={label.name}
@@ -117,8 +114,7 @@
 			</div>
 		{:else}
 			<Empty heading="No labels yet">
-				A fixed palette of eight, rendered as a dot beside the name — never a saturated fill. The
-				name carries the meaning; the hue is just a fast index.
+				Labels name a kind of work, like bug or design. Each has a name and one of eight colours.
 				{#snippet action()}
 					<button class="btn btn--sm btn--primary" onclick={() => (newOpen = true)}>
 						<Icon name="plus" /> New label
@@ -127,11 +123,6 @@
 			</Empty>
 		{/if}
 	</div>
-
-	<p class="note">
-		Magenta is deliberately absent from the palette. It is the alert hue — "something is broken or
-		gone" — and a user-creatable magenta label would empty it of meaning within a week.
-	</p>
 </div>
 
 <Dialog bind:open={confirmOpen} title="Delete label">
@@ -187,7 +178,7 @@
 <style>
 	.labelname {
 		flex: 1;
-		max-width: 260px;
+		min-width: 0;
 	}
 	.swatches {
 		display: flex;

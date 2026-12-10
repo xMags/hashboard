@@ -4,6 +4,7 @@
 	import Dialog from '$lib/components/Dialog.svelte';
 	import Empty from '$lib/components/Empty.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import SettingsTabs from '$lib/components/SettingsTabs.svelte';
 	import Principal from '$lib/components/Principal.svelte';
 	import { compactAge, isoDate } from '$lib/format';
 	import { untrack } from 'svelte';
@@ -66,19 +67,16 @@
 	}
 </script>
 
-<svelte:head><title>API tokens — hashboard</title></svelte:head>
+<svelte:head><title>API tokens · hashboard</title></svelte:head>
 
 <div class="page page--settings">
-	<div class="page-hd">
-		<div>
-			<h1>API tokens</h1>
-			<p>
-				Bearer tokens for <code class="tag-mono">/api/v1</code> and
-				<code class="tag-mono">/mcp</code>. Agents authenticate with these — there is no sign-in
-				page for a machine, and an unauthenticated API request gets a plain
-				<code class="tag-mono">401</code>, never a redirect.
-			</p>
-		</div>
+	<div class="page-hd"><h1>Settings</h1></div>
+	<SettingsTabs />
+	<div class="page-hd page-hd--sub">
+		<p>
+			Tokens let scripts and agents use the API and the MCP endpoint. Each one acts as the person or
+			agent it was issued to.
+		</p>
 		<span class="sp"></span>
 		<button class="btn btn--sm btn--primary" onclick={() => (newOpen = true)}>
 			<Icon name="plus" /> Issue token
@@ -175,7 +173,7 @@
 <Dialog bind:open={confirmRevokeOpen} title="Revoke token">
 	{#if revoking}
 		<p style="font-size:var(--text-sm);color:var(--ink-2);text-wrap:pretty">
-			Anything still authenticating with <b>{revoking.name}</b> stops working immediately — an agent mid-task
+			Anything still authenticating with <b>{revoking.name}</b> stops working immediately: an agent mid-task
 			included. Revocation cannot be undone; issue a new token instead.
 		</p>
 	{/if}
@@ -203,7 +201,7 @@
 			data-autofocus
 			placeholder="claude on the laptop"
 		/>
-		<span class="hint">For your own reference — it identifies the credential, not the bearer.</span>
+		<span class="hint">For your own reference: it names the token, not who uses it.</span>
 	</div>
 	<div class="field">
 		<label for="token-bearer">Acts as</label>
@@ -233,11 +231,10 @@
 </Dialog>
 
 <style>
-	/* Set apart from the sentence, and in the mono face the rest of the page
-	   uses for user-supplied identifiers. */
+	/* Set apart from the sentence, so a name can never read as part of it. */
 	.tokname {
-		font: 400 var(--text-xs) / 1 var(--font-mono);
-		color: var(--ink-2);
+		font-weight: 400;
+		color: var(--ink-3);
 		margin-left: var(--space-2);
 	}
 	.raw {
@@ -253,8 +250,7 @@
 		user-select: all;
 	}
 	.revoked-hd {
-		font: 600 var(--text-lg) / 1 var(--font-display);
-		letter-spacing: var(--tracking-display);
+		font: 600 var(--text-md) / 1.3 var(--font-ui);
 		margin: var(--space-8) 0 var(--space-3);
 	}
 </style>

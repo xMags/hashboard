@@ -158,10 +158,10 @@
 		mode === 'search'
 			? 'Search, jump, or create…'
 			: mode === 'card'
-				? 'Card title — Enter to create (lands in your inbox)'
+				? 'Card title, then Enter (it goes to your inbox)'
 				: mode === 'doc'
-					? 'Document title — Enter to create'
-					: 'Board name — Enter to create'
+					? 'Document title, then Enter'
+					: 'Board name, then Enter'
 	);
 </script>
 
@@ -276,7 +276,7 @@
 		padding: 3px 5px;
 	}
 	.pmode {
-		font: 500 var(--text-xs) / 1 var(--font-mono);
+		font: 500 var(--text-sm) / 1 var(--font-ui);
 		color: var(--accent);
 		white-space: nowrap;
 	}

@@ -2,12 +2,12 @@
 	import type { SaveStateValue } from '$lib/save-state';
 
 	/**
-	 * The document toolbar's save indicator.
+	 * The one save indicator on a page: a dot and a short word. Version numbers
+	 * stay out of it (they live in History, and in the markdown rendition agents
+	 * read); the word says what a person needs to know.
 	 *
-	 * A version number and a clock are machine facts, so this is the one string
-	 * in that bar set in mono. `conflict` is allowed the alert hue because a
-	 * 409 is the one case in this design where something really is at risk —
-	 * everywhere else, magenta staying rare is what keeps it meaningful.
+	 * `conflict` and `error` take the alert hue because there something really
+	 * is at risk. The dot is never the only signal: the words change with it.
 	 */
 	let { state }: { state: SaveStateValue } = $props();
 </script>
@@ -15,18 +15,20 @@
 <span
 	class="savestate"
 	class:savestate--saving={state.status === 'saving'}
+	class:savestate--unsaved={state.status === 'unsaved'}
 	class:savestate--conflict={state.status === 'conflict' || state.status === 'error'}
+	role="status"
 >
 	<i></i>
 	{#if state.status === 'saving'}
-		saving…
+		Saving
 	{:else if state.status === 'unsaved'}
-		unsaved · v{state.version}
+		Unsaved changes
 	{:else if state.status === 'conflict'}
-		not saved · v{state.version} → v{state.conflictVersion ?? state.version + 1} conflict
+		Not saved: someone else saved a newer version
 	{:else if state.status === 'error'}
-		not saved · retrying
+		Not saved. Retrying…
 	{:else}
-		saved · v{state.version}{state.at ? ` · ${state.at}` : ''}
+		Saved
 	{/if}
 </span>
