@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import { routes } from '$lib/routes';
+	import { currentTheme, setTheme, type Theme } from '$lib/theme';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -9,6 +11,25 @@
 	const enterLabel = $derived(data.signedIn ? 'Open hashboard' : 'Sign in');
 
 	const repoUrl = 'https://github.com/xMags/hashboard';
+
+	// The page follows the app-wide theme painted on <html> by the server (or,
+	// on a first visit, by app.html's OS-preference script). Which icon shows
+	// is pure CSS on that attribute, so it is right before hydration; this
+	// state only drives the button's accessible name.
+	let theme = $state<Theme>('dark');
+	onMount(() => {
+		theme = currentTheme();
+	});
+	function toggleTheme(): void {
+		theme = theme === 'dark' ? 'light' : 'dark';
+		setTheme(theme);
+	}
+
+	// Not for copying: no selecting, copying or context menu on this page. It
+	// has no form fields, so nothing here needs an exception.
+	function block(event: Event): void {
+		event.preventDefault();
+	}
 
 	// The board in the hero. Static copy: the landing page is public and must
 	// never show anything from inside the instance.
@@ -38,6 +59,8 @@
 	];
 </script>
 
+<svelte:document oncontextmenu={block} oncopy={block} />
+
 <svelte:head>
 	<title>hashboard · Boards and documents, for people and agents</title>
 	<meta
@@ -46,8 +69,7 @@
 	/>
 </svelte:head>
 
-<!-- A showpiece like sign-in: always dark, whatever the theme. -->
-<div class="lp" data-theme="dark">
+<div class="lp">
 	<header class="lp-bar">
 		<a class="lp-brand" href={routes.landing()}>
 			{@render mark('lp-grad-bar')}
@@ -56,6 +78,15 @@
 		<nav>
 			<a href="/api/docs" rel="external">API reference</a>
 			<a class="lp-src" href={repoUrl}><Icon name="github" /> Source</a>
+			<button
+				class="lp-theme"
+				type="button"
+				aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+				onclick={toggleTheme}
+			>
+				<span class="to-light"><Icon name="sun" /></span>
+				<span class="to-dark"><Icon name="moon" /></span>
+			</button>
 			<a class="lp-go lp-go--sm" href={enter}>{enterLabel}</a>
 		</nav>
 	</header>
@@ -154,7 +185,10 @@
 			</div>
 
 			<div class="lp-term" aria-label="An example request and its markdown reply">
-				<div class="lp-term-hd">Terminal</div>
+				<div class="lp-term-hd">
+					<span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+					<span class="lp-term-title">Terminal</span>
+				</div>
 				<pre><span class="p">$</span> <span class="c"
 						>curl -H "Authorization: Bearer hb_…" \
     https://hb.example.com/cards/9f3a2b.md</span
@@ -216,22 +250,94 @@ Board state only. Documents stay version-checked.
 {/snippet}
 
 <style>
-	/* The sign-in page's palette, laid out as a page. Local on purpose: this
-	   screen is always dark and outside the app's flat theme. */
-	.lp {
-		--g-ground: #070a1c;
-		--g-panel: #0d1236;
-		--g-tile: #1a2152;
+	/* Local palette, outside the app's flat tokens on purpose: dark is the
+	   sign-in page's indigo one step lighter, light is its daytime twin. The
+	   page follows the theme on <html>. The closing card stays dark in both
+	   themes, so it re-declares the dark set below. */
+	.lp,
+	.lp-closer {
+		--g-ground: #10163f;
+		--g-glow: #1f2a6c;
+		--g-bar: rgb(16 22 63 / 0.75);
+		--g-panel: #171e55;
+		--g-tile: #252d6e;
+		--g-tile-lift: #2e377f;
+		--g-tile-edge: rgb(255 255 255 / 0.06);
+		--g-lane: rgb(255 255 255 / 0.03);
+		--g-box: rgb(255 255 255 / 0.02);
+		--g-wash: rgb(242 244 255 / 0.07);
+		--g-edge: rgb(242 244 255 / 0.16);
 		--g-ink: #f2f4ff;
 		--g-ink-soft: #d5dbff;
 		--g-label: #c3cbff;
 		--g-muted: #a2abd4;
 		--g-line: rgb(242 244 255 / 0.1);
+		--g-go: #f2f4ff;
+		--g-go-hover: #fff;
+		--g-go-ink: #10163f;
+		--g-av: #36448f;
+		--g-av-ink: #cdd5ff;
+		--g-agent: #4a2f1e;
+		--g-agent-ink: #ffc79e;
+		--g-key: #b8a4ff;
+		--g-prompt: var(--mark-1);
+		--g-term: #0b1033;
+		--g-term-edge: rgb(255 255 255 / 0.08);
+		--g-term-bar: #161c4a;
+		--g-focus: var(--mark-1);
+		--g-shadow: rgb(0 0 0 / 0.8);
+		--g-shadow-soft: rgb(0 0 0 / 0.45);
+		--g-halo: rgb(66 99 235 / 0.3);
+		--g-shine: rgb(255 255 255 / 0.06);
+	}
+	/* Light: contrast against --g-ground (#f5f7ff), the darker of the two grounds:
+	   ink 16.2:1, ink-soft 10.7:1, label 7.9:1, muted 6.0:1 (lowest pair). */
+	:global([data-theme='light']) .lp {
+		--g-ground: #f5f7ff;
+		--g-glow: #dfe5ff;
+		--g-bar: rgb(245 247 255 / 0.8);
+		--g-panel: #ffffff;
+		--g-tile: #ffffff;
+		--g-tile-lift: #ffffff;
+		--g-tile-edge: rgb(16 22 63 / 0.12);
+		--g-lane: rgb(16 22 63 / 0.035);
+		--g-box: #ffffff;
+		--g-wash: rgb(16 22 63 / 0.06);
+		--g-edge: rgb(16 22 63 / 0.18);
+		--g-ink: #10163f;
+		--g-ink-soft: #2e3666;
+		--g-label: #3c4690;
+		--g-muted: #555d85;
+		--g-line: rgb(16 22 63 / 0.1);
+		--g-go: #19226a;
+		--g-go-hover: #232e86;
+		--g-go-ink: #ffffff;
+		--g-av: #dfe4ff;
+		--g-av-ink: #2a3678;
+		--g-agent: #ffe8d6;
+		--g-agent-ink: #8a4413;
+		--g-key: #6b3fd4;
+		--g-prompt: #2f56d9;
+		--g-term: #ffffff;
+		--g-term-edge: rgb(16 22 63 / 0.12);
+		--g-term-bar: #eef0f7;
+		--g-focus: #4263eb;
+		--g-shadow: rgb(16 22 63 / 0.22);
+		--g-shadow-soft: rgb(16 22 63 / 0.16);
+		--g-halo: rgb(66 99 235 / 0.16);
+		--g-shine: transparent;
+	}
+	.lp {
+		user-select: none;
+		-webkit-user-select: none;
 		--g-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 		min-height: 100vh;
 		color: var(--g-ink);
-		background: radial-gradient(50% 40% at 50% 0%, #141c4c 0%, transparent 100%), var(--g-ground);
-		overflow-x: hidden;
+		background:
+			radial-gradient(50% 40% at 50% 0%, var(--g-glow) 0%, transparent 100%), var(--g-ground);
+		/* clip, not hidden: hidden makes this a scroll container, which stops
+		   the sticky top bar from sticking to the window. */
+		overflow-x: clip;
 	}
 	.sp {
 		flex: 1;
@@ -247,7 +353,7 @@ Board state only. Documents stay version-checked.
 		gap: 16px;
 		height: 60px;
 		padding: 0 max(24px, calc((100% - 1072px) / 2));
-		background: rgb(7 10 28 / 0.75);
+		background: var(--g-bar);
 		backdrop-filter: blur(14px);
 		border-bottom: 1px solid var(--g-line);
 	}
@@ -274,6 +380,50 @@ Board state only. Documents stay version-checked.
 	.lp-src :global(svg) {
 		width: 15px;
 		height: 15px;
+	}
+	.lp-theme {
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		padding: 0;
+		border: 0;
+		border-radius: 8px;
+		background: none;
+		color: var(--g-muted);
+		cursor: pointer;
+		transition:
+			color 0.15s ease,
+			background 0.15s ease;
+	}
+	.lp-theme:hover {
+		color: var(--g-ink);
+		background: var(--g-wash);
+	}
+	.lp-theme:focus-visible {
+		outline: 2px solid var(--g-focus);
+		outline-offset: 3px;
+	}
+	.lp-theme span {
+		display: contents;
+	}
+	.lp-theme :global(svg) {
+		width: 17px;
+		height: 17px;
+	}
+	/* The button shows the theme it switches TO. */
+	.to-dark,
+	:global([data-theme='light']) .to-light {
+		display: none !important;
+	}
+	:global([data-theme='light']) .to-dark {
+		display: contents !important;
+	}
+	@media (pointer: coarse) {
+		.lp-theme {
+			width: 44px;
+			height: 44px;
+		}
 	}
 	.lp-brand {
 		display: inline-flex;
@@ -303,8 +453,8 @@ Board state only. Documents stay version-checked.
 		height: 48px;
 		padding: 0 20px;
 		border-radius: 8px;
-		background: var(--g-ink);
-		color: var(--g-ground);
+		background: var(--g-go);
+		color: var(--g-go-ink);
 		font: 700 15px/1 var(--font-ui);
 		text-decoration: none;
 		transition:
@@ -312,7 +462,7 @@ Board state only. Documents stay version-checked.
 			transform 0.1s ease;
 	}
 	.lp-go:hover {
-		background: #fff;
+		background: var(--g-go-hover);
 	}
 	.lp-go:active {
 		transform: translateY(1px);
@@ -351,7 +501,7 @@ Board state only. Documents stay version-checked.
 		transform: translateX(2px);
 	}
 	.lp :global(a:focus-visible) {
-		outline: 2px solid var(--mark-1);
+		outline: 2px solid var(--g-focus);
 		outline-offset: 3px;
 		border-radius: 6px;
 	}
@@ -413,7 +563,7 @@ Board state only. Documents stay version-checked.
 		content: '';
 		position: absolute;
 		inset: 10% 10% -10%;
-		background: radial-gradient(50% 50% at 50% 50%, rgb(66 99 235 / 0.3), transparent 70%);
+		background: radial-gradient(50% 50% at 50% 50%, var(--g-halo), transparent 70%);
 		filter: blur(40px);
 		z-index: 0;
 	}
@@ -421,11 +571,11 @@ Board state only. Documents stay version-checked.
 		position: relative;
 		z-index: 1;
 		border-radius: 14px;
-		background: linear-gradient(160deg, rgb(255 255 255 / 0.06), transparent 35%), var(--g-panel);
+		background: linear-gradient(160deg, var(--g-shine), transparent 35%), var(--g-panel);
 		box-shadow:
-			inset 0 0 0 1px rgb(255 255 255 / 0.08),
-			inset 0 1px 0 rgb(255 255 255 / 0.1),
-			0 50px 100px -30px rgb(0 0 0 / 0.8);
+			inset 0 0 0 1px var(--g-line),
+			inset 0 1px 0 var(--g-shine),
+			0 50px 100px -30px var(--g-shadow);
 		padding: 0 0 22px;
 		overflow: hidden;
 	}
@@ -450,7 +600,7 @@ Board state only. Documents stay version-checked.
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-		background: rgb(242 244 255 / 0.14);
+		box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.18);
 	}
 	.pill {
 		display: inline-flex;
@@ -461,7 +611,7 @@ Board state only. Documents stay version-checked.
 		font-size: 12.5px;
 		font-weight: 500;
 		color: var(--g-ink-soft);
-		box-shadow: inset 0 0 0 1px rgb(242 244 255 / 0.16);
+		box-shadow: inset 0 0 0 1px var(--g-edge);
 	}
 	.pill--fill {
 		background: #4263eb;
@@ -478,7 +628,7 @@ Board state only. Documents stay version-checked.
 	.lp-lane {
 		border-radius: 10px;
 		padding: 4px 8px 8px;
-		background: rgb(255 255 255 / 0.03);
+		background: var(--g-lane);
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
@@ -505,7 +655,7 @@ Board state only. Documents stay version-checked.
 		padding: 11px 12px;
 		border-radius: 8px;
 		background: var(--g-tile);
-		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+		box-shadow: inset 0 0 0 1px var(--g-tile-edge);
 	}
 	.lp-tile .t {
 		font-size: 13.5px;
@@ -528,7 +678,7 @@ Board state only. Documents stay version-checked.
 		height: 20px;
 		padding: 0 7px 0 6px;
 		border-radius: 5px;
-		background: rgb(242 244 255 / 0.07);
+		background: var(--g-wash);
 		color: var(--g-ink-soft);
 	}
 	.chip i {
@@ -557,13 +707,13 @@ Board state only. Documents stay version-checked.
 		place-items: center;
 		font-size: 9px;
 		font-weight: 600;
-		background: #2a3678;
-		color: #cdd5ff;
+		background: var(--g-av);
+		color: var(--g-av-ink);
 	}
 	.av--agent {
 		border-radius: 5px;
-		background: #4a2f1e;
-		color: #ffc79e;
+		background: var(--g-agent);
+		color: var(--g-agent-ink);
 	}
 
 	/* The moving card: from the foot of "In progress" to the foot of "Done",
@@ -575,9 +725,9 @@ Board state only. Documents stay version-checked.
 		left: calc(22px + (100% - 44px - 28px) / 3 + 14px + 8px);
 		width: calc((100% - 44px - 28px) / 3 - 16px);
 		box-shadow:
-			inset 0 0 0 1px rgb(255 255 255 / 0.14),
-			0 18px 30px rgb(0 0 0 / 0.45);
-		background: #222a63;
+			inset 0 0 0 1px var(--g-edge),
+			0 18px 30px var(--g-shadow-soft);
+		background: var(--g-tile-lift);
 		animation: travel 6s var(--g-ease) 1.4s infinite both;
 	}
 
@@ -589,7 +739,7 @@ Board state only. Documents stay version-checked.
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		border: 1px solid var(--g-line);
 		border-radius: 12px;
-		background: rgb(255 255 255 / 0.02);
+		background: var(--g-box);
 	}
 	.lp-points > div {
 		padding: 26px 28px 28px;
@@ -636,28 +786,59 @@ Board state only. Documents stay version-checked.
 	.lp-agents-copy code {
 		padding: 1px 6px;
 		border-radius: 4px;
-		background: rgb(242 244 255 / 0.08);
+		background: var(--g-wash);
 		font: 500 0.88em var(--font-mono);
 		color: var(--g-ink);
 	}
 	.lp-term {
-		border-radius: 12px;
-		background: #05071a;
+		border-radius: 10px;
+		background: var(--g-term);
 		box-shadow:
-			inset 0 0 0 1px rgb(255 255 255 / 0.08),
-			0 40px 80px -30px rgb(0 0 0 / 0.8);
+			inset 0 0 0 1px var(--g-term-edge),
+			0 40px 80px -30px var(--g-shadow);
 		overflow: hidden;
 	}
+	/* A desktop terminal window: the three window lights on the left, the
+	   title centred across the whole bar. */
 	.lp-term-hd {
-		height: 38px;
+		position: relative;
+		height: 34px;
 		display: flex;
 		align-items: center;
-		padding: 0 16px;
-		border-bottom: 1px solid var(--g-line);
-		font: 500 11px/1 var(--font-mono);
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
+		padding: 0 13px;
+		background: var(--g-term-bar);
+		border-bottom: 1px solid var(--g-term-edge);
+	}
+	.lights {
+		display: flex;
+		gap: 8px;
+	}
+	.lights i {
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.18);
+	}
+	.dots i:nth-child(1),
+	.lights i:nth-child(1) {
+		background: #ff5f57;
+	}
+	.dots i:nth-child(2),
+	.lights i:nth-child(2) {
+		background: #febc2e;
+	}
+	.dots i:nth-child(3),
+	.lights i:nth-child(3) {
+		background: #28c840;
+	}
+	.lp-term-title {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		font: 500 12.5px/1 var(--font-ui);
 		color: var(--g-muted);
+		pointer-events: none;
 	}
 	.lp-term pre {
 		margin: 0;
@@ -667,7 +848,7 @@ Board state only. Documents stay version-checked.
 		overflow-x: auto;
 	}
 	.lp-term .p {
-		color: var(--mark-1);
+		color: var(--g-prompt);
 	}
 	.lp-term .c {
 		color: var(--g-ink);
@@ -676,7 +857,7 @@ Board state only. Documents stay version-checked.
 		color: var(--g-muted);
 	}
 	.lp-term .k {
-		color: #b8a4ff;
+		color: var(--g-key);
 	}
 	.lp-term .h {
 		color: var(--g-ink);
@@ -690,7 +871,8 @@ Board state only. Documents stay version-checked.
 		padding: 64px 24px;
 		text-align: center;
 		border-radius: 16px;
-		background: radial-gradient(60% 80% at 50% 0%, rgb(66 99 235 / 0.22), transparent 70%), #19226a;
+		color: var(--g-ink);
+		background: radial-gradient(60% 80% at 50% 0%, rgb(66 99 235 / 0.22), transparent 70%), #232e86;
 		box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
 	}
 	.lp-closer h2 {
