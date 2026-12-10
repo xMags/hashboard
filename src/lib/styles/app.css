@@ -1109,7 +1109,9 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
 .menu button[disabled]:hover { background: transparent; }
 .menu button svg, .menu a svg { width: 15px; height: 15px; flex: 0 0 auto; color: var(--ink-2); }
 /* A trailing check marks the chosen option in a radio or checkbox group. */
-.menu button[aria-checked="true"] > svg:last-child { color: var(--accent); margin-left: auto; }
+/* The trailing check on a selected option. `:not(:first-child)` keeps an
+   option whose ONLY icon is its leading one from being pushed to the end. */
+.menu button[aria-checked="true"] > svg:last-child:not(:first-child) { color: var(--accent); margin-left: auto; }
 .menu .menu-label {
   font: 500 var(--text-xs)/1 var(--font-ui);
   color: var(--ink-3); padding: var(--space-2) var(--space-2) 6px;
