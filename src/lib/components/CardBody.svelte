@@ -3,9 +3,8 @@
 	import { routes } from '$lib/routes';
 	import { api, attempt } from '$lib/api';
 	import Attachments from '$lib/components/Attachments.svelte';
-	import Comments from '$lib/components/Comments.svelte';
 	import DocEditor from '$lib/components/DocEditor.svelte';
-	import Feed from '$lib/components/Feed.svelte';
+	import Timeline from '$lib/components/Timeline.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import SaveState from '$lib/components/SaveState.svelte';
 	import { initialSaveState } from '$lib/save-state';
@@ -19,8 +18,8 @@
 	import { untrack } from 'svelte';
 
 	/**
-	 * Everything below a card's title: its description, its comments, its
-	 * activity.
+	 * Everything below a card's title: its description, its files, and its
+	 * history (activity and comments, in one timeline).
 	 *
 	 * Shared verbatim between the overlay opened from a board and the card's own
 	 * URL. The two differ in chrome (a sheet versus a page) and in nothing else,
@@ -82,24 +81,18 @@
 	}
 </script>
 
-<div class="sectlabel" style="display:flex;align-items:center;gap:var(--space-2)">
-	Description
-	<span
-		class="tag-mono"
-		title="Doc version — agents round-trip this into PUT /api/v1/docs/:id as baseVersion"
-	>
-		v{save.version}
-	</span>
-	<span class="sp"></span>
+<!-- One quiet row above the description: the save state, and the switch to
+     the raw markdown. No section title; the description is the card's body. -->
+<div class="desc-bar">
+	<SaveState state={save} />
 	<button
-		class="btn btn--sm btn--ghost"
+		class="btn btn--sm btn--ghost btn--icon"
 		aria-pressed={mode === 'markdown'}
-		title="View and edit the raw markdown"
+		title="Edit as markdown"
 		onclick={() => (mode = mode === 'markdown' ? 'rich' : 'markdown')}
 	>
-		<Icon name="code" label="View and edit the raw markdown" />
+		<Icon name="code" label="Edit as markdown" />
 	</button>
-	<SaveState state={save} />
 </div>
 
 <!-- The card's description IS a document: same table, same editor, same
@@ -116,52 +109,60 @@
 	bind:save
 	bind:mode
 	onattached={refresh}
-	placeholder="Describe this card. Markdown works as you type — try `## ` or `- [ ] `."
+	placeholder="Add a description. Markdown works as you type."
 />
 
-<!-- Between the description and the comments, matching where the files sit in
-     the story of a card: they belong to the work, not to the discussion of it. -->
-<div class="sectlabel" style="margin-top:var(--space-8)">
-	Attachments
-	{#if attachments.length}
-		<span class="tag-mono" style="margin-left:6px">{attachments.length}</span>
-	{/if}
+<!-- Between the description and the timeline: files belong to the work, not to
+     the discussion of it. -->
+<div class="files-row">
+	<Attachments
+		{attachments}
+		{principals}
+		{me}
+		canWrite={editable}
+		endpoint="/cards/{cardId}/attachments"
+		{refresh}
+	/>
 </div>
 
-<Attachments
-	{attachments}
-	{principals}
-	{me}
-	canWrite={editable}
-	endpoint="/cards/{cardId}/attachments"
-	{refresh}
-/>
-
-<div class="sectlabel" style="margin-top:var(--space-8)">
-	Comments
-	{#if comments.length}<span class="tag-mono" style="margin-left:6px">{comments.length}</span>{/if}
-</div>
-
-<Comments
+<h2 class="sectlabel tl-title">Activity</h2>
+<Timeline
+	{feed}
 	{comments}
 	{principals}
 	{me}
 	canWrite={editable}
 	onsubmit={addComment}
 	ondelete={deleteComment}
-/>
+>
+	{#snippet earlier()}
+		{#if feedHasMore}
+			<!-- A real navigation to the card's own page with a wider window; the
+			     server rerenders — no cursor machinery in v1. -->
+			<a
+				class="btn btn--sm btn--ghost"
+				href="{routes.card(cardId)}?feed={feedLimit + 50}"
+				data-sveltekit-noscroll
+			>
+				Show earlier activity
+			</a>
+		{/if}
+	{/snippet}
+</Timeline>
 
-<div class="sectlabel" style="margin-top:var(--space-8)">Activity</div>
-<Feed items={feed} {principals} meId={me?.id ?? null} context="card" />
-{#if feedHasMore}
-	<!-- A real navigation to the card's own page with a wider window; the
-	     server rerenders — no cursor machinery in v1. -->
-	<a
-		class="btn btn--sm btn--ghost"
-		style="margin-top:var(--space-2);margin-left:-8px"
-		href="{routes.card(cardId)}?feed={feedLimit + 50}"
-		data-sveltekit-noscroll
-	>
-		Show more
-	</a>
-{/if}
+<style>
+	.desc-bar {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--space-2);
+		height: var(--control-h-sm);
+		margin-bottom: var(--space-1);
+	}
+	.files-row {
+		margin-top: var(--space-6);
+	}
+	.tl-title {
+		margin-top: var(--space-10);
+	}
+</style>

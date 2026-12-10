@@ -16,16 +16,16 @@
 </script>
 
 <svelte:head>
-	<title>{data.results.query ? `${data.results.query} — search` : 'Search'} — hashboard</title>
+	<title>{data.results.query ? `${data.results.query} · Search` : 'Search'} · hashboard</title>
 </svelte:head>
 
-<div class="page page--wide">
+<div class="page">
 	<div class="page-hd">
 		<div>
 			<h1>Search</h1>
 			{#if data.results.query}
 				<p>
-					<span class="tag-mono">{data.results.total}</span>
+					{data.results.total}
 					{data.results.total === 1 ? 'result' : 'results'} for
 					<strong>{data.results.query}</strong>
 				</p>
@@ -38,15 +38,15 @@
 	{#if !data.results.query}
 		<div class="panel">
 			<Empty heading="What are you looking for?">
-				Type in the box above, or press <kbd class="tag-mono">/</kbd> from anywhere. Card bodies are searched
-				too, not just titles.
+				Type in the box above, or press <kbd>/</kbd> from anywhere. Card bodies are searched too, not
+				just titles.
 			</Empty>
 		</div>
 	{:else if data.results.total === 0}
 		<div class="panel">
 			<Empty heading="Nothing matched">
-				No board, card or document contains <strong>{data.results.query}</strong>. Search is
-				substring-based and case-insensitive — there is no stemming, so try a shorter word.
+				No board, card or document contains <strong>{data.results.query}</strong>. Search is matches
+				parts of words, ignoring case; try a shorter word.
 			</Empty>
 		</div>
 	{:else}
@@ -95,11 +95,10 @@
 		margin-bottom: var(--space-3);
 	}
 	.secthd h2 {
-		font: 600 var(--text-lg) / 1 var(--font-display);
-		letter-spacing: var(--tracking-display);
+		font: 600 var(--text-md) / 1.3 var(--font-ui);
 	}
 	.secthd .n {
-		font: 400 var(--text-xs) / 1 var(--font-mono);
+		font-size: var(--text-sm);
 		color: var(--ink-3);
 	}
 

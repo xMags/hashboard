@@ -1,10 +1,9 @@
 /**
  * Date and name formatting for the UI.
  *
- * The design is specific about which of these is used where, and the rule is
- * consistent: anything that is a MACHINE value — a timestamp, a version, a
- * path, a count — is set in mono, so these functions produce the strings that
- * end up inside `.when`, `.data` and `.val--mono`. Prose never uses them.
+ * Every string these produce is a machine value shown to a person (a time, a
+ * size, a count), so the UI sets them with tabular figures: columns of them
+ * line up without needing a monospace face.
  */
 
 const MINUTE = 60_000;
@@ -55,6 +54,26 @@ export function compactAge(value: Date | string, now = new Date()): string {
 	return `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
 }
 
+/**
+ * When something happened, as words that follow a verb: `just now`,
+ * `1 minute ago`, `3 hours ago`, `yesterday`, `on Aug 2`, `on Aug 2, 2025`.
+ */
+export function timeAgo(value: Date | string, now = new Date()): string {
+	const date = toDate(value);
+	const delta = now.getTime() - date.getTime();
+	if (delta < MINUTE) return 'just now';
+	if (delta < HOUR) return plural(Math.floor(delta / MINUTE), 'minute') + ' ago';
+	if (sameDay(date, now)) return plural(Math.floor(delta / HOUR), 'hour') + ' ago';
+	if (sameDay(date, new Date(now.getTime() - DAY))) return 'yesterday';
+	if (date.getFullYear() === now.getFullYear())
+		return `on ${MONTHS[date.getMonth()]} ${date.getDate()}`;
+	return `on ${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+}
+
+function plural(n: number, unit: string): string {
+	return `${n} ${unit}${n === 1 ? '' : 's'}`;
+}
+
 /** `2026-08-06` — the metadata rail's due date. */
 export function isoDate(value: Date | string): string {
 	const date = toDate(value);
@@ -91,6 +110,27 @@ export function fileSize(bytes: number): string {
 	// One decimal below 10 (`2.1 MB`), none above it (`842 KB`) — the extra digit
 	// stops mattering exactly when the leading ones carry the magnitude.
 	return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
+}
+
+/**
+ * A due date as a card shows it: `Today`, `Tomorrow`, `Dec 18`, or
+ * `Dec 18, 2027` outside this year. A due date is a day, not an instant, so
+ * no clock time ever appears.
+ */
+export function dueLabel(value: Date | string, now = new Date()): string {
+	const date = toDate(value);
+	if (sameDay(date, now)) return 'Today';
+	if (sameDay(date, new Date(now.getTime() + DAY))) return 'Tomorrow';
+	if (sameDay(date, new Date(now.getTime() - DAY))) return 'Yesterday';
+	if (date.getFullYear() === now.getFullYear())
+		return `${MONTHS[date.getMonth()]} ${date.getDate()}`;
+	return `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+}
+
+/** A calendar date in words, always with the year: `Dec 4, 2026`. */
+export function longDate(value: Date | string): string {
+	const date = toDate(value);
+	return `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
 }
 
 export type DueState = 'none' | 'later' | 'soon' | 'overdue';

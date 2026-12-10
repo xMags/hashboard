@@ -1,16 +1,15 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
+	import LabelChip from '$lib/components/LabelChip.svelte';
 	import PrincipalSet from '$lib/components/PrincipalSet.svelte';
-	import { dueState, eventTime } from '$lib/format';
-	import { labelClass } from '$lib/labels';
+	import { dueLabel, dueState } from '$lib/format';
 	import type { CardView, LabelView, PrincipalView } from '$lib/types';
 
 	/**
-	 * A card as it appears on a board.
-	 *
-	 * Labels compress to bars rather than named chips: at 264px a column has
-	 * room for a title or for label names, not both, and the title is what you
-	 * are scanning for. The names are still there on hover.
+	 * A card as it appears on a board: the title first, then one quiet line of
+	 * what is attached to it. Labels show their names, because a colour alone
+	 * means nothing to anyone who didn't pick it. Nothing that every card has
+	 * (a description) earns a mark of its own.
 	 */
 	let {
 		card,
@@ -31,23 +30,29 @@
 		card.assigneeIds.flatMap((id) => (principals[id] ? [principals[id]] : []))
 	);
 	const due = $derived(dueState(card.dueAt));
+	const shared = $derived(card.visibility !== 'private');
 </script>
 
 <button class="card" data-card-id={card.id} onclick={() => onopen(card.id)} aria-label={card.title}>
-	{#if cardLabels.length}
-		<div class="dots">
+	<span class="ttl">{card.title}</span>
+
+	{#if cardLabels.length || card.commentCount || card.dueAt || assignees.length || shared}
+		<span class="meta">
 			{#each cardLabels as label (label.id)}
-				<i class={labelClass(label.color)} title={label.name}></i>
+				<LabelChip {label} />
 			{/each}
-		</div>
-	{/if}
-
-	<div class="ttl">{card.title}</div>
-
-	{#if card.hasDescription || card.commentCount || card.dueAt || assignees.length || card.visibility !== 'private'}
-		<div class="meta">
-			{#if card.hasDescription}
-				<span class="g" title="Has a description"><Icon name="doc" /></span>
+			{#if card.dueAt}
+				<!-- Overdue is carried by weight and full ink, plus the word in the
+				     title, never by colour alone. -->
+				<span
+					class="g"
+					class:due--soon={due === 'soon'}
+					class:due--over={due === 'overdue'}
+					title={due === 'overdue' ? 'Overdue' : 'Due'}
+				>
+					<Icon name="calendar" />
+					{dueLabel(card.dueAt)}
+				</span>
 			{/if}
 			{#if card.commentCount}
 				<span class="g" title="{card.commentCount} comments">
@@ -55,20 +60,12 @@
 					{card.commentCount}
 				</span>
 			{/if}
-			{#if card.dueAt}
-				<!-- Overdue is NOT magenta. A late card is late, not broken or
-				     gone; weight and full ink carry it instead. -->
-				<span class="g" class:due--soon={due === 'soon'} class:due--over={due === 'overdue'}>
-					<Icon name="clock" />
-					{eventTime(card.dueAt)}
-				</span>
-			{/if}
 			{#if card.visibility === 'public'}
-				<span class="badge"><Icon name="globe" /> public</span>
-			{:else if card.visibility === 'link-read' || card.visibility === 'link-write'}
-				<span class="badge"><Icon name="link" /> link</span>
+				<span class="g" title="Public"><Icon name="globe" /></span>
+			{:else if shared}
+				<span class="g" title="Shared by link"><Icon name="link" /></span>
 			{/if}
 			<PrincipalSet principals={assignees} {meId} max={3} />
-		</div>
+		</span>
 	{/if}
 </button>

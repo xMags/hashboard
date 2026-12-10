@@ -19,6 +19,13 @@
 export type IconDef = { body: string; sw?: number; filled?: boolean };
 
 export const ICONS = {
+	home: { body: '<path d="M4 10.5L12 4l8 6.5V19a1 1 0 01-1 1h-4.5v-5.5h-5V20H5a1 1 0 01-1-1z"/>' },
+	settings: {
+		body: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
+	},
+	calendar: {
+		body: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'
+	},
 	search: { body: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>' },
 	lock: {
 		body: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>'

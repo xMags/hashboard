@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { navigating, page } from '$app/state';
-	import { routes, type Crumb } from '$lib/routes';
+	import { routes } from '$lib/routes';
 	import { dismissable } from '$lib/actions/dismiss';
 	import Icon from '$lib/components/Icon.svelte';
 	import Menu from '$lib/components/Menu.svelte';
@@ -9,15 +9,11 @@
 	import { initials } from '$lib/format';
 	import { boardHue } from '$lib/labels';
 	import { createSearcher, type SearchResults } from '$lib/search-client';
-	import { currentAccent, currentTheme, setAccent, setTheme, type Accent } from '$lib/theme';
+	import { currentTheme, setTheme } from '$lib/theme';
+	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
-
-	// Crumbs come from each page's own load rather than from a store or a
-	// context: the topbar's contents are then a plain function of the route
-	// data, visible in the page that owns them and type-checked with it.
-	const crumbs = $derived((page.data.crumbs ?? []) as Crumb[]);
 
 	let searchInput = $state<HTMLInputElement | null>(null);
 	let identityOpen = $state(false);
@@ -30,7 +26,7 @@
 		railOpen = false;
 	});
 
-	// --- topbar typeahead -------------------------------------------------
+	// --- sidebar typeahead ------------------------------------------------
 	let searchQuery = $state('');
 	let searchResults = $state<SearchResults | null>(null);
 	/** -1 = nothing highlighted; Enter then submits the form to /search. */
@@ -78,14 +74,12 @@
 		}
 	}
 
-	// Read on demand rather than into state: the attributes are the source of
-	// truth (the server wrote them), and mirroring them into a store is a
-	// second copy to keep in sync.
+	// The <html> attribute is the source of truth (the server wrote it from the
+	// cookie). It exists only in the browser, so it is read once on mount; the
+	// menu below updates both together after that.
 	let theme = $state<'dark' | 'light'>('dark');
-	let accent = $state<Accent>('per-theme');
-	$effect(() => {
+	onMount(() => {
 		theme = currentTheme();
-		accent = currentAccent();
 	});
 
 	function onKeyDown(event: KeyboardEvent) {
@@ -105,19 +99,33 @@
 		// the document editor, where `/` is just a slash.
 		if (target?.matches('input, textarea, select, [contenteditable="true"]')) return;
 		event.preventDefault();
-		searchInput?.focus();
+		// The sidebar is a drawer on small screens, so its input may be off
+		// screen; the palette carries search there instead.
+		if (
+			searchInput &&
+			searchInput.offsetParent !== null &&
+			!matchMedia('(max-width: 800px)').matches
+		) {
+			searchInput.focus();
+		} else {
+			paletteOpen = true;
+		}
 	}
 
 	function isCurrent(href: string): boolean {
 		return page.url.pathname === href;
 	}
+
+	// The settings pages share one sidebar entry; it is current on any of them.
+	const SETTINGS_PATHS = ['/labels', '/tokens', '/admin'];
+	const inSettings = $derived(SETTINGS_PATHS.includes(page.url.pathname));
 </script>
 
 <svelte:window onkeydown={onKeyDown} />
 
-<!-- Theme/accent are cookie-backed and auth-independent; the same controls
-     render in the identity menu (signed in) and a standalone menu (anonymous
-     share-link visitors — they get to pick a theme too). -->
+<!-- Theme is cookie-backed and auth-independent; the same control renders in
+     the account menu (signed in) and a standalone menu (anonymous share-link
+     visitors, who get to pick a theme too). -->
 {#snippet themeControls()}
 	<div class="menu-label">Theme</div>
 	<button
@@ -134,81 +142,87 @@
 	>
 		<Icon name="sun" /> Light
 	</button>
-
-	<div class="menu-label">Accent</div>
-	{#each [{ v: 'per-theme', l: 'Per-theme' }, { v: 'violet', l: 'Violet' }, { v: 'cyan', l: 'Cyan' }] as option (option.v)}
-		<button
-			role="menuitemradio"
-			aria-checked={accent === option.v}
-			onclick={() => setAccent((accent = option.v as Accent))}
-		>
-			{option.l}
-		</button>
-	{/each}
 {/snippet}
 
+{#snippet mark()}
+	<svg class="wm-mark" viewBox="0 0 24 24" aria-hidden="true">
+		<path d="M9 3 7 21M17 3l-2 18M4 8.5h16.5M3.5 15.5H20" stroke="url(#wm-grad)" />
+	</svg>
+{/snippet}
+
+<!-- The mark's gradient, defined once. It must live in an SVG that is always
+     rendered: the mark appears in both the phone top bar and the sidebar, one
+     of which is always display:none, and a url(#id) that resolves into a
+     hidden subtree paints nothing. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+	<defs>
+		<linearGradient id="wm-grad" x1="0" y1="0" x2="1" y2="1">
+			<stop offset="0" style="stop-color: var(--mark-1)" />
+			<stop offset=".35" style="stop-color: var(--mark-2)" />
+			<stop offset=".7" style="stop-color: var(--mark-3)" />
+			<stop offset="1" style="stop-color: var(--mark-5)" />
+		</linearGradient>
+	</defs>
+</svg>
+
 <div class="app" class:app--anon={!data.me}>
-	<header class="topbar">
-		{#if data.me}
+	{#if !data.me}
+		<!-- Anonymous share-link visitor: theme still applies (cookie-backed),
+		     and the only other affordance is signing in, back to this page. -->
+		<header class="topbar">
+			<a class="wordmark" href={routes.landing()}
+				>{@render mark()}<span class="wm-word">hashboard</span></a
+			>
+			<span class="sp"></span>
+			<Menu bind:open={identityOpen} align="right">
+				{#snippet trigger({ toggle })}
+					<button class="btn btn--sm btn--ghost btn--icon" onclick={toggle} aria-haspopup="menu">
+						<Icon name={theme === 'dark' ? 'moon' : 'sun'} label="Theme" />
+					</button>
+				{/snippet}
+				{@render themeControls()}
+			</Menu>
+			<a
+				class="btn btn--sm"
+				href="{routes.login()}?redirectTo={encodeURIComponent(page.url.pathname)}"
+			>
+				Sign in
+			</a>
+		</header>
+	{:else}
+		<!-- Small screens only: the sidebar becomes a drawer behind this bar. -->
+		<header class="topbar mbar">
 			<button
-				class="btn btn--sm btn--ghost railtoggle"
+				class="btn btn--ghost btn--icon"
 				onclick={() => (railOpen = !railOpen)}
 				aria-expanded={railOpen}
 				aria-controls="rail"
 			>
 				<Icon name="menu" label="Menu" />
 			</button>
-		{/if}
+			<a class="wordmark" href={routes.overview()}
+				>{@render mark()}<span class="wm-word">hashboard</span></a
+			>
+			<span class="sp"></span>
+			<button class="btn btn--ghost btn--icon" onclick={() => (paletteOpen = true)}>
+				<Icon name="search" label="Search" />
+			</button>
+		</header>
+	{/if}
 
-		<a
-			class="wordmark"
-			aria-label="hashboard"
-			href={data.me ? routes.overview() : routes.landing()}
-		>
-			<span class="wm-hash" aria-hidden="true">#</span><span class="wm-word">Board</span>
-		</a>
+	{#if railOpen}
+		<!-- Behind the drawer, above the page; closes on any outside tap. -->
+		<div class="railscrim" onpointerdown={() => (railOpen = false)} aria-hidden="true"></div>
+	{/if}
 
-		<nav class="crumbs" aria-label="Breadcrumb">
-			{#each crumbs as crumb, i (i)}
-				{#if i > 0}<span class="sep">/</span>{/if}
-				{#if crumb.href && i < crumbs.length - 1}
-					<a href={crumb.href}>{crumb.label}</a>
-				{:else}
-					<b>{crumb.label}</b>
-				{/if}
-			{/each}
-		</nav>
+	{#if data.me && data.rail}
+		<nav class="rail" class:rail--open={railOpen} id="rail" aria-label="Main">
+			<a class="wordmark rail-mark" href={routes.overview()}
+				>{@render mark()}<span class="wm-word">hashboard</span></a
+			>
 
-		<span class="sp"></span>
-
-		{#if !data.me}
-			<!-- Anonymous share-link visitor: theme still applies (cookie-backed),
-			     and the only other affordance is signing in, back to this page. -->
-			<div class="anonbar">
-				<Menu bind:open={identityOpen} align="right">
-					{#snippet trigger({ toggle })}
-						<button
-							class="btn btn--sm btn--ghost"
-							onclick={toggle}
-							aria-label="Theme"
-							aria-haspopup="menu"
-						>
-							<Icon name={theme === 'dark' ? 'moon' : 'sun'} label="Theme" />
-						</button>
-					{/snippet}
-					{@render themeControls()}
-				</Menu>
-				<a
-					class="btn btn--sm"
-					href="{routes.login()}?redirectTo={encodeURIComponent(page.url.pathname)}"
-				>
-					Sign in
-				</a>
-			</div>
-		{:else}
 			<form
 				class="search"
-				style="position:relative"
 				action="/search"
 				method="GET"
 				role="search"
@@ -223,7 +237,7 @@
 					bind:value={searchQuery}
 					oninput={() => topSearcher(searchQuery)}
 					onkeydown={onSearchKeydown}
-					placeholder="Search cards, docs, boards"
+					placeholder="Search"
 					aria-label="Search"
 					autocomplete="off"
 				/>
@@ -250,64 +264,20 @@
 							<p class="tempty">Nothing matched.</p>
 						{/each}
 						{#if searchResults.total > 0}
-							<button type="submit" class="tall">
-								See all {searchResults.total} results
-							</button>
+							<button type="submit" class="tall">See all {searchResults.total} results</button>
 						{/if}
 					</div>
 				{/if}
 			</form>
 
-			<!-- Small screens trade the search box for the palette. -->
-			<button class="btn btn--sm btn--ghost searchbtn" onclick={() => (paletteOpen = true)}>
-				<Icon name="search" label="Search" />
-			</button>
-
-			<Menu bind:open={identityOpen} align="right">
-				{#snippet trigger({ toggle })}
-					<button
-						class="pr pr--human pr--id pr--lg identity"
-						class:pr--agent={data.me.kind === 'agent'}
-						class:pr--human={data.me.kind === 'human'}
-						onclick={toggle}
-						title={data.me.displayName}
-						aria-label="Account menu"
-						aria-haspopup="menu"
-					>
-						{initials(data.me.displayName)}
-					</button>
-				{/snippet}
-
-				<div class="menu-label">{data.me.displayName}</div>
-
-				{@render themeControls()}
-
-				<hr />
-				<a href={routes.tokens()}><Icon name="key" /> API tokens</a>
-				<!-- POST, so a cross-origin link cannot sign the user out. -->
-				<form class="signout" method="POST" action="/auth/logout">
-					<button type="submit"><Icon name="logout" /> Sign out</button>
-				</form>
-			</Menu>
-		{/if}
-	</header>
-
-	{#if railOpen}
-		<!-- Behind the drawer, above the page; closes on any outside tap. -->
-		<div class="railscrim" onpointerdown={() => (railOpen = false)} aria-hidden="true"></div>
-	{/if}
-
-	{#if data.rail}
-		<nav class="rail" class:rail--open={railOpen} id="rail" aria-label="Main">
-			<!-- Labelled "Inbox" and pointing at the overview, exactly as the design
-		     has it: the inbox is a section of that page, not a page of its own. -->
 			<a href={routes.overview()} aria-current={isCurrent('/overview') ? 'page' : undefined}>
-				<Icon name="inbox" /> Inbox
-				{#if data.rail.inboxCount}<span class="n">{data.rail.inboxCount}</span>{/if}
+				<Icon name="home" /> Home
+				{#if data.rail.inboxCount}<span class="n" title="Cards in your inbox"
+						>{data.rail.inboxCount}</span
+					>{/if}
 			</a>
 			<a href={routes.docs()} aria-current={isCurrent('/docs') ? 'page' : undefined}>
 				<Icon name="doc" /> Documents
-				{#if data.rail.docCount}<span class="n">{data.rail.docCount}</span>{/if}
 			</a>
 
 			<span class="rail-label">Boards</span>
@@ -317,47 +287,53 @@
 					aria-current={page.url.pathname === `/boards/${board.id}` ? 'page' : undefined}
 				>
 					<span class="dot" style="background:var(--label-{boardHue(board.id)})"></span>
-					{board.name}
+					<span class="nm">{board.name}</span>
 					{#if board.visibility === 'public'}
-						<span style="margin-left:auto;opacity:.6;display:flex">
-							<Icon name="globe" size={12} label="Public" />
-						</span>
+						<span class="n">Public</span>
 					{:else if board.visibility === 'link-read' || board.visibility === 'link-write'}
-						<span style="margin-left:auto;opacity:.6;display:flex">
-							<Icon name="link" size={12} label="Shared by link" />
-						</span>
+						<span class="n">Link</span>
 					{/if}
 				</a>
 			{:else}
 				<span class="rail-empty">No boards yet</span>
 			{/each}
 
-			<span class="rail-label">Instance</span>
+			<span class="rail-fill"></span>
+
 			<a href={routes.agents()} aria-current={isCurrent('/agents') ? 'page' : undefined}>
 				<Icon name="bot" /> Agents
-				{#if data.rail.agentCount}<span class="n">{data.rail.agentCount}</span>{/if}
 			</a>
-			<a href={routes.tokens()} aria-current={isCurrent('/tokens') ? 'page' : undefined}>
-				<Icon name="key" /> API tokens
+			<a href={routes.labels()} aria-current={inSettings ? 'page' : undefined}>
+				<Icon name="settings" /> Settings
 			</a>
-			<a href={routes.labels()} aria-current={isCurrent('/labels') ? 'page' : undefined}>
-				<Icon name="tag" /> Labels
-			</a>
-			{#if data.isAdmin}
-				<a href={routes.admin()} aria-current={isCurrent('/admin') ? 'page' : undefined}>
-					<Icon name="shield" /> Admin
-				</a>
-			{/if}
 
-			<!-- The agent-facing surfaces, findable from the app instead of only from
-		     the README. rel="external": endpoints, not pages. -->
-			<span class="rail-label">For agents</span>
-			<a href="/api/docs" rel="external">
-				<Icon name="globe" /> API reference
-			</a>
-			<a href="/llms.txt" rel="external">
-				<Icon name="info" /> llms.txt
-			</a>
+			<div class="rail-me">
+				<Menu bind:open={identityOpen} above>
+					{#snippet trigger({ toggle })}
+						<button class="me" onclick={toggle} aria-haspopup="menu" aria-expanded={identityOpen}>
+							<span
+								class="pr pr--lg"
+								class:pr--agent={data.me?.kind === 'agent'}
+								class:pr--human={data.me?.kind === 'human'}
+							>
+								{initials(data.me?.displayName ?? '')}
+							</span>
+							<span class="nm">{data.me?.displayName}</span>
+							<Icon name="more" />
+						</button>
+					{/snippet}
+
+					{@render themeControls()}
+					<hr />
+					<a href="/api/docs" rel="external"><Icon name="code" /> API reference</a>
+					<a href="/llms.txt" rel="external"><Icon name="info" /> llms.txt</a>
+					<hr />
+					<!-- POST, so a cross-origin link cannot sign the user out. -->
+					<form class="signout" method="POST" action="/auth/logout">
+						<button type="submit" class="danger"><Icon name="logout" /> Sign out</button>
+					</form>
+				</Menu>
+			</div>
 		</nav>
 	{/if}
 
@@ -377,24 +353,64 @@
 {/if}
 
 <style>
-	/* The identity avatar is a real button; `.pr` supplies everything visual,
-	   so this only undoes the UA button chrome it does not cover. */
-	.identity {
-		padding: 0;
-		cursor: pointer;
-	}
-
-	/* The topbar's height is pinned by --topbar-h (see app.css), so these
-	   controls just center inside it like the signed-in chrome does. */
-	.anonbar {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-	}
-
 	.rail-empty {
 		padding: 7px var(--space-2);
 		font-size: var(--text-sm);
+		color: var(--ink-3);
+	}
+
+	/* Pushes Agents, Settings and the account row to the bottom of the rail. */
+	.rail-fill {
+		flex: 1;
+		min-height: var(--space-4);
+	}
+
+	.rail-me {
+		margin-top: var(--space-2);
+		padding-top: var(--space-2);
+		border-top: 1px solid var(--line-soft);
+		display: flex;
+	}
+	.rail-me :global(.anchor) {
+		display: flex;
+		flex: 1;
+		min-width: 0;
+	}
+	.rail-me :global(.menu) {
+		left: 0;
+		right: 0;
+	}
+	.me {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		height: 40px;
+		padding: 0 var(--space-2);
+		border: none;
+		border-radius: var(--radius-sm);
+		background: none;
+		color: var(--ink);
+		font: 500 var(--text-base) / 1 var(--font-ui);
+		cursor: pointer;
+		text-align: left;
+		transition: background var(--motion-ui) var(--ease);
+	}
+	.me:hover,
+	.me[aria-expanded='true'] {
+		background: var(--surface-2);
+	}
+	.me .nm {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.me :global(svg) {
+		width: 16px;
+		height: 16px;
 		color: var(--ink-3);
 	}
 
@@ -405,17 +421,19 @@
 		display: contents;
 	}
 
-	/* Typeahead dropdown, anchored to the search form. */
+	/* Typeahead dropdown, anchored to the search form. Wider than the rail on
+	   purpose: result titles need the room, and it floats over the page. */
 	.type-dd {
 		position: absolute;
 		top: calc(100% + 4px);
 		left: 0;
-		right: 0;
+		width: 360px;
+		max-width: calc(100vw - 24px);
 		z-index: 70;
-		background: var(--raised, var(--surface));
+		background: var(--surface);
 		border: 1px solid var(--line-strong);
 		border-radius: var(--radius-md);
-		box-shadow: var(--elevation, none);
+		box-shadow: var(--shadow-float);
 		padding: var(--space-1);
 		display: flex;
 		flex-direction: column;
@@ -424,24 +442,25 @@
 		display: flex;
 		align-items: center;
 		gap: var(--space-2);
-		padding: var(--space-2) var(--space-3);
+		min-height: 34px;
+		padding: 0 var(--space-3);
 		border: none;
 		border-radius: var(--radius-sm);
 		background: none;
 		color: var(--ink);
 		font: inherit;
-		font-size: var(--text-sm);
+		font-size: var(--text-base);
 		text-align: left;
 		cursor: pointer;
 	}
 	.type-dd button[aria-selected='true'],
 	.type-dd button:hover {
-		background: var(--accent-wash);
+		background: var(--surface-2);
 	}
 	/* Icon.svelte emits an unsized svg; this container must size it. */
 	.type-dd button :global(svg) {
-		width: 14px;
-		height: 14px;
+		width: 15px;
+		height: 15px;
 		flex: 0 0 auto;
 		color: var(--ink-3);
 	}
@@ -453,14 +472,14 @@
 		white-space: nowrap;
 	}
 	.type-dd .tkind {
-		font: 400 var(--text-2xs) / 1 var(--font-mono);
+		font-size: var(--text-xs);
 		color: var(--ink-3);
+		text-transform: capitalize;
 	}
 	.type-dd .tall {
+		margin-top: var(--space-1);
 		border-top: 1px solid var(--line-soft);
 		border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-		/* --accent, NOT --accent-ink: accent-ink is the ink for ON-accent
-		   surfaces (near-white) and vanishes against the panel. */
 		color: var(--accent);
 		justify-content: center;
 	}

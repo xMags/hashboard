@@ -6,7 +6,7 @@
 	import Empty from '$lib/components/Empty.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import Principal from '$lib/components/Principal.svelte';
-	import { isoDate } from '$lib/format';
+	import { longDate } from '$lib/format';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -50,16 +50,15 @@
 	}
 </script>
 
-<svelte:head><title>Agents — hashboard</title></svelte:head>
+<svelte:head><title>Agents · hashboard</title></svelte:head>
 
 <div class="page page--settings">
 	<div class="page-hd">
 		<div>
 			<h1>Agents</h1>
 			<p>
-				An agent is a principal, not a webhook. It authorises through you — it can see and do
-				exactly what you can — but it signs its own name, so the activity feed always shows who
-				really did what.
+				An agent works with your access: it can see and do what you can. Everything it does is
+				signed with its own name, so you can always tell its work from yours.
 			</p>
 		</div>
 		<span class="sp"></span>
@@ -80,9 +79,9 @@
 								{#if agent.disabledAt}<span class="badge">deactivated</span>{/if}
 							</span>
 							<span class="sub">
-								acts as {data.owner} · created {isoDate(agent.createdAt)} ·
+								acts as {data.owner} · created {longDate(agent.createdAt)} ·
 								{#if agent.disabledAt}
-									deactivated {isoDate(agent.disabledAt)}
+									deactivated {longDate(agent.disabledAt)}
 								{:else}
 									{agent.activeTokens}
 									{agent.activeTokens === 1 ? 'active token' : 'active tokens'}
@@ -129,8 +128,8 @@
 			</div>
 		{:else}
 			<Empty heading="No agents yet">
-				Create one, issue it a token, and it can use the REST API and the MCP endpoint as you — with
-				its own identity in every comment and activity entry.
+				Create one and give it a token, and it can use the API and the MCP endpoint with your
+				access, under its own name.
 				{#snippet action()}
 					<button class="btn btn--sm btn--primary" onclick={() => (newOpen = true)}>
 						<Icon name="bot" /> New agent
@@ -173,8 +172,8 @@
 <Dialog bind:open={confirmDisableOpen} title="Deactivate agent">
 	{#if disabling}
 		<p style="font-size:var(--text-sm);color:var(--ink-2);text-wrap:pretty">
-			<b>{disabling.displayName}</b> stops being able to authenticate — its tokens are refused from
-			the moment you confirm, and anything it is running mid-task will start failing.
+			<b>{disabling.displayName}</b> can no longer sign in. Its tokens stop working as soon as you
+			confirm, and anything it is in the middle of will fail.
 			{#if disabling.assigned}
 				It also comes off
 				<b>

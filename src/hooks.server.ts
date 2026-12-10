@@ -30,10 +30,9 @@ function isOpen(path: string): boolean {
 
 // Theme lives on <html> so the correct ground is painted by the SERVER: a
 // client-side toggle would flash the wrong background on every navigation.
-// Both values are whitelisted rather than interpolated — a cookie is client
+// The value is whitelisted rather than interpolated — a cookie is client
 // input, and these land inside an HTML attribute.
 const THEMES = ['dark', 'light'];
-const ACCENTS = ['per-theme', 'violet', 'cyan'];
 
 function pick(value: string | undefined, allowed: string[]): string {
 	return value && allowed.includes(value) ? value : allowed[0];
@@ -87,9 +86,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	const theme = pick(event.cookies.get('hb_theme'), THEMES);
-	const accent = pick(event.cookies.get('hb_accent'), ACCENTS);
 	return resolve(event, {
-		transformPageChunk: ({ html }) =>
-			html.replace('%hb.theme%', theme).replace('%hb.accent%', accent)
+		transformPageChunk: ({ html }) => html.replace('%hb.theme%', theme)
 	});
 };

@@ -3,9 +3,14 @@
 	import { api, attempt } from '$lib/api';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+
+	import SettingsTabs from '$lib/components/SettingsTabs.svelte';
 	import Principal from '$lib/components/Principal.svelte';
 	import { compactAge, isoDate } from '$lib/format';
 	import type { PageProps } from './$types';
+
+	/** The bootstrap admin reads as the instance's owner; the API value stays `super`. */
+	const ROLE_NAMES: Record<string, string> = { super: 'Owner', admin: 'Admin', user: 'User' };
 
 	let { data }: PageProps = $props();
 
@@ -85,21 +90,14 @@
 	}
 </script>
 
-<svelte:head><title>Admin — hashboard</title></svelte:head>
+<svelte:head><title>Admin · hashboard</title></svelte:head>
 
 <!-- This is a settings UI, so it acts like one: a single centred column of
      sections, read top to bottom. It briefly placed its panels in a two-column
      grid on wide screens and that read as a dashboard, which it is not. -->
 <div class="page page--settings">
-	<div class="page-hd">
-		<div>
-			<h1>Admin</h1>
-			<p>
-				Instance administration: users and roles, invite codes, and registration settings. The same
-				operations exist at <code class="tag-mono">/api/v1/admin/*</code> and as MCP tools.
-			</p>
-		</div>
-	</div>
+	<div class="page-hd"><h1>Settings</h1></div>
+	<SettingsTabs />
 
 	<!-- users ------------------------------------------------------------ -->
 	<section class="sect users">
@@ -118,7 +116,7 @@
 								{#if user.id === data.me?.id}<span class="sub">(you)</span>{/if}
 							</span>
 							<span class="sub">
-								{user.username ?? user.email ?? '—'}
+								{user.username ?? user.email ?? 'No username'}
 								· {[
 									user.hasLocalLogin ? 'password' : null,
 									user.hasOidc ? 'OIDC' : null,
@@ -128,7 +126,7 @@
 									.join(' + ') || 'no sign-in method'}
 							</span>
 						</span>
-						<span class="badge">{user.role}</span>
+						<span class="badge">{ROLE_NAMES[user.role]}</span>
 						{#if user.role === 'super'}
 							<!-- The bootstrap admin is undemotable by design. -->
 						{:else if user.role === 'admin'}
@@ -197,7 +195,7 @@
 				<Icon name="key" />
 				<div style="flex:1;min-width:0">
 					<strong>Copy this code now</strong>
-					<span>Only a hash is stored — this is the only time the code exists.</span>
+					<span>Only a hash is stored, so this is the only time the code is shown.</span>
 					<code class="raw">{issuedCode}</code>
 				</div>
 				<div style="display:flex;gap:var(--space-2);align-items:flex-start">
@@ -247,8 +245,8 @@
 			{/if}
 		</div>
 		<p class="redeem-note">
-			Codes are redeemed on the sign-in page under "Create an account" — local registration (below)
-			must be open for that form to exist.
+			People use a code on the sign-in page under "Create an account", which only appears while
+			registration (below) is open.
 		</p>
 	</section>
 
@@ -263,8 +261,8 @@
 				<div>
 					<div class="nm">Local registration</div>
 					<div class="sub">
-						Whether new users can create local accounts. The very first user on an empty instance
-						can always register — that is the bootstrap.
+						Whether new people can create an account with a password. The first account on an empty
+						instance can always be created; it becomes the administrator.
 					</div>
 				</div>
 				<div class="seg" style="border-radius:var(--radius-md)">
@@ -327,8 +325,7 @@
 		     "them" — so the copy switches person when the target is you. -->
 		{#if resetTarget?.id === data.me?.id}
 			<span class="hint">
-				This revokes every session, including this one — you will be signed out and will need to
-				sign back in with the new password.
+				This signs out every session, including this one. Sign back in with the new password.
 			</span>
 		{:else}
 			<span class="hint">Their sessions are revoked; they sign in again with this password.</span>
@@ -361,11 +358,10 @@
 		margin-bottom: var(--space-3);
 	}
 	.secthd h2 {
-		font: 600 var(--text-lg) / 1 var(--font-display);
-		letter-spacing: var(--tracking-display);
+		font: 600 var(--text-md) / 1.3 var(--font-ui);
 	}
 	.secthd .n {
-		font: 400 var(--text-xs) / 1 var(--font-mono);
+		font-size: var(--text-sm);
 		color: var(--ink-3);
 	}
 	.secthd .sp {

@@ -97,7 +97,7 @@ export async function attempt(
 		return true;
 	} catch (error) {
 		const detail = error instanceof ApiError ? error.message : 'the server did not respond';
-		toasts.push(`${whenItFails} — ${detail}`);
+		toasts.push(`${whenItFails}: ${detail}`);
 		return false;
 	}
 }

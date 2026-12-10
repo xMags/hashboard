@@ -61,21 +61,28 @@
 	const canSubmit = $derived(username.trim().length > 0 && password.length > 0 && !busy);
 </script>
 
-<svelte:head><title>Sign in — hashboard</title></svelte:head>
+<svelte:head><title>Sign in · hashboard</title></svelte:head>
 
 <div class="signin">
 	<div class="stack">
-		<!-- The wordmark's other display-scale home. Sign-in has room, so it gets it. -->
-		<div class="brand">
-			<h1>
-				<a href={routes.landing()} aria-label="hashboard"
-					><span class="wm-hash" aria-hidden="true">#</span>Board</a
-				>
-			</h1>
-			<p>boards · documents · agents</p>
-		</div>
+		<!-- The mark slides out from behind the card on arrival. Decorative:
+		     the heading below names the page. -->
+		<a class="tile" href={routes.landing()} aria-label="hashboard home">
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				<defs>
+					<linearGradient id="signin-grad" x1="0" y1="0" x2="1" y2="1">
+						<stop offset="0" style="stop-color: var(--mark-1)" />
+						<stop offset=".35" style="stop-color: var(--mark-2)" />
+						<stop offset=".7" style="stop-color: var(--mark-3)" />
+						<stop offset="1" style="stop-color: var(--mark-5)" />
+					</linearGradient>
+				</defs>
+				<path d="M9 3 7 21M17 3l-2 18M4 8.5h16.5M3.5 15.5H20" stroke="url(#signin-grad)" />
+			</svg>
+		</a>
 
 		<div class="authcard">
+			<h1>{mode === 'register' ? 'Create your account' : 'Sign in to hashboard'}</h1>
 			{#if data.local.bootstrap}
 				<!-- Inside the card, above the form, rather than as a footnote
 				     underneath it: on a fresh instance this is the single most
@@ -128,8 +135,8 @@
 					<div>
 						<strong>Sign-in didn't complete</strong>
 						<span>
-							The callback state didn't match, or the provider declined. This is safe to retry —
-							nothing was signed in.
+							The provider declined, or the request expired. Nothing was signed in, so it is safe to
+							try again.
 						</span>
 					</div>
 				</div>
@@ -159,9 +166,7 @@
 			{#if data.addon}
 				<!-- The add-on takes the accent when it is offered: one accent fill
 				     marks the path this instance prefers. -->
-				<a class="btn btn--primary" href={addonHref} rel="external">
-					<Icon name="shield" /> {data.addon.label}
-				</a>
+				<a class="btn btn--primary" href={addonHref} rel="external">{data.addon.label}</a>
 			{/if}
 
 			{#if data.oidc}
@@ -170,7 +175,7 @@
 				     in a doc. -->
 				<div class="idp">
 					<a class="btn" class:btn--primary={data.addon === null} href={oidcHref} rel="external">
-						<Icon name="shield" /> Continue with SSO
+						Continue with single sign-on
 					</a>
 					{#if data.oidc.issuerHost}<span class="where">{data.oidc.issuerHost}</span>{/if}
 				</div>
@@ -187,11 +192,10 @@
 							id="username"
 							bind:value={username}
 							autocomplete="username"
-							placeholder="yourname"
 							required
 						/>
 						{#if mode === 'register'}
-							<span class="hint">3–32 characters: lowercase letters, digits, _ or -</span>
+							<span class="hint">3 to 32 characters: lowercase letters, digits, _ or -</span>
 						{/if}
 					</div>
 
@@ -204,7 +208,7 @@
 								bind:value={displayName}
 								placeholder="Your name"
 							/>
-							<span class="hint">Optional — defaults to your username.</span>
+							<span class="hint">Optional. Defaults to your username.</span>
 						</div>
 					{/if}
 
@@ -218,7 +222,6 @@
 							type="password"
 							bind:value={password}
 							autocomplete={mode === 'signin' ? 'current-password' : 'new-password'}
-							placeholder="••••••••••••"
 							required
 						/>
 						{#if mode === 'register'}
@@ -234,11 +237,11 @@
 						</div>
 					{/if}
 
-					<!-- Neutral, not primary. The accent above marks the path this
-					     instance prefers; two accent fills would say neither. -->
-					<button class="btn" type="submit" disabled={!canSubmit}>
+					<!-- Primary only when it is the only way in. When a delegated
+					     button is offered, that one holds the accent: two accent
+					     fills would recommend neither. -->
+					<button class="btn" class:btn--primary={!delegated} type="submit" disabled={!canSubmit}>
 						{mode === 'signin' ? 'Sign in' : 'Create account'}
-						<Icon name="arrow" />
 					</button>
 				</form>
 
@@ -271,77 +274,100 @@
 		</div>
 
 		{#if delegated && !data.local.bootstrap}
-			<p class="footnote">
-				No account is created here — the first sign-in provisions one automatically.
-			</p>
+			<p class="footnote">New here? Your account is created the first time you sign in.</p>
 		{/if}
-
-		<!-- Worth stating on the page itself: this screen is for humans, and the
-		     hooks gate deliberately never redirects a machine to it. -->
-		<div class="mach">
-			<b>Agents don't sign in here.</b> They use bearer tokens against
-			<code>/api/v1</code> and <code>/mcp</code>. An unauthenticated API request gets a plain
-			<code>401</code>, never a redirect to this page.
-			<a class="link" href="/llms.txt" rel="external">How agents authenticate</a>
-		</div>
 	</div>
 </div>
 
 <style>
-	/* From the sign-in mockup's own <style> block. `.field` moved into app.css
-	   §14, because every dialog in the app needs it too. */
 	.signin {
 		min-height: 100vh;
 		display: grid;
 		place-items: center;
-		padding: var(--space-8) var(--space-4);
+		padding: var(--space-16) var(--space-4) var(--space-8);
+		background:
+			radial-gradient(ellipse 900px 600px at 50% 38%, var(--accent-wash), transparent 70%),
+			var(--ground);
 	}
 	.stack {
+		position: relative;
 		width: 100%;
-		max-width: 396px;
+		max-width: 380px;
 	}
 
-	.brand {
-		text-align: center;
-		margin-bottom: var(--space-8);
+	/* The mark's tile sits behind the card and rises out from under its top
+	   edge, tilted. It stays dark in both themes: the gradient is drawn for a
+	   dark ground. */
+	.tile {
+		position: absolute;
+		left: 50%;
+		top: 0;
+		width: 112px;
+		height: 112px;
+		border-radius: 26px;
+		background: #000223;
+		border: 1px solid rgb(255 255 255 / 0.08);
+		display: grid;
+		justify-items: center;
+		align-items: start;
+		padding-top: 14px;
+		box-shadow: 0 24px 60px rgb(61 107 250 / 0.25);
+		transform: translate(-50%, -74px) rotate(-8deg);
+		animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
 	}
-	.brand h1 {
-		font: 600 var(--text-2xl) / 1.1 var(--font-display);
-		letter-spacing: var(--tracking-display);
+	.tile svg {
+		width: 52px;
+		height: 52px;
+		fill: none;
+		stroke-width: 2.4;
+		stroke-linecap: round;
 	}
-	.brand h1 a {
-		color: inherit;
-		text-decoration: none;
+	@keyframes rise {
+		from {
+			transform: translate(-50%, 30px) rotate(0deg);
+			opacity: 0;
+		}
 	}
-	.brand p {
-		color: var(--ink-3);
-		font-size: var(--text-sm);
-		margin-top: var(--space-2);
+	@media (prefers-reduced-motion: reduce) {
+		.tile {
+			animation: none;
+		}
 	}
 
 	.authcard {
+		position: relative;
+		z-index: 1;
 		background: var(--surface);
 		border: 1px solid var(--line);
-		border-radius: var(--radius-lg);
-		box-shadow: var(--elevation);
-		padding: var(--space-6);
+		border-radius: 18px;
+		box-shadow: var(--shadow-float);
+		padding: var(--space-8) var(--space-6) var(--space-6);
+	}
+	.authcard h1 {
+		margin: 0 0 var(--space-2);
+		text-align: center;
+		font: 600 var(--text-xl) / 1.2 var(--font-ui);
+		letter-spacing: -0.015em;
 	}
 	.authcard > :global(* + *) {
 		margin-top: var(--space-4);
 	}
 	.authcard :global(.btn) {
 		width: 100%;
+		height: 40px;
+		font-size: var(--text-base);
+	}
+	.authcard :global(.input) {
+		height: 38px;
 	}
 
-	/* The delegated button is wide and names its provider — "Sign in with SSO"
-	   tells you nothing when the thing you remember is Authentik. */
 	.idp {
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-2);
 	}
 	.idp .where {
-		font: 400 var(--text-xs) / 1.5 var(--font-mono);
+		font-size: var(--text-xs);
 		color: var(--ink-3);
 		text-align: center;
 	}
@@ -351,9 +377,7 @@
 		align-items: center;
 		gap: var(--space-3);
 		color: var(--ink-3);
-		font: 500 var(--text-2xs) / 1 var(--font-ui);
-		letter-spacing: var(--tracking-label);
-		text-transform: uppercase;
+		font-size: var(--text-xs);
 	}
 	.divider::before,
 	.divider::after {
@@ -368,35 +392,12 @@
 		flex-direction: column;
 		gap: var(--space-4);
 	}
-	.switch {
-		width: 100%;
-	}
 
 	.footnote {
-		margin-top: var(--space-6);
+		margin-top: var(--space-5);
 		color: var(--ink-3);
 		font-size: var(--text-sm);
-		line-height: var(--leading-ui);
 		text-align: center;
 		text-wrap: pretty;
-	}
-
-	.mach {
-		margin-top: var(--space-4);
-		padding: var(--space-3);
-		border: 1px dashed var(--line);
-		border-radius: var(--radius-md);
-		color: var(--ink-3);
-		font-size: var(--text-sm);
-		line-height: var(--leading-ui);
-		text-wrap: pretty;
-	}
-	.mach b {
-		color: var(--ink-2);
-		font-weight: 500;
-	}
-	.mach code {
-		font-family: var(--font-mono);
-		font-size: var(--text-xs);
 	}
 </style>

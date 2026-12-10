@@ -6,7 +6,6 @@
 	import CardMeta from '$lib/components/CardMeta.svelte';
 	import { fitText } from '$lib/fit-text';
 	import Icon from '$lib/components/Icon.svelte';
-	import MdChip from '$lib/components/MdChip.svelte';
 	import PlaceCardDialog from '$lib/components/PlaceCardDialog.svelte';
 	import type { PageProps } from './$types';
 
@@ -35,10 +34,18 @@
 	}
 </script>
 
-<svelte:head><title>{data.card.title} — hashboard</title></svelte:head>
+<svelte:head><title>{data.card.title} · hashboard</title></svelte:head>
 
 <div class="cardwrap">
 	<div class="cardmain">
+		<nav class="crumbs" aria-label="Breadcrumb">
+			<!-- Where the card lives; its own title is the heading below, so the
+			     trail stops before it. -->
+			{#each data.crumbs.slice(0, -1) as crumb, n (n)}
+				{#if n > 0}<span class="sep" aria-hidden="true">/</span>{/if}
+				{#if crumb.href}<a href={crumb.href}>{crumb.label}</a>{:else}<span>{crumb.label}</span>{/if}
+			{/each}
+		</nav>
 		<div class="cardhd">
 			<h1>
 				<!-- The heading needs text of its own: an input alone leaves it
@@ -54,11 +61,6 @@
 					aria-label="Card title"
 				/>
 			</h1>
-			<!-- No `.sp` spacer here. It is `flex: 1`, and so is the h1, so the two
-			     split the free space evenly — which left the title input at half
-			     the width it needed and clipped anything past ~12 characters.
-			     The h1 growing on its own is what pushes the chip to the right. -->
-			<MdChip path="/cards/{data.card.id}" />
 		</div>
 
 		{#if !data.card.boardId && data.me && data.rail}
@@ -69,11 +71,7 @@
 				<Icon name="inbox" />
 				<div style="flex:1">
 					<strong>This card is not on a board</strong>
-					<span>
-						It lives at its own URL and in your inbox.
-						<code class="tag-mono">board_id</code>, <code class="tag-mono">column_id</code>
-						and <code class="tag-mono">pos</code> are null together.
-					</span>
+					<span>It lives at its own address and in your inbox until you place it.</span>
 				</div>
 				<button class="btn btn--sm" onclick={() => (placeOpen = true)}>
 					<Icon name="board" /> Place on a board
@@ -119,26 +117,30 @@
 	   should sit on the page the way a document does. */
 	.cardwrap {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) 260px;
+		grid-template-columns: minmax(0, 1fr) 300px;
 		gap: var(--space-10);
-		padding: var(--space-8);
+		max-width: 1180px;
+		margin: 0 auto;
+		padding: var(--space-6) var(--space-8) var(--space-16);
 		align-items: start;
 	}
 	.cardmain {
 		min-width: 0;
 		width: 100%;
-		max-width: 800px;
-		margin: 0 auto;
+		max-width: 760px;
 	}
 	.cardhd {
 		display: flex;
 		align-items: flex-start;
 		gap: var(--space-3);
-		margin-bottom: var(--space-6);
+		margin-bottom: var(--space-2);
+	}
+	.crumbs {
+		margin-bottom: var(--space-3);
 	}
 	.cardhd h1 {
-		font: 600 var(--text-2xl) / 1.15 var(--font-display);
-		letter-spacing: var(--tracking-display);
+		font: 600 var(--text-2xl) / 1.2 var(--font-display);
+		letter-spacing: -0.02em;
 		text-wrap: balance;
 		flex: 1;
 		min-width: 0;
@@ -158,13 +160,42 @@
 	}
 
 	@media (max-width: 900px) {
+		/* One column: the details belong right under the title, before the
+		   description and the conversation. Unwrapping the main column lets
+		   its children and the aside share one ordered flow. */
 		.cardwrap {
-			grid-template-columns: 1fr;
-			gap: var(--space-6);
-			padding: var(--space-5);
+			display: flex;
+			flex-direction: column;
+			align-items: stretch;
+			gap: 0;
+			padding: var(--space-5) var(--space-5) var(--space-12);
 		}
+		/* The aside unwraps too, so its archive actions can go last. */
 		.cardside {
-			position: static;
+			display: contents;
+		}
+		.cardside > :global(*) {
+			order: 1;
+		}
+		.cardside > :global(.created) {
+			margin-bottom: var(--space-6);
+		}
+		.cardside > :global(.actions) {
+			order: 3;
+			margin-top: var(--space-10);
+		}
+		.cardmain {
+			display: contents;
+		}
+		.cardmain > :global(*) {
+			order: 2;
+		}
+		.cardmain > .crumbs,
+		.cardmain > .cardhd {
+			order: 0;
+		}
+		.cardmain > .cardhd {
+			margin-bottom: var(--space-5);
 		}
 	}
 </style>
