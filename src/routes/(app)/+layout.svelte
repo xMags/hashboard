@@ -134,6 +134,7 @@
 		onclick={() => setTheme((theme = 'dark'))}
 	>
 		<Icon name="moon" /> Dark
+		{#if theme === 'dark'}<Icon name="check" />{/if}
 	</button>
 	<button
 		aria-checked={theme === 'light'}
@@ -141,6 +142,7 @@
 		onclick={() => setTheme((theme = 'light'))}
 	>
 		<Icon name="sun" /> Light
+		{#if theme === 'light'}<Icon name="check" />{/if}
 	</button>
 {/snippet}
 
