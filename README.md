@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="static/favicon.svg" alt="hashboard logo" width="96" />
+  <img src="app/static/favicon.svg" alt="hashboard logo" width="96" />
 
 # hashboard
 
@@ -122,7 +122,7 @@ browser / agent ──https──> reverse proxy (TLS) ──> hashboard (Svelte
 
 | Piece      | What it does                                                                                                                                                                  |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Services   | All business logic lives in `src/lib/server/services`, one module per area. Pages, REST and MCP are thin adapters over the same functions, so every surface behaves the same. |
+| Services   | All business logic lives in `app/src/lib/server/services`, one module per area. Pages, REST and MCP are thin adapters over the same functions, so every surface behaves the same. |
 | Renditions | `hooks.server.ts` answers every resource URL as HTML, markdown or JSON from one place, so no page can forget its machine-readable form.                                       |
 | Access     | Two kinds of check: one for opening something you have the link to, one for what may be listed. Lists never reveal a link-shared item.                                        |
 | Documents  | Saves are versioned (`UPDATE … WHERE version = ?`); every change also lands in the revision history. No live merging, by design, so an agent's stale write is always caught.  |
@@ -135,9 +135,10 @@ The design decisions behind all of this are written down in [`CLAUDE.md`](CLAUDE
 
 ## Development
 
-You need Node 24.
+You need Node 24. The app lives in [`app/`](app); run every `npm` command there.
 
 ```bash
+cd app
 npm install
 cp .env.example .env    # then fill it in (see Settings below)
 npm run dev             # http://localhost:5173; pending migrations apply on start
@@ -147,7 +148,7 @@ On a fresh instance, the first account to register or sign in becomes the super 
 
 ### Settings
 
-`.env`; each setting is also explained in [`.env.example`](.env.example).
+`app/.env`; each setting is also explained in [`app/.env.example`](app/.env.example).
 
 | Setting                                               | Needed                  | Default            | What it is                                                                                                      |
 | ----------------------------------------------------- | ----------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------- |
@@ -162,9 +163,11 @@ On a fresh instance, the first account to register or sign in becomes the super 
 
 ### Sign-in add-ons
 
-An instance can add one sign-in method of its own, for a service that isn't OIDC (a company account system, say). Its code lives in a git-ignored `src/local/` folder, so it stays with the deployment and out of the repository: `src/local/sign-in.server.ts` exports `createSignInAddon()`, which returns the button text, an optional logo (from `static/local/`), and the two steps of the sign-in, or `null` to stay hidden. The contract is documented in [`src/lib/server/auth/addon.ts`](src/lib/server/auth/addon.ts). hashboard handles the routes (`/auth/<id>` and `/auth/<id>/callback`), the PKCE state and the session; the add-on decides who is admitted, at every sign-in.
+An instance can add one sign-in method of its own, for a service that isn't OIDC (a company account system, say). Its code lives in a git-ignored `app/src/local/` folder, so it stays with the deployment and out of the repository: `src/local/sign-in.server.ts` exports `createSignInAddon()`, which returns the button text, an optional logo (from `app/static/local/`), and the two steps of the sign-in, or `null` to stay hidden. The contract is documented in [`app/src/lib/server/auth/addon.ts`](app/src/lib/server/auth/addon.ts). hashboard handles the routes (`/auth/<id>` and `/auth/<id>/callback`), the PKCE state and the session; the add-on decides who is admitted, at every sign-in.
 
 ### Commands
+
+From `app/`:
 
 ```bash
 npm run dev          # dev server
@@ -193,12 +196,12 @@ hashboard is one process with one SQLite database. Run it under Docker or pm2, n
 docker compose up -d --build
 ```
 
-Fill in `ORIGIN` (and the proxy settings below) in `compose.yaml` or `.env` first. The database and attachments live together on the `/data` volume, and the port is published on `127.0.0.1:3000` only: TLS and the public address belong to the reverse proxy in front.
+Fill in `ORIGIN` (and the proxy settings below) in `compose.yaml` or `app/.env` first. The database and attachments live together on the `/data` volume, and the port is published on `127.0.0.1:3000` only: TLS and the public address belong to the reverse proxy in front.
 
 ### pm2
 
 ```bash
-npm ci && npm run build
+(cd app && npm ci && npm run build)
 pm2 start deploy/pm2.config.cjs
 pm2 save             # keep it across reboots (once: pm2 startup)
 ```
@@ -227,7 +230,7 @@ sqlite3 hashboard.db "VACUUM INTO '/backups/hashboard-$(date +%F).db'"
 docker compose exec hashboard node -e "new (require('better-sqlite3'))(process.env.DATABASE_URL).exec(\"VACUUM INTO '/data/backup.db'\")"
 
 # 2. The files: written once and never changed, so a plain copy is safe any time
-rsync -a data/attachments/ /backups/attachments/
+rsync -a app/data/attachments/ /backups/attachments/
 ```
 
 ---
