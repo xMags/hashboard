@@ -131,7 +131,7 @@
 
   --leading-tight: 1.25;
   --leading-ui:    1.45;
-  --leading-prose: 1.68;
+  --leading-prose: 1.7;
 
   --tracking-display: -.018em;  /* titles only; at UI sizes it hurts        */
   --tracking-label:   .06em;    /* the rare uppercase micro-label           */
@@ -159,7 +159,7 @@
      Every control in a row shares one height, so a toolbar lines up without
      per-control padding arithmetic. */
   --control-h:    32px;
-  --control-h-sm: 28px;
+  --control-h-sm: 30px;
 
   /* --- motion ------------------------------------------------------------ */
   --motion-press: 80ms;
