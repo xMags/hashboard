@@ -272,6 +272,7 @@ Board state only. Documents stay version-checked.
 		--g-label: #c3cbff;
 		--g-muted: #a2abd4;
 		--g-line: rgb(242 244 255 / 0.1);
+		--g-head: var(--g-ink);
 		--g-go: #f2f4ff;
 		--g-go-hover: #fff;
 		--g-go-ink: #10163f;
@@ -309,8 +310,11 @@ Board state only. Documents stay version-checked.
 		--g-label: #3c4690;
 		--g-muted: #555d85;
 		--g-line: rgb(16 22 63 / 0.1);
-		--g-go: #19226a;
-		--g-go-hover: #232e86;
+		/* The app's accent blue (--accent-fill): 4.7:1 on the ground, large text;
+		   white labels on it 5.0:1, 6.5:1 on the hover shade. */
+		--g-head: #4263eb;
+		--g-go: #4263eb;
+		--g-go-hover: #3451d1;
 		--g-go-ink: #ffffff;
 		--g-av: #dfe4ff;
 		--g-av-ink: #2a3678;
@@ -533,6 +537,7 @@ Board state only. Documents stay version-checked.
 	}
 	.lp-hero h1 {
 		margin: 22px 0 0;
+		color: var(--g-head);
 		max-width: 20ch;
 		font: 800 clamp(40px, 6.4vw, 76px) / 1.02 var(--font-ui);
 		letter-spacing: -0.04em;
