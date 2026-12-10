@@ -8,7 +8,7 @@ export type RenderedMarkdown = { html: string; outline: OutlineEntry[] };
 /**
  * Render markdown to the design's `.prose` markup.
  *
- * The output is styled entirely by app.css §8 — this module emits plain
+ * The output is styled entirely by app.css §8; this module emits plain
  * elements and adds a class only where the design's markup differs from
  * standard HTML, which is exactly one place: task lists, where a checkbox is
  * a `.box` span rather than an `<input>` so it can carry the accent fill.
@@ -101,10 +101,10 @@ export function markdownExcerpt(source: string, max = 160): string {
  *
  * An inline token's own `.content` is the raw markdown source, so a heading
  * written ``## Why `git log` alone is misleading`` came through carrying its
- * backticks — into the outline rail, where they were displayed literally, and
+ * backticks, into the outline rail, where they were displayed literally, and
  * into the slug. Walking the children instead yields the text a reader sees,
  * which is also exactly what the editor's ProseMirror node reports for the same
- * heading — and that agreement is what makes the two sides' ids match.
+ * heading, and that agreement is what makes the two sides' ids match.
  */
 function headingText(inline: Token | undefined): string {
 	if (!inline?.children) return inline?.content ?? '';

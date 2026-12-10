@@ -3,7 +3,7 @@ import { api } from '$lib/api';
 // The browser side of /api/v1/search, shared by the command palette and the
 // topbar typeahead so the two stay one behavior with two entrances.
 
-/** Client-side mirror of the server's SearchHit — ships over JSON. */
+/** Client-side mirror of the server's SearchHit; ships over JSON. */
 export type SearchHit = {
 	type: 'board' | 'card' | 'doc';
 	id: string;
@@ -22,7 +22,7 @@ export type SearchResults = {
 
 /**
  * A debounced, stale-proof searcher. Call the returned function on every
- * keystroke; `onResults` fires with the results of the LAST query only —
+ * keystroke; `onResults` fires with the results of the LAST query only:
  * an earlier response arriving late is dropped, never rendered.
  */
 export function createSearcher(

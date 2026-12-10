@@ -20,7 +20,7 @@
 	let paletteOpen = $state(false);
 	let railOpen = $state(false);
 
-	// The drawer never survives a navigation — you opened it to go somewhere.
+	// The drawer never survives a navigation; you opened it to go somewhere.
 	$effect(() => {
 		void page.url.pathname;
 		railOpen = false;
@@ -83,10 +83,10 @@
 	});
 
 	function onKeyDown(event: KeyboardEvent) {
-		// Anonymous visitors have no palette and no search — both are
+		// Anonymous visitors have no palette and no search; both are
 		// session-only surfaces, and their endpoints would 401 anyway.
 		if (!data.me) return;
-		// Ctrl/Cmd+K opens the palette from anywhere, even inside inputs — that
+		// Ctrl/Cmd+K opens the palette from anywhere, even inside inputs; that
 		// is the whole point of a launcher chord.
 		if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
 			event.preventDefault();
@@ -95,7 +95,7 @@
 		}
 		if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
 		const target = event.target as HTMLElement | null;
-		// Do not steal the key from anything the user is typing into — including
+		// Do not steal the key from anything the user is typing into, including
 		// the document editor, where `/` is just a slash.
 		if (target?.matches('input, textarea, select, [contenteditable="true"]')) return;
 		event.preventDefault();

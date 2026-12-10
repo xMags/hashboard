@@ -6,8 +6,8 @@ import { common, createLowlight } from 'lowlight';
  * code: the read-only renderer (`render.ts`, via markdown-it's `highlight`
  * option) and the editor (`editor/highlight.ts`, as inline decorations).
  *
- * Both consume the SAME lowlight parse — one as serialized HTML, one as
- * class-carrying offset spans — so a block is guaranteed to look identical
+ * Both consume the SAME lowlight parse (one as serialized HTML, one as
+ * class-carrying offset spans), so a block is guaranteed to look identical
  * whether it is being read or edited.
  *
  * lowlight is highlight.js emitting hast trees instead of HTML strings. The
@@ -22,8 +22,8 @@ const lowlight = createLowlight(common);
  *
  * `info` is the raw fence info string (` ```ts title=x ` → `ts title=x`); only
  * the first word names the language. Gating on `registered()` matters twice
- * over: unknown languages skip highlighting instead of throwing, and — since
- * the info string is author input — only OUR registered names can ever reach
+ * over: unknown languages skip highlighting instead of throwing, and, since
+ * the info string is author input, only OUR registered names can ever reach
  * lowlight or come back as class names.
  */
 export function fenceLanguage(info: string | null | undefined): string | null {
@@ -39,7 +39,7 @@ export type HighlightSpan = { from: number; to: number; className: string };
  *
  * hljs nests scopes (a string inside a template literal inside a function), so
  * a text node's classes are the union of every element above it. Only runs
- * that carry at least one class are emitted — undecorated text needs no span.
+ * that carry at least one class are emitted; undecorated text needs no span.
  */
 export function highlightSpans(code: string, lang: string): HighlightSpan[] {
 	const spans: HighlightSpan[] = [];
@@ -84,7 +84,7 @@ function toHtml(node: Root | RootContent): string {
 	if (node.type !== 'root' && node.type !== 'element') return '';
 	const inner = node.children.map(toHtml).join('');
 	if (node.type === 'root') return inner;
-	// hljs emits only <span class="…"> elements — nothing else to serialize.
+	// hljs emits only <span class="…"> elements; nothing else to serialize.
 	return `<span class="${classNamesOf(node).join(' ')}">${inner}</span>`;
 }
 

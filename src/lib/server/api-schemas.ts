@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 // Request-body schemas, shared by the route handlers (validation) and the
-// OpenAPI spec builder (documentation) — one source of truth, no drift.
+// OpenAPI spec builder (documentation): one source of truth, no drift.
 
 export const Visibility = z.enum(['public', 'link-read', 'link-write', 'private']);
 

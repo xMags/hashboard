@@ -14,7 +14,7 @@
 	let placeOpen = $state(false);
 
 	// Writable derived: the input owns it while you type, and it re-seeds from
-	// the server whenever the title changes there — a rename from another
+	// the server whenever the title changes there; a rename from another
 	// surface, or ours coming back confirmed.
 	let title = $derived(data.card.title);
 
@@ -65,7 +65,7 @@
 
 		{#if !data.card.boardId && data.me && data.rail}
 			<!-- A loose card announces itself here, where you would otherwise look
-			     for its column. Placement is an action, not a settings screen —
+			     for its column. Placement is an action, not a settings screen,
 			     and a signed-in one: anonymous visitors have no boards to offer. -->
 			<div class="alert alert--info" style="margin-bottom:var(--space-6)">
 				<Icon name="inbox" />
@@ -109,11 +109,11 @@
 </div>
 
 <style>
-	/* Lifted from the card mockup's own <style> block — this is the deep-link
+	/* Lifted from the card mockup's own <style> block; this is the deep-link
 	   layout, which the overlay deliberately does not share. Same recipe as
 	   the document page: the grid spans the window with the meta rail pinned
 	   right, and the content column centres itself at the doc editor's
-	   reading measure — a card's description IS a document, so its deep link
+	   reading measure: a card's description IS a document, so its deep link
 	   should sit on the page the way a document does. */
 	.cardwrap {
 		display: grid;
@@ -149,7 +149,7 @@
 		position: sticky;
 		/* Exactly the natural resting offset (topbar + cardwrap padding): a
 		   sticky top ABOVE where the element already sits makes it slide up a
-		   few pixels before pinning — a jiggle, not a feature. Matching the
+		   few pixels before pinning, a jiggle, not a feature. Matching the
 		   offsets pins it from scroll zero, so it never moves at all. When the
 		   rail is taller than the viewport (1080p), use:stickyFit lowers the
 		   pin just enough that the bottom stays reachable. */

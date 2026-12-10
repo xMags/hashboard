@@ -1,7 +1,7 @@
 /* The stylesheet entry point. Order is load-bearing and the reason this file
    exists rather than several imports in the root layout:
 
-     tokens   the design language — primitives, ground, accent, scales
+     tokens   the design language: primitives, ground, accent, scales
      fonts    re-points the three type tokens at the self-hosted variable faces
      editor   ProseMirror's own structural CSS (caret, gap cursor, selection)
      app      the hashboard component layer, which reads only from the above

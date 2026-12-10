@@ -10,7 +10,7 @@ import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 	const flowRaw = cookies.get(OIDC_FLOW_COOKIE);
-	// Stale or replayed callback — nothing was signed in, so it is safe to retry.
+	// Stale or replayed callback: nothing was signed in, so it is safe to retry.
 	if (!flowRaw) redirect(303, '/auth/login?error=oidc');
 	const flow = JSON.parse(flowRaw) as {
 		verifier: string;
@@ -37,7 +37,7 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 
 	const email = typeof claims.email === 'string' ? claims.email : '';
 
-	// Link flow: attach the subject to the already-authenticated principal —
+	// Link flow: attach the subject to the already-authenticated principal;
 	// no provisioning, no new session. Service errors become a query param the
 	// (future) account page renders; redirect() must stay outside the try, it
 	// works by throwing.

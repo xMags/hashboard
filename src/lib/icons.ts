@@ -10,7 +10,7 @@
  * stroke at 1.9, round caps and joins. `sw` overrides the weight for the few
  * glyphs that need it (a check mark at 1.9 reads as a hairline).
  *
- * `filled` inverts that — `currentColor` fill, no stroke — and exists ONLY for
+ * `filled` inverts that (`currentColor` fill, no stroke) and exists ONLY for
  * third-party brand marks, which are supplied as solid shapes and cannot be
  * redrawn as 1.9 strokes without ceasing to be the mark. Do not reach for it
  * to draw a house glyph; a filled icon beside the stroked set reads as an
@@ -107,7 +107,7 @@ export const ICONS = {
 	image: {
 		body: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 16l-5-5-9 8"/>'
 	},
-	// The only brand mark in the set, and the only `filled` glyph — see the note
+	// The only brand mark in the set, and the only `filled` glyph; see the note
 	// on IconDef. GitHub's own artwork, unaltered apart from being expressed in
 	// this sprite's 24×24 box; a trademark stays recognisable or it is not the
 	// mark, so it is NOT redrawn to house stroke weight.
@@ -122,8 +122,8 @@ export type IconName = keyof typeof ICONS;
 /**
  * The same set as an array, for the sprite to iterate.
  *
- * `satisfies` above keeps each entry at its literal type — which is what makes
- * `IconName` a union of the real names rather than `string` — but it also means
+ * `satisfies` above keeps each entry at its literal type (which is what makes
+ * `IconName` a union of the real names rather than `string`), but it also means
  * `sw` is absent from the type of every icon that does not set it. Widening
  * once here gives the sprite a uniform `IconDef` without weakening the union.
  */

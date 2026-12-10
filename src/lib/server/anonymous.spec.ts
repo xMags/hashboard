@@ -29,7 +29,7 @@ describe('anonymousAllowed', () => {
 	it('serves attachment bytes, which a shared page embeds without credentials', () => {
 		expect(anonymousAllowed('GET', `/attachments/${id}`)).toBe(true);
 		// The handler asserts the subject's read; this only widens reachability.
-		// A filename is never part of the path — hooks.server.ts would treat a
+		// A filename is never part of the path: hooks.server.ts would treat a
 		// trailing `.md` as a forced rendition and never reach the handler.
 		expect(anonymousAllowed('GET', `/attachments/${id}/report.md`)).toBe(false);
 	});

@@ -17,7 +17,7 @@ import { schema } from '$lib/markdown/schema';
  * way to write: you type markdown, you get the document.
  *
  * Marks are handled by `markRule`, which prosemirror-inputrules has no
- * equivalent for — its helpers only build block nodes.
+ * equivalent for; its helpers only build block nodes.
  */
 
 /**
@@ -70,7 +70,7 @@ function taskRule(): InputRule {
 	return new InputRule(/^\[([ xX])]\s$/, (state, match, start, end) => {
 		const $start = state.doc.resolve(start);
 		// The paragraph's parent must be a list item, and this must be its
-		// first paragraph — otherwise `[x] ` mid-document would tick something.
+		// first paragraph; otherwise `[x] ` mid-document would tick something.
 		const item = $start.node(-1);
 		if (item?.type !== schema.nodes.list_item || $start.index(-1) !== 0) return null;
 
@@ -99,7 +99,7 @@ export function markdownInputRules(): Plugin {
 			),
 			// `- `, `* ` or `+ ` bullet list
 			wrappingInputRule(/^\s*([-+*])\s$/, nodes.bullet_list),
-			// `[ ] ` inside a bullet — see taskRule
+			// `[ ] ` inside a bullet; see taskRule
 			taskRule(),
 			// ```` ```ts ```` fenced code, capturing the language
 			textblockTypeInputRule(/^```([a-zA-Z0-9+#._-]*)[\s\n]$/, nodes.code_block, (match) => ({

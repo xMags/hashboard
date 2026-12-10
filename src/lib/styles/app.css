@@ -1,10 +1,10 @@
 /* ============================================================================
-   hashboard — component layer
+   hashboard: component layer
    ----------------------------------------------------------------------------
    Built on tokens.css. Everything here reads only from the semantic and scale
    layers (--surface, --ink-2, --space-4, …). Exactly TWO blocks of literal
    colour exist in this file, quarantined and labelled, both with the same
-   justification — they colour user DATA, not UI chrome: the label palette
+   justification: they colour user DATA, not UI chrome: the label palette
    (§9) and the syntax palette (§8).
 
    The look in one line: flat surfaces, 1px edges, one blue accent, Inter.
@@ -202,7 +202,7 @@ button { font: inherit; }
 .empty p { color: var(--ink-2); margin: 0 auto var(--space-5); max-width: 42ch; text-wrap: pretty; }
 
 /* ---------------------------------------------------------------------------
-   3. APP SHELL — sidebar + main
+   3. APP SHELL: sidebar + main
    On desktop there is no top bar: the sidebar carries the mark, search, the
    way around and the account. Under 800px a slim top bar appears and the
    sidebar becomes a drawer behind it (§15).
@@ -369,7 +369,7 @@ main { min-width: 0; }
 .tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); }
 
 /* ---------------------------------------------------------------------------
-   5. PRINCIPALS — humans and agents
+   5. PRINCIPALS: humans and agents
    One table, one kind flag, and the difference has to be legible at a
    glance: humans are circles on a cool tint, agents are rounded squares on a
    warm one. Shape carries it (colour alone never does); the tint makes it
@@ -527,7 +527,7 @@ div.addcol { display: block; cursor: default; }
 .addcol svg { width: 14px; height: 14px; }
 
 /* ---------------------------------------------------------------------------
-   7. OVERLAY — a card opened from a board
+   7. OVERLAY: a card opened from a board
    URL becomes /cards/:id, board stays behind.
    ------------------------------------------------------------------------ */
 .scrim {
@@ -577,7 +577,7 @@ div.addcol { display: block; cursor: default; }
 .side-grp .val--mono { font-size: var(--text-base); color: var(--ink-2); }
 
 /* ---------------------------------------------------------------------------
-   8. PROSE — the markdown rendition of a doc
+   8. PROSE: the markdown rendition of a doc
    Steps up to --text-md/--leading-prose. The chrome stays at 13.5px; a
    document is the one thing in this app you actually read.
    ------------------------------------------------------------------------ */
@@ -621,8 +621,8 @@ div.addcol { display: block; cursor: default; }
    The SECOND quarantined block of literal colour (the first is the label
    palette in §9), justified the same way: code inside a document is user
    DATA, not UI chrome, and a monochrome wall of it is genuinely harder to
-   read. The hues stay in the family — violet and cyan are the brand pair,
-   the ink steps carry comments and meta — with amber, blue and teal admitted
+   read. The hues stay in the family (violet and cyan are the brand pair,
+   the ink steps carry comments and meta), with amber, blue and teal admitted
    at matching lightness because four distinguishable hues is where a syntax
    theme starts working. Magenta stays reserved for alerts: here it appears
    only as diff deletions, which IS something being gone.
@@ -689,7 +689,7 @@ div.addcol { display: block; cursor: default; }
 .prose .done { color: var(--ink-3); text-decoration: line-through; }
 
 /* ---------------------------------------------------------------------------
-   9. LABELS — QUARANTINED LITERAL COLOUR (with the syntax palette in §8)
+   9. LABELS: QUARANTINED LITERAL COLOUR (with the syntax palette in §8)
    ----------------------------------------------------------------------------
    `labels.color` is user data, not UI chrome. It can't come from the theme
    layer because it isn't a theme decision, but it also can't be an open
@@ -760,7 +760,7 @@ div.addcol { display: block; cursor: default; }
 .composer { display: flex; align-items: flex-start; gap: 10px; padding-top: var(--space-3); }
 
 /* ---------------------------------------------------------------------------
-   11. LISTS — boards grid, doc rows, loose cards
+   11. LISTS: boards grid, doc rows, loose cards
    ------------------------------------------------------------------------ */
 .grid { display: grid; gap: var(--space-3); }
 .grid--boards { grid-template-columns: repeat(auto-fill, minmax(258px, 1fr)); }
@@ -798,12 +798,12 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
 .row .sub { font-size: var(--text-sm); color: var(--ink-3); }
 .row .data { margin-left: auto; font-size: var(--text-xs); color: var(--ink-3); white-space: nowrap; }
 .row svg.ico { width: 15px; height: 15px; color: var(--ink-3); flex: 0 0 auto; }
-/* Icon.svelte emits an UNSIZED svg by design — every container must size it.
+/* Icon.svelte emits an UNSIZED svg by design; every container must size it.
    These cover icons sitting directly in a row, and the small due/meta glyphs. */
 .row > svg { width: 15px; height: 15px; color: var(--ink-3); flex: 0 0 auto; }
 /* An icon nested inside the metadata slot, which the direct-child rule above
    cannot reach. Unsized, `Icon.svelte`'s svg falls back to the SVG default of
-   300x150 — wide enough to push a search result off a phone screen, and wrong
+   300x150, wide enough to push a search result off a phone screen, and wrong
    at every width above that too. */
 .row .data svg { width: 15px; height: 15px; flex: 0 0 auto; }
 .row .g svg { width: 13px; height: 13px; flex: 0 0 auto; }
@@ -812,7 +812,7 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
    12. DOC EDITOR
    Single pane, live. NOT a source/preview split: a split halves the reading
    width and treats markdown as source code, but in hashboard a doc is the
-   document — the thing being replaced is a Trello description, not a README.
+   document: the thing being replaced is a Trello description, not a README.
    ------------------------------------------------------------------------ */
 .docbar {
   /* Wrapping unconditionally: a flex row only wraps when its contents do not
@@ -852,7 +852,7 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
    space that's left keeps the dead air off one side. */
 .editor { min-width: 0; max-width: 760px; margin: 0 auto; width: 100%; }
 /* An outline link is a fragment jump, and a fragment jump puts the heading at
-   the very top of the scrollport — which on this page is behind the topbar and
+   the very top of the scrollport, which on this page is behind the topbar and
    the docbar, both sticky. Scoped to the document body rather than every
    `.prose`: the measurement below is this page's chrome, and a comment thread
    has neither of those bars above it. */
@@ -860,7 +860,7 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
   scroll-margin-top: calc(var(--topbar-h) + var(--docbar-h) + var(--space-4));
 }
 /* The live-editing affordance: the block under the caret gets a marker in the
-   gutter. Not a border or a highlight — those fight the prose. */
+   gutter. Not a border or a highlight; those fight the prose. */
 .editor .prose .here { position: relative; }
 .editor .prose .here::before {
   content: ''; position: absolute; left: calc(var(--space-4) * -1); top: 4px; bottom: 4px;
@@ -871,7 +871,7 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
 
 /* The rail sticks as ONE unit, and the outline is the part that gives.
 
-   It used to be the other way round — `.outline` alone was sticky — which
+   It used to be the other way round (`.outline` alone was sticky), which
    holds only while the outline fits the screen. A sticky box keeps its slot
    in flow and is offset within its containing block, so once the outline grew
    past the viewport it pinned at `top` and stayed there while Renditions,
@@ -883,14 +883,14 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
    So the <aside> sticks instead. It is alone in its grid column, so there is
    nothing for it to cover, and it is capped to the screen. Inside it the
    labels and the fixed blocks keep their natural height; the three lists that
-   have no upper bound — the outline, the linked cards and the revisions,
-   which grow with the document and expand in place — share whatever is left
+   have no upper bound (the outline, the linked cards and the revisions,
+   which grow with the document and expand in place) share whatever is left
    and scroll inside themselves.
 
    Which of the three gives is an ORDER, not a share. Proportional shrink was
    the first attempt and it is subtly wrong, because it weights by the size of
    the ask: on a long report the outline asks for four screens, so it does give
-   up the most — and the revisions list, asking for two rows, still loses a
+   up the most, and the revisions list, asking for two rows, still loses a
    third of one and renders as a clipped half-row of text. The three lists are
    not equals. The outline is a derived index of the document, is already
    summarised by the heading you are sitting on, and reads fine scrolled; the
@@ -899,7 +899,7 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
    first and yields everything (`flex-shrink` far above the others' 1, which
    flex then scales by base size, making its share overwhelming), down to a
    floor of a few entries. Only once the outline is at that floor does the
-   deficit reach the others — "All N revisions" expanded beside a long outline,
+   deficit reach the others: "All N revisions" expanded beside a long outline,
    or a window short enough that the labels and their spacing are most of what
    the rail has.
 
@@ -912,8 +912,8 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
    page and must scroll away with it. */
 @media (min-width: 1001px) {
   .docwrap > aside {
-    /* The aside's NATURAL offset — topbar + docbar + the docwrap's own top
-       padding — so it is pinned from scroll zero instead of sliding up into
+    /* The aside's NATURAL offset (topbar + docbar + the docwrap's own top
+       padding), so it is pinned from scroll zero instead of sliding up into
        a lower sticky point (see .cardside for the same rule). */
     --rail-top: calc(var(--topbar-h) + var(--docbar-h) + var(--space-8));
     position: sticky; top: var(--rail-top);
@@ -927,13 +927,13 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
   .docwrap > aside > .backlinks,
   .docwrap > aside > .revs { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
   .docwrap > aside > .outline {
-    /* Yields first and yields all of it — see the note above. */
+    /* Yields first and yields all of it; see the note above. */
     flex-shrink: 400;
     /* ...but never past three entries: an outline scrolled inside 80 pixels is
        still a usable index, an outline shrunk to nothing is a mystery. */
     min-height: 5rem;
-    /* The ceiling is normally DERIVED — whatever the rail has left once the
-       sections below it have their rows — which is the honest cap and needs no
+    /* The ceiling is normally DERIVED (whatever the rail has left once the
+       sections below it have their rows), which is the honest cap and needs no
        tuning. This one only binds on tall windows, where there is slack and no
        shrinking to do, and it exists so a 60-heading document cannot turn the
        rail into a wall of links with the metadata pushed off the bottom of the
@@ -966,7 +966,7 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
 
 /* ---------------------------------------------------------------------------
    13. SEGMENTED CONTROL
-   The mockups' theme/state switcher chrome lived here and is gone — but `.seg`
+   The mockups' theme/state switcher chrome lived here and is gone, but `.seg`
    itself is a real control (the card's Public/Private visibility toggle), so
    it stays.
    ------------------------------------------------------------------------ */
@@ -986,7 +986,7 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
    with static markup that a running app has to actually build: a rich-text
    editing surface, drag state, menus, dialogs and transient messages.
 
-   Same constraint as the rest of the file — these rules read only from the
+   Same constraint as the rest of the file: these rules read only from the
    semantic and scale layers. No literal colour appears below.
    ------------------------------------------------------------------------ */
 
@@ -1008,7 +1008,7 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
 /* --- the editing surface --------------------------------------------------
    The document editor is a ProseMirror view rendered directly into `.prose`,
    so the reading typography and the editing typography are literally the same
-   rule — there is no "edit mode" that looks different from the document.
+   rule; there is no "edit mode" that looks different from the document.
    Markdown is the input language: typing `## ` becomes a heading, and the
    model serialises back to markdown on every save.                          */
 .ProseMirror { outline: none; white-space: pre-wrap; word-wrap: break-word; }
@@ -1019,14 +1019,14 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
    ::after, NOT ::before: the caret-block marker (§12 `.here::before`) claims
    ::before on this same paragraph the moment the empty document is focused,
    and the merged declarations squeezed the placeholder text into the marker's
-   2px absolute box — one character per line. One pseudo each. */
+   2px absolute box, one character per line. One pseudo each. */
 .ProseMirror p.is-empty:first-child::after {
   content: attr(data-placeholder);
   color: var(--ink-3);
   float: left; height: 0; pointer-events: none;
 }
 
-/* The markdown source view — DocEditor's other surface. Dressed as one big
+/* The markdown source view, DocEditor's other surface. Dressed as one big
    code block (same ground, line and mono voice as `.prose pre`) so the mode
    reads instantly as "you are looking at the bytes". `field-sizing` grows it
    with its content where supported; elsewhere the resize handle is the
@@ -1055,7 +1055,7 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
 .ProseMirror-selectednode { outline: var(--focus-width) solid var(--accent); outline-offset: var(--focus-offset); border-radius: var(--radius-xs); }
 
 /* --- drag and drop --------------------------------------------------------
-   A card being dragged stays in the flow at reduced presence — removing it
+   A card being dragged stays in the flow at reduced presence; removing it
    would make every other card jump the moment you pick one up. The clone
    under the pointer is what actually moves.                                 */
 .card--dragging { opacity: .32; }
@@ -1130,7 +1130,7 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
 .scrim--center { place-items: center; }
 
 /* --- transient messages ---------------------------------------------------
-   For failures that happen away from a form — a move the server rejected, a
+   For failures that happen away from a form: a move the server rejected, a
    token that could not be revoked. Bottom-centre so it never covers the rail
    or the metadata sidebar.                                                   */
 .toasts {
@@ -1221,7 +1221,7 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
 }
 
 @media (max-width: 720px) {
-  /* The card overlay, not the small dialogs — a confirm box stays a box. */
+  /* The card overlay, not the small dialogs; a confirm box stays a box. */
   .scrim:has(.sheet:not(.sheet--sm)) { padding: 0; }
   .sheet:not(.sheet--sm) {
     width: 100%;

@@ -31,7 +31,7 @@
 		if (!ok) chosen = null;
 	}
 
-	/** Appends at the end of the column — no prevId/nextId. */
+	/** Appends at the end of the column, no prevId/nextId. */
 	async function place(columnId: string) {
 		if (busy) return;
 		busy = true;

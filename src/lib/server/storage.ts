@@ -9,7 +9,7 @@ import { dirname, join, resolve } from 'node:path';
  * convenience: services are synchronous so no `await` can interleave inside a
  * transaction (CLAUDE.md), and a service writing files through `fs/promises`
  * would quietly break that guarantee for every caller. The async half of an
- * upload — draining the multipart body — belongs to the route adapter, which
+ * upload (draining the multipart body) belongs to the route adapter, which
  * hands the service finished bytes.
  */
 
@@ -21,8 +21,8 @@ const DEFAULT_DIR = 'data/attachments';
  * `process.env` rather than `$env/dynamic/private`, which the rest of the app
  * uses: this module is pulled in by the service layer, and the service layer
  * runs under vitest with no SvelteKit runtime, where that virtual module is a
- * snapshot frozen at config load. Reading it there silently yielded the default
- * — so the tests wrote into the repository and passed, because both the code
+ * snapshot frozen at config load. Reading it there silently yielded the default,
+ * so the tests wrote into the repository and passed, because both the code
  * and the assertion agreed on the wrong directory. Under adapter-node
  * `$env/dynamic/private` is a view of `process.env` anyway, so production
  * behaviour is unchanged. Read per call so a test can repoint it.
@@ -35,7 +35,7 @@ export function attachmentRoot(): string {
  * The file backing an attachment id.
  *
  * Sharded on the id's first two hex characters, so one directory never
- * accumulates every attachment in the instance — a flat directory with a
+ * accumulates every attachment in the instance; a flat directory with a
  * hundred thousand entries is slow to stat and unusable to `ls` during an
  * incident. 256 shards is plenty for a self-hosted box.
  *
@@ -60,7 +60,7 @@ export function sha256Of(bytes: Uint8Array): string {
  * Write the bytes for an attachment.
  *
  * Callers write the FILE FIRST and the row second. Crashing between the two
- * then leaves an orphan file — invisible garbage — where the other order would
+ * then leaves an orphan file (invisible garbage) where the other order would
  * leave a row pointing at nothing, which is a download button that lies.
  * Garbage beats a lie.
  */
@@ -71,14 +71,14 @@ export function writeBlob(id: string, bytes: Uint8Array): void {
 }
 
 /**
- * The bytes, as a plain `Uint8Array` rather than node's `Buffer` subclass —
+ * The bytes, as a plain `Uint8Array` rather than node's `Buffer` subclass:
  * `Buffer` does not satisfy the DOM `BodyInit` union, so returning one makes
  * every caller that hands it to `new Response()` a type error.
  */
 export function readBlob(id: string): Uint8Array<ArrayBuffer> {
 	// Copied into a fresh Uint8Array rather than returned as-is: node's `Buffer`
 	// is backed by `ArrayBufferLike` (a shared pool slice), and `BodyInit` only
-	// accepts a view over a plain `ArrayBuffer` — so a bare readFileSync result
+	// accepts a view over a plain `ArrayBuffer`, so a bare readFileSync result
 	// cannot be handed to `new Response()`.
 	return new Uint8Array(readFileSync(blobPath(id)));
 }
@@ -88,7 +88,7 @@ export function readBlob(id: string): Uint8Array<ArrayBuffer> {
  * call this after, for the mirror of the reason above: a failed unlink leaves
  * garbage, never a row whose file is gone.
  *
- * A missing file is success — this runs on paths where the row is already gone
+ * A missing file is success; this runs on paths where the row is already gone
  * and re-deleting must stay harmless.
  */
 export function removeBlob(id: string): void {

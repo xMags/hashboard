@@ -67,7 +67,7 @@ describe('linkOidcSubject', () => {
 		expect(linked.email).toBe('r@x.y'); // filled because it was blank
 	});
 
-	it('never overwrites an existing email — the account keeps its identity', () => {
+	it('never overwrites an existing email; the account keeps its identity', () => {
 		const { db, local } = setup();
 		const withEmail = db
 			.update(principals)
@@ -242,7 +242,7 @@ describe('agent deactivation', () => {
 	it('stays in the directory, flagged, so its past work keeps its name', () => {
 		const { db, local, agent } = withAgent();
 		disableAgent(db, local, agent.id);
-		// Still listed — comments and activity it authored have to render a name —
+		// Still listed (comments and activity it authored have to render a name),
 		// and the flag is what assignee pickers filter on.
 		expect(listPrincipals(db).map((p) => p.id)).toContain(agent.id);
 		expect(principalView(getPrincipal(db, agent.id)).disabled).toBe(true);

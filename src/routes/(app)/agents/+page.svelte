@@ -31,7 +31,7 @@
 
 	/**
 	 * Deactivation is confirmed, reactivation is not. Turning an agent off takes
-	 * it off every card it holds and those assignments do not come back — that
+	 * it off every card it holds and those assignments do not come back; that
 	 * is worth a sentence before it happens. Turning one back on takes nothing
 	 * away, so it is a plain click.
 	 */

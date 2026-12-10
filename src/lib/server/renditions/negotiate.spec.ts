@@ -15,7 +15,7 @@ describe('wantedRendition', () => {
 
 	it('selects json for Accept: application/json without text/html', () => {
 		expect(wantedRendition('/boards/x', 'application/json').kind).toBe('json');
-		// browsers send both — html wins
+		// browsers send both; html wins
 		expect(wantedRendition('/boards/x', 'text/html,application/json').kind).toBeNull();
 	});
 

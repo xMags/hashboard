@@ -88,13 +88,13 @@ describe('renderCardMarkdown', () => {
 				{ id: 'file-1', filename: 'trace.log', size: 2048, contentType: 'text/plain' },
 				{ id: 'file-2', filename: 'screenshot.png', size: 143_000, contentType: 'image/png' },
 				// An SVG is an image by extension but is never served inline, so it
-				// must be a plain link — embedding it would promise a picture the
+				// must be a plain link; embedding it would promise a picture the
 				// server deliberately sends as a download.
 				{ id: 'file-3', filename: 'diagram.svg', size: 900, contentType: 'image/svg+xml' }
 			],
 			comments: []
 		});
-		// Bytes, not a rendition — no `.md` suffix on these, unlike every other
+		// Bytes, not a rendition: no `.md` suffix on these, unlike every other
 		// link a rendition emits.
 		expect(md).toContain(
 			'attachments: ["/attachments/file-1", "/attachments/file-2", "/attachments/file-3"]'
@@ -108,7 +108,7 @@ describe('renderCardMarkdown', () => {
 });
 
 describe('renderDocMarkdown backlinks', () => {
-	it('carries linked cards in frontmatter only — the body must round-trip clean', () => {
+	it('carries linked cards in frontmatter only; the body must round-trip clean', () => {
 		const { db, alice } = setup();
 		const doc = createDoc(db, alice, { title: 'Spec', content: 'Body' });
 		const md = renderDocMarkdown(doc, [{ id: 'card-1' }]);

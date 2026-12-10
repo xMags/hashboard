@@ -17,7 +17,7 @@ export type Resource = { type: 'board' | 'card' | 'doc'; id: string };
 
 /**
  * What rendition does this request ask for? A `.md` suffix wins over any
- * Accept header (browsers always prefer html — copy-URL-append-.md must still
+ * Accept header (browsers always prefer html; copy-URL-append-.md must still
  * work); otherwise an explicit Accept for markdown or JSON selects those.
  * kind null = fall through to normal (HTML) routing.
  */
@@ -65,7 +65,7 @@ export function renderRendition(
 		// backlinks have their own endpoint there, so only markdown carries them.
 		if (kind === 'json') return json(doc);
 		const linkedCards = doc.kind === 'standalone' ? listDocCards(db, actor, doc.id) : [];
-		// A card doc's files belong to its card, so this is empty for that kind —
+		// A card doc's files belong to its card, so this is empty for that kind:
 		// the card's own rendition is where they appear.
 		const files = listDocAttachments(db, actor, doc.id);
 		return markdownResponse(renderDocMarkdown(doc, linkedCards, files));

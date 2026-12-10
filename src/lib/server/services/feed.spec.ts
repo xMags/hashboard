@@ -50,7 +50,7 @@ describe('recentFeed', () => {
 		expect(recentFeed(db, alice).map((i) => i.subject?.title)).toContain('bob secret');
 	});
 
-	it('shows events for private cards on a public board — placement is publication', () => {
+	it('shows events for private cards on a public board: placement is publication', () => {
 		const { db, alice, bob } = setup();
 		const board = createBoard(db, bob, { name: 'public board', visibility: 'public' });
 		const todo = createColumn(db, bob, { boardId: board.id, name: 'todo' });
@@ -66,7 +66,7 @@ describe('recentFeed', () => {
 		expect(titles).toContain('default private task');
 	});
 
-	it('never surfaces link-shared items — the feed is a discovery surface and ids are capabilities', () => {
+	it('never surfaces link-shared items: the feed is a discovery surface and ids are capabilities', () => {
 		const { db, alice, bob } = setup();
 		createCard(db, bob, { title: 'shared by link', visibility: 'link-read' });
 		createCard(db, bob, { title: 'writable by link', visibility: 'link-write' });
@@ -96,8 +96,8 @@ describe('recentFeed', () => {
 		const { db, alice } = setup();
 		const card = createCard(db, alice, { title: 'Ship the MCP layer' });
 		const { doc } = getCardWithDoc(db, alice, card.id);
-		// A card doc carries a NULL title by design — the title lives on the
-		// card — so the naive fallback rendered the app's most common event as
+		// A card doc carries a NULL title by design (the title lives on the
+		// card), so the naive fallback rendered the app's most common event as
 		// "edited Untitled".
 		saveDoc(db, alice, { id: doc.id, baseVersion: doc.version, content: 'body' });
 		const edit = recentFeed(db, alice, 10).find((i) => i.entry.type === 'doc.edited');

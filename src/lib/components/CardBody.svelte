@@ -23,7 +23,7 @@
 	 *
 	 * Shared verbatim between the overlay opened from a board and the card's own
 	 * URL. The two differ in chrome (a sheet versus a page) and in nothing else,
-	 * which is the point — a deep link must not be a lesser version of the card.
+	 * which is the point: a deep link must not be a lesser version of the card.
 	 */
 	let {
 		cardId,
@@ -43,7 +43,7 @@
 		attachments: AttachmentView[];
 		comments: CommentView[];
 		feed: FeedItemView[];
-		/** Whether the feed was truncated at feedLimit — shows the deeper link. */
+		/** Whether the feed was truncated at feedLimit; shows the deeper link. */
 		feedHasMore?: boolean;
 		feedLimit?: number;
 		principals: Record<string, PrincipalView>;
@@ -55,8 +55,8 @@
 		 *
 		 * Defaulting to `invalidateAll` is right at the card's own URL, where the
 		 * card IS the page. The board's overlay must pass something else: it is
-		 * shallow-routed, its data lives in `page.state`, and every navigation —
-		 * `invalidateAll()` included — resets that state, which would unmount the
+		 * shallow-routed, its data lives in `page.state`, and every navigation
+		 * (`invalidateAll()` included) resets that state, which would unmount the
 		 * overlay the moment you posted a comment.
 		 */
 		refresh?: () => Promise<void>;
@@ -138,7 +138,7 @@
 	{#snippet earlier()}
 		{#if feedHasMore}
 			<!-- A real navigation to the card's own page with a wider window; the
-			     server rerenders — no cursor machinery in v1. -->
+			     server rerenders; no cursor machinery in v1. -->
 			<a
 				class="btn btn--sm btn--ghost"
 				href="{routes.card(cardId)}?feed={feedLimit + 50}"

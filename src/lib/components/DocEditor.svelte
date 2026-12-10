@@ -16,7 +16,7 @@
 	 *
 	 * Single pane, not a source/preview split: a split halves the reading width
 	 * and treats markdown as source code, but here the document IS the artifact.
-	 * Markdown is the input LANGUAGE — typing `## ` makes a heading — and the
+	 * Markdown is the input LANGUAGE (typing `## ` makes a heading) and the
 	 * model serialises back to markdown on every save, so `docs.content` stays
 	 * exactly what the `.md` rendition serves.
 	 *
@@ -27,7 +27,7 @@
 	 * indicator in the document toolbar, and a card has no toolbar at all.
 	 *
 	 * `mode` swaps the rich surface for a plain-markdown textarea. Same
-	 * document, same autosave pipeline, same conflict handling — only the
+	 * document, same autosave pipeline, same conflict handling; only the
 	 * surface differs. It exists because the rich editor cannot express
 	 * everything markdown can (a table is read-only, and some caret positions
 	 * are awkward to reach), and because agents write markdown: seeing the
@@ -51,7 +51,7 @@
 		placeholder?: string;
 		principals?: Record<string, PrincipalView>;
 		/**
-		 * Where a pasted or dropped file is stored — a card, or a standalone
+		 * Where a pasted or dropped file is stored: a card, or a standalone
 		 * document. Note this is NOT always `doc`: a card description's files
 		 * belong to the CARD (the service refuses a card doc as a subject), so
 		 * CardBody passes the card even though the editor is showing its doc.
@@ -61,7 +61,7 @@
 		mode?: 'rich' | 'markdown';
 		save?: SaveStateValue;
 		onsaved?: (version: number) => void;
-		/** A file was attached from inside the prose — the list outside is stale. */
+		/** A file was attached from inside the prose; the list outside is stale. */
 		onattached?: () => void;
 		/**
 		 * The live heading list, whenever it changes. Published rather than
@@ -76,7 +76,7 @@
 	 *
 	 * `IDLE_MS` is how long the editor waits after the last keystroke. It has to
 	 * clear a mid-sentence THINKING pause, not just the gap between two
-	 * characters — at 900ms it did not, so writing a single sentence produced a
+	 * characters; at 900ms it did not, so writing a single sentence produced a
 	 * save every time the author paused to choose a word. That is not merely
 	 * chatty: every accepted save increments `docs.version` and appends a row to
 	 * `doc_revisions`, so a paragraph turned into a dozen versions and a
@@ -88,7 +88,7 @@
 	 * keeps typing, so an uninterrupted burst would sit unsaved indefinitely;
 	 * this guarantees a write at least this often while work is outstanding.
 	 *
-	 * Neither number is load-bearing for correctness — leaving the editor
+	 * Neither number is load-bearing for correctness: leaving the editor
 	 * flushes immediately (see `flush`), and the versioned 409 is what actually
 	 * protects concurrent edits. They only decide how coarse a version is.
 	 */
@@ -101,7 +101,7 @@
 	let editor: EditorHandle | null = null;
 	/** The markdown-mode textarea's content. Kept in step with the rich
 	 *  surface by the mode-switch effect and by everything that calls
-	 *  `editor.setMarkdown` — the two surfaces never exist at the same time. */
+	 *  `editor.setMarkdown`; the two surfaces never exist at the same time. */
 	let sourceText = $state('');
 
 	let theirContent = $state<string | null>(null);
@@ -120,7 +120,7 @@
 	 *
 	 * Only ONE may be in flight at a time. Two overlapping saves both carry the
 	 * `baseVersion` read before either was sent, so the second is guaranteed to
-	 * be stale by the time it lands and comes back a 409 — a conflict the editor
+	 * be stale by the time it lands and comes back a 409, a conflict the editor
 	 * manufactured against itself, with no second author anywhere near it.
 	 */
 	let inFlight = false;
@@ -129,7 +129,7 @@
 	 * Debounce on idle, with a ceiling.
 	 *
 	 * Each keystroke pushes the save out by `IDLE_MS`, but never past
-	 * `MAX_WAIT_MS` from the last dispatch — so a pause saves promptly and a
+	 * `MAX_WAIT_MS` from the last dispatch, so a pause saves promptly and a
 	 * long burst still gets written periodically.
 	 */
 	function schedule() {
@@ -146,14 +146,14 @@
 	/**
 	 * Write now rather than waiting out the debounce.
 	 *
-	 * Called when the author leaves the editor or the tab goes away — the two
+	 * Called when the author leaves the editor or the tab goes away, the two
 	 * moments where a pending change would otherwise be at risk. This is what
 	 * makes a long `IDLE_MS` safe: the wait only ever happens while the author
 	 * is still sitting in the document.
 	 */
 	async function flush() {
 		// ProseMirror observes DOM mutations through a MutationObserver, whose
-		// callback is a microtask — so a character typed immediately before the
+		// callback is a microtask, so a character typed immediately before the
 		// blur has NOT reached `pending` yet at this point. Yielding once lets
 		// that callback run first. Without it, the last keystroke before leaving
 		// the editor is the one that gets dropped.
@@ -164,7 +164,7 @@
 	}
 
 	/**
-	 * The document as this component last knew it — seeded from the stored
+	 * The document as this component last knew it, seeded from the stored
 	 * content, then updated by every keystroke, adoption and conflict
 	 * resolution. This exists because neither of the obvious candidates is
 	 * right once a save has happened: `pending` goes null on a successful
@@ -180,7 +180,7 @@
 		latest = markdown;
 		pending = markdown;
 		dirty = true;
-		// `unsaved`, not `saving` — nothing is in flight yet.
+		// `unsaved`, not `saving`; nothing is in flight yet.
 		if (save.status !== 'conflict') save = { ...save, status: 'unsaved' };
 		publishOutline();
 		schedule();
@@ -192,8 +192,8 @@
 	 * Called on every change rather than on every save: an outline that only
 	 * caught up when autosave landed would spend most of a writing session
 	 * describing the document as it was a few seconds ago. Called from the three
-	 * other places the document is replaced wholesale too — adopting a newer
-	 * server version, discarding a draft, and mounting — because those go through
+	 * other places the document is replaced wholesale too (adopting a newer
+	 * server version, discarding a draft, and mounting) because those go through
 	 * `setMarkdown`, which resets the state rather than dispatching a transaction,
 	 * so no `onChange` ever fires for them.
 	 *
@@ -209,7 +209,7 @@
 	 *
 	 * The insertion itself is the editor's job (see editor/index.ts); this only
 	 * puts the bytes somewhere and reports where they went. Returning null means
-	 * "failed, already surfaced" — the toast is raised here because this is the
+	 * "failed, already surfaced"; the toast is raised here because this is the
 	 * layer that knows the filename.
 	 */
 	async function uploadAttachment(file: File) {
@@ -223,7 +223,7 @@
 				endpoint,
 				file
 			);
-			// The list beside the editor is now stale — it is server-rendered page
+			// The list beside the editor is now stale; it is server-rendered page
 			// data, and this upload happened outside it.
 			onattached?.();
 			return {
@@ -233,7 +233,7 @@
 			};
 		} catch (error) {
 			const detail = error instanceof ApiError ? error.message : 'the server did not respond';
-			toasts.push(`Could not attach ${file.name} — ${detail}`);
+			toasts.push(`Could not attach ${file.name}: ${detail}`);
 			return null;
 		}
 	}
@@ -241,8 +241,8 @@
 	$effect(() => {
 		if (!mount) return;
 		// `mount` is deliberately the ONLY dependency: the editor's lifetime is
-		// its surface's. Everything else is read untracked — content updates go
-		// through the adoption effect below, editable through setEditable —
+		// its surface's. Everything else is read untracked (content updates go
+		// through the adoption effect below, editable through setEditable)
 		// because re-running this effect means destroying the editor, and with
 		// it the caret, the selection and the undo history.
 		const handle = createEditor({
@@ -267,7 +267,7 @@
 
 	/**
 	 * Entering markdown mode seeds the textarea with the current document.
-	 * When nothing has been edited yet this is the stored bytes verbatim —
+	 * When nothing has been edited yet this is the stored bytes verbatim,
 	 * which is half the point of the mode. The editor needs no counterpart on
 	 * the way back: recreating it (the mount effect above) reads `latest`
 	 * itself.
@@ -291,7 +291,7 @@
 	 * timers again.
 	 *
 	 * Listening on the wrapper rather than the ProseMirror mount so the
-	 * markdown textarea gets the same treatment — including the mode switch
+	 * markdown textarea gets the same treatment, including the mode switch
 	 * itself, where focus leaves one surface for a toolbar button.
 	 */
 	$effect(() => {
@@ -318,7 +318,7 @@
 	});
 
 	/**
-	 * Adopt a newer server version — but never over unsaved work.
+	 * Adopt a newer server version, but never over unsaved work.
 	 *
 	 * The page reloads its data after any mutation (a label added, a comment
 	 * posted), which re-runs this. Replacing the document while someone is mid
@@ -510,7 +510,7 @@
 	}
 	/* Grid items are `min-width: auto` by default, so a table or a code block
 	   inside one shoves the whole track wider than the dialog instead of
-	   scrolling within it — which is how a conflict on a document with a table
+	   scrolling within it, which is how a conflict on a document with a table
 	   in it became unreadable. `min-width: 0` lets the column take the width it
 	   was given; the pane scrolls its own overflow. */
 	.compare > div {

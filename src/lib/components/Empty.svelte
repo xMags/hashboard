@@ -5,8 +5,8 @@
 	 * A whole-page (or whole-panel) empty state.
 	 *
 	 * This is the one place inside the product where the mark gets display
-	 * scale. An empty COLUMN gets a `.dropzone` instead — it is a place to
-	 * drop something, not a place for branding — so this component is
+	 * scale. An empty COLUMN gets a `.dropzone` instead (it is a place to
+	 * drop something, not a place for branding), so this component is
 	 * deliberately not reusable at that scale.
 	 */
 	let {

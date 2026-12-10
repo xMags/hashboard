@@ -18,7 +18,7 @@ import type { LayoutServerLoad } from './$types';
 export const load: LayoutServerLoad = ({ locals }) => {
 	// Anonymous browsers reach this layout only for the link-shared resource
 	// pages (the hooks gate bounds them to /boards|cards|docs/:id). The shell
-	// then renders signed-out chrome — no rail, no identity — and the page's
+	// then renders signed-out chrome (no rail, no identity), and the page's
 	// own load decides whether the resource answers or bounces to sign-in.
 	const actor = locals.actor;
 	if (!actor) return { me: null, isAdmin: false, rail: null };

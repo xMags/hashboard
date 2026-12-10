@@ -71,7 +71,7 @@ describe('deleteComment', () => {
 		expect(() => deleteComment(db, carol, first.id)).toThrowError(ForbiddenError);
 		// …but the author still can…
 		deleteComment(db, bob, first.id);
-		// …and so can the card's creator (moderation — also the only way Guest
+		// …and so can the card's creator (moderation; also the only way Guest
 		// comments ever get removed, since Guest's household is empty).
 		const second = addComment(db, bob, { cardId: card.id, body: 'spam' });
 		deleteComment(db, alice, second.id);

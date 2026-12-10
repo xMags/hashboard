@@ -1,6 +1,6 @@
 # Build stage. The dev install needs a native toolchain: better-sqlite3 ships
 # no musl prebuilds, so it compiles from source on alpine. `npm ci` also fires
-# the prepare hook, which vendors Scalar into static/vendor/ — that runs
+# the prepare hook, which vendors Scalar into static/vendor/; that runs
 # before the source COPY, which is fine (the script mkdirs its target and the
 # later COPY merges directories; .dockerignore keeps the context's gitignored
 # static/vendor out of the way). vite build then bakes static/ into
@@ -32,7 +32,7 @@ RUN mkdir -p /data && chown node:node /data
 USER node
 ENV DATABASE_URL=/data/hashboard.db
 # Attachment bytes share the database's volume, so one backup of /data captures
-# both — a snapshot holding rows whose files live elsewhere restores to a set of
+# both: a snapshot holding rows whose files live elsewhere restores to a set of
 # broken download links.
 ENV ATTACHMENTS_DIR=/data/attachments
 # adapter-node's default body cap is 512K, which every upload larger than a

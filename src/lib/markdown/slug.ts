@@ -5,7 +5,7 @@
  * dead links: the server slugs the STORED markdown to build the rail's hrefs
  * (`renderMarkdown`), while the editor stamps ids onto the headings it actually
  * renders (`headingAnchors`), and the two never see the same representation of
- * a document — one has markdown-it tokens, the other a ProseMirror node. So the
+ * a document: one has markdown-it tokens, the other a ProseMirror node. So the
  * algorithm lives here, once, and both sides feed it the heading's plain text
  * in document order.
  *

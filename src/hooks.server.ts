@@ -9,12 +9,12 @@ import { SESSION_COOKIE } from '$lib/server/services/sessions';
 import { json, redirect, type Handle } from '@sveltejs/kit';
 
 // Paths that answer without an actor regardless of what they name. Resource
-// URLs are additionally reachable anonymously per lib/server/anonymous.ts —
+// URLs are additionally reachable anonymously per lib/server/anonymous.ts:
 // the canonical URL is the share link for link-read/link-write/public items,
 // and the services decide per visibility mode (anonymous requests run as the
 // Guest principal). The docs trio leaks schema, never data; local
 // login/register are credential exchanges (rate-limited in their handlers),
-// logout stays authenticated. `/` is the marketing landing — static copy only.
+// logout stays authenticated. `/` is the marketing landing: static copy only.
 function isOpen(path: string): boolean {
 	return (
 		path === '/' ||
@@ -30,7 +30,7 @@ function isOpen(path: string): boolean {
 
 // Theme lives on <html> so the correct ground is painted by the SERVER: a
 // client-side toggle would flash the wrong background on every navigation.
-// The value is whitelisted rather than interpolated — a cookie is client
+// The value is whitelisted rather than interpolated: a cookie is client
 // input, and these land inside an HTML attribute.
 const THEMES = ['dark', 'light'];
 
@@ -61,7 +61,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	if (rendition.forced || resource) {
 		// Rendition consumers are machines: plain errors, never login redirects.
-		// Anonymous requests render as Guest — link-shared resources answer, and
+		// Anonymous requests render as Guest: link-shared resources answer, and
 		// everything else stays a plain 401 ("present credentials"), which also
 		// keeps unauthenticated probes from distinguishing missing from private.
 		if (!resource) {

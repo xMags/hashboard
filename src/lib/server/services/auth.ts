@@ -5,7 +5,7 @@ import { verifyToken } from './tokens';
 
 /**
  * Resolve the request's credentials to an actor. A bearer token wins over the
- * session cookie, and an INVALID bearer does not fall back to the cookie — an
+ * session cookie, and an INVALID bearer does not fall back to the cookie; an
  * API call with a bad token must fail, not silently act as the browser user.
  */
 export function authenticate(

@@ -25,7 +25,7 @@ import type { DocLinkRef } from './services/links';
  *
  * Two jobs. First, DROP what the client has no business receiving: a
  * `principals` row carries `email`, `oidcSubject` and `role`, and a board view
- * needs none of them — sending them anyway would publish the instance's whole
+ * needs none of them; sending them anyway would publish the instance's whole
  * user directory, including OIDC subjects, into the HTML of every page.
  *
  * Second, make dates strings. SvelteKit's devalue serialises `Date` fine, but

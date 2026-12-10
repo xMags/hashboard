@@ -1,5 +1,5 @@
 // Scalar API reference, self-hosted: the bundle is vendored into
-// static/vendor/scalar.js by scripts/copy-scalar.mjs (npm prepare) — no CDN.
+// static/vendor/scalar.js by scripts/copy-scalar.mjs (npm prepare), no CDN.
 const page = `<!doctype html>
 <html>
 	<head>

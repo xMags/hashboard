@@ -3,8 +3,8 @@ import type { ResolvedPathname } from '$app/types';
 import type { FeedItemView, Visibility } from '$lib/types';
 
 /**
- * Where the feed is being shown. In a card's own feed the card is implicit —
- * "moved this card to Review" rather than repeating its title on every row —
+ * Where the feed is being shown. In a card's own feed the card is implicit,
+ * "moved this card to Review" rather than repeating its title on every row,
  * so the same event reads differently depending on context.
  */
 export type FeedContext = 'global' | 'board' | 'card' | 'doc';
@@ -78,7 +78,7 @@ export function describeActivity(
 			? null
 			: { label: item.subject.title, href: HREF[item.subject.type](item.subject.id) };
 
-	/** "this card" / "this board" — the noun that replaces an implicit subject. */
+	/** "this card" / "this board": the noun that replaces an implicit subject. */
 	const self =
 		context === 'card' ? 'this card' : context === 'doc' ? 'this document' : 'this board';
 
@@ -150,7 +150,7 @@ export function describeActivity(
 		}
 		case 'card.doc_linked': {
 			// One event, two feeds: the subject is the card, the doc rides in
-			// data.docId — phrased from whichever side is looking.
+			// data.docId, phrased from whichever side is looking.
 			const docName = nameOf(data.docId);
 			if (implicit) return { lead: 'linked the document', subject: null, tail: docName };
 			if (context === 'doc') return { lead: 'linked', subject, tail: 'to this document' };
@@ -178,8 +178,8 @@ export function describeActivity(
 		case 'doc.created':
 			return phrase('created');
 		case 'doc.edited': {
-			// The version is the point of this event — it is what an agent
-			// round-trips as baseVersion — so it is always shown.
+			// The version is the point of this event (it is what an agent
+			// round-trips as baseVersion), so it is always shown.
 			const version = data.version === undefined ? null : `· v${data.version}`;
 			if (context === 'card')
 				return { lead: 'edited the description', subject: null, tail: version };

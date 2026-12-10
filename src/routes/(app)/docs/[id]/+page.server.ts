@@ -41,7 +41,7 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 		throw e;
 	}
 
-	// A card's description is a doc, and its own URL is legitimate — the
+	// A card's description is a doc, and its own URL is legitimate: the
 	// rendition layer serves it. But a human wants the card around it, so send
 	// them there rather than opening a headless editor with no metadata.
 	if (doc.kind === 'card') {

@@ -1,5 +1,5 @@
 /* ============================================================================
-   hashboard — design tokens
+   hashboard: design tokens
    ----------------------------------------------------------------------------
    One axis, set as an attribute on <html> (or any subtree):
 
@@ -11,9 +11,9 @@
    gradient itself belongs to the mark and nothing else.
 
    LAYERING
-     0. Primitives  — raw values. Never reference these from a component.
-     1. Ground      — semantic surfaces, ink and accent, per theme.
-     2. Scales      — type, space, radius, depth, motion. Theme-independent.
+     0. Primitives:  raw values. Never reference these from a component.
+     1. Ground:      semantic surfaces, ink and accent, per theme.
+     2. Scales:      type, space, radius, depth, motion. Theme-independent.
 
    A component rule may only read layers 1 and 2. The moment it references a
    primitive or a literal hex, theming is broken for that component.
@@ -34,7 +34,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   1. GROUND — per theme
+   1. GROUND, per theme
    Contrast figures are against --ground unless noted; every ink step clears
    4.5:1 on both --ground and --surface, because the lowest step carries real
    information (timestamps, counts, hints, placeholders).
@@ -49,7 +49,7 @@
   --line-soft:   rgba(255, 255, 255, .05);   /* row dividers inside a panel */
   --line-strong: rgba(255, 255, 255, .12);   /* outlined buttons, menus     */
   --line-control: #656974;  /* input borders: the border IS the field, so it
-                               must clear 3:1 (WCAG 1.4.11) — 3.5:1 here     */
+                               must clear 3:1 (WCAG 1.4.11); 3.5:1 here     */
 
   --ink:   #ecedf0;         /* 16.6:1 */
   --ink-2: #a3a7b3;         /*  8.1:1 */
@@ -104,7 +104,7 @@
 }
 
 /* ---------------------------------------------------------------------------
-   2. SCALES — identical in every theme
+   2. SCALES, identical in every theme
    ------------------------------------------------------------------------ */
 :root {
   /* --- type -------------------------------------------------------------
@@ -136,7 +136,7 @@
   --tracking-display: -.018em;  /* titles only; at UI sizes it hurts        */
   --tracking-label:   .06em;    /* the rare uppercase micro-label           */
 
-  /* --- space — 4px grid ------------------------------------------------- */
+  /* --- space: 4px grid -------------------------------------------------- */
   --space-1:  4px;
   --space-2:  8px;
   --space-3:  12px;

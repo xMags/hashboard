@@ -16,7 +16,7 @@
 
 	let busy = $state(false);
 
-	/** The raw invite code, shown exactly once — only its hash is stored. */
+	/** The raw invite code, shown exactly once; only its hash is stored. */
 	let issuedCode = $state<string | null>(null);
 	let copied = $state(false);
 
@@ -322,7 +322,7 @@
 		<!-- Resetting your OWN password revokes your own sessions, which signs
 		     you out the instant you confirm. That is correct behaviour and a
 		     nasty surprise if the screen has just told you it happens to
-		     "them" — so the copy switches person when the target is you. -->
+		     "them", so the copy switches person when the target is you. -->
 		{#if resetTarget?.id === data.me?.id}
 			<span class="hint">
 				This signs out every session, including this one. Sign back in with the new password.

@@ -18,7 +18,7 @@ type AnyRequestEvent = RequestEvent;
 /**
  * Wraps an /api handler: the return value is serialized as JSON (or passed
  * through if already a Response), and service errors map onto the HTTP
- * contract — NotFound 404, Forbidden 403, Conflict 409 (+currentVersion),
+ * contract: NotFound 404, Forbidden 403, Conflict 409 (+currentVersion),
  * Validation 400, RateLimit 429. Anything else stays a 500.
  */
 export function api(handler: (event: AnyRequestEvent) => unknown | Promise<unknown>) {
@@ -54,7 +54,7 @@ export function actorOf(event: Pick<AnyRequestEvent, 'locals'>): Actor {
 
 /**
  * The actor, or the Guest principal for an anonymous request. ONLY for the
- * endpoints on the hooks anonymous allowlist — everything else keeps actorOf,
+ * endpoints on the hooks anonymous allowlist; everything else keeps actorOf,
  * so a gate mistake fails closed (403) instead of running as Guest. Guest is
  * a real principals row: attribution columns stay NOT NULL, and access flows
  * through visibility modes alone (its household is empty).
@@ -82,7 +82,7 @@ export async function readBody<T>(event: AnyRequestEvent, schema: ZodType<T>): P
 }
 
 /**
- * Anonymous uploads, per IP. Signed-in accounts are not limited here — they
+ * Anonymous uploads, per IP. Signed-in accounts are not limited here: they
  * are attributable and removable, and their household owns the subject anyway.
  * A leaked `link-write` URL is the case this exists for: the per-file ceiling
  * in `uploads.ts` bounds one request, and this bounds how many of them arrive.
@@ -95,7 +95,7 @@ const guestUploads = new RateLimiter(20, 60 * 60 * 1000);
  * RAW BYTES RATHER THAN `multipart/form-data`, and that is a correctness
  * requirement rather than a preference. SvelteKit refuses cross-site form
  * submissions before `handle` ever runs, and its definition of a form is the
- * content type — `multipart/form-data`, `application/x-www-form-urlencoded` and
+ * content type: `multipart/form-data`, `application/x-www-form-urlencoded` and
  * `text/plain`. A `curl -F` upload sends no Origin header, so it came back 403
  * with no route of ours involved, and the check is skipped in dev
  * (`__SVELTEKIT_DEV__`), so it only appeared against the production build.
@@ -103,7 +103,7 @@ const guestUploads = new RateLimiter(20, 60 * 60 * 1000);
  * A binary content type is not on that list, and it does not need to be: it is
  * not a "simple" request for CORS either, so a cross-origin attempt is stopped
  * by the preflight. Same protection, minus the 403 for every non-browser
- * client. Callers must therefore send a NON-FORM content type — the shared
+ * client. Callers must therefore send a NON-FORM content type; the shared
  * client sends `application/octet-stream` explicitly for exactly this reason.
  *
  * Separate from `readBody` because zod validates parsed JSON and this is a

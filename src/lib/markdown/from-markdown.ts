@@ -10,7 +10,7 @@ import { schema } from './schema';
  * untouched instead of being dropped.
  *
  * Tables are here rather than in the schema because editing them properly
- * needs prosemirror-tables — a real dependency and a real interaction surface
+ * needs prosemirror-tables, a real dependency and a real interaction surface
  * (column resize, cell selection, row commands) for something a board app's
  * documents use rarely. Read-only and lossless is the honest trade; the day
  * that stops being true, a table moves out of this list and into the schema.
@@ -23,7 +23,7 @@ const UNSUPPORTED_BLOCKS = ['table'];
  *
  * Editor-only: the read-only renderer keeps the real tokens, because it can
  * render a table perfectly well. Both sides therefore accept exactly the same
- * dialect — they differ only in how one construct is represented internally.
+ * dialect; they differ only in how one construct is represented internally.
  */
 const collapseUnsupported: MarkdownPlugin = (md) => {
 	md.core.ruler.push('collapse_unsupported', (state) => {

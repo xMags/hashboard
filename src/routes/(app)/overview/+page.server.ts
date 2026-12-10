@@ -45,7 +45,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
 	);
 	const feed = recentFeed(db, actor, feedLimit);
 
-	// Agents in the actor's household, with the prefix of a live token each —
+	// Agents in the actor's household, with the prefix of a live token each,
 	// enough to recognise which credential is which without revealing one.
 	const ownerId = actor.kind === 'agent' ? actor.ownerId : actor.id;
 	const principals = listPrincipals(db);
@@ -70,7 +70,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		docTotal: allDocs.length,
 		feed: feed.map(feedItemView),
 		feedLimit,
-		// A full window means there is probably more — recentFeed pages
+		// A full window means there is probably more; recentFeed pages
 		// internally, so the +1 trick is not available here.
 		feedHasMore: feed.length === feedLimit,
 		agentCardCount,

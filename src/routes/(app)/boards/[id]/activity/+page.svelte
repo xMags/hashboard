@@ -7,7 +7,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Activity — {data.board.name} — hashboard</title></svelte:head>
+<svelte:head><title>Activity · {data.board.name} · hashboard</title></svelte:head>
 
 <div class="page" style="max-width:760px">
 	<div class="page-hd">

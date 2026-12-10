@@ -15,7 +15,7 @@ import { listCardDocs } from '$lib/server/services/links';
  * attachments. Link-shareable: anonymous runs as Guest.
  *
  * This shape is duplicated by the card's JSON rendition in
- * renditions/negotiate.ts — the two must stay identical, so a field added here
+ * renditions/negotiate.ts; the two must stay identical, so a field added here
  * gets added there in the same change.
  */
 export const GET = api((event) => {

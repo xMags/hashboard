@@ -5,7 +5,7 @@ import type { Action } from 'svelte/action';
  * so its siblings can lay themselves out against a measurement instead of a
  * guess.
  *
- * For chrome whose height is a real constant — the topbar — a hand-written
+ * For chrome whose height is a real constant (the topbar), a hand-written
  * `:root` variable is right, and cheaper. This is for the case where the
  * height is genuinely content- and width-dependent: the docbar wraps to a
  * second row whenever its title, save state, sharing controls and buttons stop
@@ -27,7 +27,7 @@ export const publishHeight: Action<HTMLElement, string> = (node, property) => {
 		const height = Math.ceil(node.getBoundingClientRect().height);
 		// Publish only real changes. Anything reading this property is using it
 		// to lay something out, so a write invalidates style for the subtree and
-		// can come back round as another resize notification — writing the same
+		// can come back round as another resize notification; writing the same
 		// number again would keep that chain alive for no benefit.
 		if (height === published) return;
 		published = height;
@@ -38,8 +38,8 @@ export const publishHeight: Action<HTMLElement, string> = (node, property) => {
 	const observer = new ResizeObserver(measure);
 	observer.observe(node);
 	// Belt and braces over the observer, which reports the element's own box and
-	// nothing else. A dropped notification — a throttled background tab, a
-	// devtools viewport override — would otherwise leave a stale number
+	// nothing else. A dropped notification (a throttled background tab, a
+	// devtools viewport override) would otherwise leave a stale number
 	// published for the life of the page, and everything anchored to it wrong.
 	window.addEventListener('resize', measure);
 

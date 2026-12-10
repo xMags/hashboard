@@ -21,7 +21,7 @@ import type { ApiToken as ApiTokenRow } from '../services/tokens';
 // `pinned<Row>()(schema)` fails to compile unless the schema's inferred output
 // is exactly the JSON serialisation of that type. Add a column to a table and
 // `npm run check` breaks here until the schema learns it; remove one and the
-// ghost field breaks it too. The pin is the whole point of this module — do
+// ghost field breaks it too. The pin is the whole point of this module; do
 // not "fix" a compile error here by widening a schema; mirror the row.
 
 type ActivityRow = typeof activity.$inferSelect;
@@ -43,7 +43,7 @@ type Serialized<T> = T extends Date
 type Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 
 /**
- * `pinned<Row>()(schema)` — compiles only if `z.output<schema>` is exactly
+ * `pinned<Row>()(schema)` compiles only if `z.output<schema>` is exactly
  * `Serialized<Row>`. A mismatch surfaces as "argument not assignable to
  * parameter of type 'never'" on the schema literal: some field is missing,
  * extra, or has drifted in type/nullability relative to the pinned row.
@@ -72,7 +72,7 @@ export const Principal = pinned<Actor>()(
 	})
 );
 
-/** The trimmed directory entry — never email/oidcSubject/role (see views.ts). */
+/** The trimmed directory entry: never email/oidcSubject/role (see views.ts). */
 export const PrincipalSummary = pinned<PrincipalView>()(
 	z.object({
 		id: z.string(),
@@ -323,7 +323,7 @@ export const Conflict = z.object({
 });
 
 /**
- * Component name → schema. The keys become `#/components/schemas/<name>` —
+ * Component name → schema. The keys become `#/components/schemas/<name>`;
  * operations in spec.ts reference them by key, so a typo is a type error.
  * `Error` (not `ApiError`) is the published component name; the zod constant
  * avoids shadowing the global.
@@ -369,7 +369,7 @@ for (const [id, schema] of Object.entries(responseComponents) as [string, z.ZodT
 
 /**
  * All components as JSON Schema, cross-referencing each other through
- * `#/components/schemas/…` — ready to drop into the OpenAPI document.
+ * `#/components/schemas/…`, ready to drop into the OpenAPI document.
  */
 export function buildResponseSchemas(): Record<string, Record<string, unknown>> {
 	const { schemas } = z.toJSONSchema(registry, {

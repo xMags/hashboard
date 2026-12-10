@@ -35,7 +35,7 @@ function isUniqueViolation(e: unknown): boolean {
 /**
  * Local registration. Gates, in order: while the instance has zero humans,
  * registration is always allowed and the registrant becomes the superadmin
- * (bootstrap — this is how a fresh OIDC-less instance gets its first admin);
+ * (bootstrap: this is how a fresh OIDC-less instance gets its first admin);
  * afterwards the instance settings decide, with invite_only demanding a valid
  * single-use code. The whole check-and-create runs in one transaction, so two
  * racing first registrations cannot both bootstrap.
@@ -47,7 +47,7 @@ export function registerLocal(
 	const username = normalizeUsername(args.username);
 	validatePassword(args.password);
 	const displayName = args.displayName?.trim() || username;
-	const passwordHash = hashPassword(args.password); // ~100ms of CPU — keep it outside the tx
+	const passwordHash = hashPassword(args.password); // ~100ms of CPU; keep it outside the tx
 
 	try {
 		return db.transaction((tx) => {
@@ -65,7 +65,7 @@ export function registerLocal(
 				.returning()
 				.get();
 			// Consume after the insert (the invite records who used it), still
-			// atomically — a failed consume rolls the principal back out.
+			// atomically: a failed consume rolls the principal back out.
 			if (settings?.inviteOnly && args.inviteCode) {
 				consumeInvite(tx, args.inviteCode, principal.id);
 			}
@@ -85,7 +85,7 @@ export function registerLocal(
  *
  * The sign-in page is built as a CONTAINER, not a button: it renders the
  * methods that exist rather than a fixed pair. `loginAvailable` is "does any
- * local account exist" — offering a password field on an instance where nobody
+ * local account exist"; offering a password field on an instance where nobody
  * has a password is a dead end that looks like a broken login.
  *
  * `bootstrap` is the zero-humans case, where registration is always open and
@@ -112,7 +112,7 @@ export function localAuthStatus(db: Db): {
 }
 
 /**
- * null on any failure — the route turns it into one generic message so
+ * null on any failure; the route turns it into one generic message so
  * responses don't reveal whether the username exists. The dummy hash on the
  * unknown-username path keeps the timing profile flat for the same reason.
  */

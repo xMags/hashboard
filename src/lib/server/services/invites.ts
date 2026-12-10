@@ -7,7 +7,7 @@ import { assertInstanceAdmin, type Actor } from './access';
 
 export type Invite = typeof invites.$inferSelect;
 
-/** The raw code exists only in this return value — the table stores its hash. */
+/** The raw code exists only in this return value; the table stores its hash. */
 export function createInvite(
 	db: Db,
 	actor: Actor,
@@ -35,7 +35,7 @@ export function listInvites(db: Db, actor: Actor): Invite[] {
 	return db.select().from(invites).all();
 }
 
-/** Revoke an unused invite. Used invites stay — they're the audit trail. */
+/** Revoke an unused invite. Used invites stay; they're the audit trail. */
 export function deleteInvite(db: Db, actor: Actor, id: string): void {
 	assertInstanceAdmin(db, actor);
 	const invite = db.select().from(invites).where(eq(invites.id, id)).get();
@@ -48,7 +48,7 @@ export function deleteInvite(db: Db, actor: Actor, id: string): void {
  * Burn an invite for a registration, atomically: single-use and expiry live in
  * the UPDATE's WHERE, so two registrations racing on one code can't both pass,
  * and a used invite's audit fields are never overwritten. Call inside the
- * registration transaction. One generic error on purpose — the code's holder
+ * registration transaction. One generic error on purpose: the code's holder
  * doesn't need to learn which precondition failed.
  */
 export function consumeInvite(tx: Db, rawCode: string, principalId: string): void {

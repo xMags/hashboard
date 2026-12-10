@@ -52,7 +52,7 @@
 
 <style>
 	/* The feed's link colour is inherited from `.ev .txt em` so a linked
-	   subject reads identically to an unlinked one until you hover it — the
+	   subject reads identically to an unlinked one until you hover it; the
 	   feed is a log to scan, not a list of calls to action. */
 	.feed a {
 		text-decoration: none;

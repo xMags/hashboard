@@ -3,7 +3,7 @@
 	import type { PrincipalView } from '$lib/types';
 
 	/**
-	 * Overlapping avatars — assignees on a card, members on a board.
+	 * Overlapping avatars: assignees on a card, members on a board.
 	 *
 	 * Capped, because a card assigned to nine principals should still be a card
 	 * with a title rather than a row of circles. The overflow count is mono: it

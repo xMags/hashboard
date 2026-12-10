@@ -14,7 +14,7 @@ import type { PageServerLoad } from './$types';
  * password-only one shows the form; a fresh instance with neither shows the
  * bootstrap registration that creates the first superadmin.
  *
- * Deliberately for humans only. The hooks gate never redirects a machine here —
+ * Deliberately for humans only. The hooks gate never redirects a machine here:
  * an unauthenticated API or MCP request gets a plain 401, because a 303 to an
  * IdP is a useful answer for a browser and a useless one for curl.
  */
@@ -53,7 +53,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
 				}
 			: null,
 		local,
-		// `expired` and `error` are independent axes — the same failure has to
+		// `expired` and `error` are independent axes; the same failure has to
 		// read correctly whether or not the local form is present.
 		expired: url.searchParams.get('expired') === '1',
 		failed: error === 'oidc',

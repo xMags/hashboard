@@ -17,7 +17,7 @@
 	}: {
 		comments: CommentView[];
 		principals: Record<string, PrincipalView>;
-		/** Null for an anonymous share-link visitor — no composer, no delete. */
+		/** Null for an anonymous share-link visitor: no composer, no delete. */
 		me: PrincipalView | null;
 		/** Commenting is a write on the subject; readers see the thread only. */
 		canWrite?: boolean;

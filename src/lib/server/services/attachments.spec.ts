@@ -124,7 +124,7 @@ describe('addAttachment', () => {
 		).toThrowError(ValidationError);
 	});
 
-	it('refuses a card description — the file belongs to the card', () => {
+	it('refuses a card description: the file belongs to the card', () => {
 		const { db, alice } = setup();
 		const card = createCard(db, alice, { title: 'card' });
 		const { doc } = getCardWithDoc(db, alice, card.id);
@@ -187,7 +187,7 @@ describe('reading an attachment follows the subject', () => {
 		expect(() => listCardAttachments(db, bob, card.id)).toThrowError(NotFoundError);
 	});
 
-	it("reports the ATTACHMENT as missing, not the card — the subject's existence stays hidden", () => {
+	it("reports the ATTACHMENT as missing, not the card; the subject's existence stays hidden", () => {
 		const { db, alice, bob } = setup();
 		const card = createCard(db, alice, { title: 'secret', visibility: 'private' });
 		const attachment = addAttachment(db, alice, {
@@ -198,7 +198,7 @@ describe('reading an attachment follows the subject', () => {
 		expect(() => getAttachment(db, bob, attachment.id)).toThrowError('attachment not found');
 	});
 
-	it('opens to anyone holding a link-read card id — the point predicate answers for the world', () => {
+	it('opens to anyone holding a link-read card id: the point predicate answers for the world', () => {
 		const { db, alice, bob } = setup();
 		const card = createCard(db, alice, { title: 'shared', visibility: 'link-read' });
 		const attachment = addAttachment(db, alice, {
@@ -308,7 +308,7 @@ describe('Guest uploads', () => {
 			filename: 'a.txt',
 			bytes: bytes('x')
 		});
-		// Guest's household is empty, so nobody is ever "the uploader" here — the
+		// Guest's household is empty, so nobody is ever "the uploader" here; the
 		// moderation leg is the only path by which this file goes away.
 		deleteAttachment(db, alice, attachment.id);
 		expect(listCardAttachments(db, alice, card.id)).toHaveLength(0);

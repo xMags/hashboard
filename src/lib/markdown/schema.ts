@@ -4,7 +4,7 @@ import { Schema, type NodeSpec, type MarkSpec } from 'prosemirror-model';
 /**
  * The document model the editor edits.
  *
- * Built on prosemirror-markdown's schema — which already covers CommonMark —
+ * Built on prosemirror-markdown's schema (which already covers CommonMark)
  * plus the three things hashboard's dialect adds.
  *
  * TASK LISTS are a `checked` attribute on the ordinary `list_item`, not a
@@ -32,7 +32,7 @@ const listItem: NodeSpec = {
  * The escape hatch, and the reason this editor cannot lose data.
  *
  * The schema models what the editor can meaningfully edit. Anything else in a
- * document — a GFM table today, whatever an agent writes tomorrow — is parsed
+ * document (a GFM table today, whatever an agent writes tomorrow) is parsed
  * into this node holding its exact source text, displayed read-only, and
  * serialized back byte-for-byte.
  *

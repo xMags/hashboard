@@ -22,12 +22,12 @@ import {
 
 export type EditorHandle = {
 	view: EditorView;
-	/** Current document as markdown — this is what gets saved. */
+	/** Current document as markdown; this is what gets saved. */
 	getMarkdown: () => string;
 	/**
 	 * The headings as they stand right now, for the outline rail. The same walk
 	 * that stamps the anchor ids, so the rail cannot list an id the document
-	 * does not carry — see editor/outline.ts.
+	 * does not carry; see editor/outline.ts.
 	 */
 	getOutline: () => HeadingAnchor[];
 	/** Replace the document (used after a conflict resolves). */
@@ -102,7 +102,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
 	/**
 	 * Begin uploading pasted or dropped files, inserting each as it lands.
 	 *
-	 * Returns whether the event was CLAIMED, which it must decide synchronously —
+	 * Returns whether the event was CLAIMED, which it must decide synchronously:
 	 * ProseMirror handlers cannot await, so the insertion necessarily happens
 	 * later. The consequence: a document edited during the upload may have moved
 	 * the drop point, so `insertFile` clamps rather than trusts it. Mapping the
@@ -133,7 +133,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
 		// Spellcheck is off for the whole surface: these documents are made of
 		// identifiers, paths and fences, so the checker mostly underlines things
 		// that are spelled exactly right. The read-only rendition never shows
-		// squiggles anyway — browsers only draw them in editable regions.
+		// squiggles anyway: browsers only draw them in editable regions.
 		attributes: { class: 'prose', spellcheck: 'false' },
 
 		/**
@@ -149,7 +149,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
 		handlePaste(view, event) {
 			// Files first: a screenshot on the clipboard has no useful text
 			// flavour, and one pasted from a web page carries text/html we ignore
-			// anyway. Inside a code block this falls through — an image node cannot
+			// anyway. Inside a code block this falls through: an image node cannot
 			// live there, and a pasted file is not code.
 			const files = event.clipboardData?.files;
 			if (files?.length && !inCodeBlock(view) && uploadFiles(view, files, null)) return true;
@@ -172,7 +172,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
 		/**
 		 * A file dropped from outside becomes an attachment.
 		 *
-		 * `moved` is true when the user is dragging content WITHIN the document —
+		 * `moved` is true when the user is dragging content WITHIN the document;
 		 * that is a move, and letting it fall through here is what keeps it one.
 		 */
 		handleDrop(view, event, _slice, moved) {
@@ -209,7 +209,7 @@ export function createEditor(options: EditorOptions): EditorHandle {
 }
 
 /**
- * The trailingParagraph plugin's invariant, applied at build time —
+ * The trailingParagraph plugin's invariant, applied at build time:
  * appendTransaction never sees the initial state, so a freshly opened document
  * ending in a code block has to be padded here.
  */

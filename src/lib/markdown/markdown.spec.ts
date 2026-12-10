@@ -55,7 +55,7 @@ describe('round trip', () => {
 	it('serializes edge padding paragraphs to zero bytes', () => {
 		// The editor guarantees an escape paragraph around a code block at
 		// either edge of the document (trailingParagraph plugin, ArrowUp
-		// escape). Left empty, neither may reach `docs.content` — markdown-it
+		// escape). Left empty, neither may reach `docs.content`: markdown-it
 		// drops edge blank lines on parse, so keeping them would make the
 		// round trip drift instead of reaching a fixed point.
 		const padded = schema.nodes.doc.create(null, [
@@ -66,7 +66,7 @@ describe('round trip', () => {
 		expect(serializeMarkdown(padded)).toBe('```ts\nconst a = 1;\n```\n');
 	});
 
-	it('is stable — a second pass changes nothing', () => {
+	it('is stable: a second pass changes nothing', () => {
 		const source = ['# Doc', '', '- [ ] a', '- [x] b', '', '> quote', ''].join('\n');
 		const once = roundTrip(source);
 		expect(roundTrip(once)).toBe(once);
@@ -138,7 +138,7 @@ describe('renderMarkdown', () => {
 	});
 
 	it('reports a heading as it reads, not as it was written', () => {
-		// The outline is displayed text, so markup must not survive into it — and
+		// The outline is displayed text, so markup must not survive into it, and
 		// the id has to match what the editor computes from the same heading,
 		// where the markup is a mark rather than characters. See editor/plugins.
 		const { outline } = renderMarkdown(

@@ -57,7 +57,7 @@
 		}
 	}
 
-	// Revocation kills a credential something may be depending on — confirmed.
+	// Revocation kills a credential something may be depending on, confirmed.
 	let revoking = $state<{ id: string; name: string } | null>(null);
 	let confirmRevokeOpen = $state(false);
 

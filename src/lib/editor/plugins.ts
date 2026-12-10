@@ -9,7 +9,7 @@ const focusKey = new PluginKey<boolean>('hb-focus');
 /**
  * Tracks whether the editor has focus, so decorations that only make sense
  * while editing can switch themselves off. ProseMirror exposes
- * `view.hasFocus()`, but `decorations(state)` receives only the state — hence
+ * `view.hasFocus()`, but `decorations(state)` receives only the state, hence
  * keeping the flag in plugin state where it can be read from there.
  */
 export function focusTracking(): Plugin<boolean> {
@@ -37,7 +37,7 @@ export function focusTracking(): Plugin<boolean> {
 /**
  * The gutter marker: a 2px accent bar beside the block the caret is in.
  *
- * The design argues for this over a background highlight — a highlight fights
+ * The design argues for this over a background highlight: a highlight fights
  * the prose it is supposed to be helping you read, while a marker in the
  * margin sits outside the text column entirely. `.here` and its `::before` are
  * already defined in app.css §12; this plugin only decides which block wears
@@ -70,15 +70,15 @@ export function caretBlockMarker(): Plugin {
 /**
  * The document always ends in a paragraph.
  *
- * A code block is a textblock, so the caret can only ever be INSIDE it — a
+ * A code block is a textblock, so the caret can only ever be INSIDE it: a
  * document ending in one has no position after it, and the block becomes a
  * trap you cannot click or arrow your way out of. (Gap cursors do not help:
  * they exist only next to non-text blocks like tables.) Guaranteeing a final
  * paragraph gives every document a landing strip: clicking below the content
  * or arrowing down out of the block reaches it.
  *
- * Free at save time: an empty trailing paragraph serializes to nothing —
- * `serializeMarkdown` trims trailing newlines — so the invariant never shows
+ * Free at save time: an empty trailing paragraph serializes to nothing
+ * (`serializeMarkdown` trims trailing newlines), so the invariant never shows
  * up in `docs.content` and the parse→pad→serialize round trip is a fixed
  * point. `createEditor` applies the same padding when it builds a state, since
  * appendTransaction only runs on dispatched transactions.
@@ -98,20 +98,20 @@ export function trailingParagraph(): Plugin {
  *
  * The rail is built server-side from the stored markdown and links to
  * `#the-slug`; the body of a document is not rendered HTML but a ProseMirror
- * document, whose headings carry no ids at all — so every entry in "On this
+ * document, whose headings carry no ids at all, so every entry in "On this
  * page" was a link to nowhere, and the observer that marks the current one
  * found nothing to watch.
  *
  * A DECORATION, not an attribute on the heading node. An attribute would be
  * document content: it would have to be parsed from markdown that does not
- * carry it, invented on the way in, and dropped on the way out — and a
+ * carry it, invented on the way in, and dropped on the way out, and a
  * transaction that rewrote ids as you typed would mark a clean document dirty
  * and churn `docs.version`. Decorations are view-only, so serialization, the
  * autosave pipeline and the `.md` rendition never see them.
  *
  * Rebuilt whole on every document change, like codeHighlight and for the same
  * reason: it is a walk over a document that is a spec, not a source tree.
- * Ordering matters — the duplicate suffixes in `why` / `why-2` are assigned in
+ * Ordering matters: the duplicate suffixes in `why` / `why-2` are assigned in
  * document order, which is the order the server assigned them too.
  */
 export function headingAnchors(): Plugin<DecorationSet> {

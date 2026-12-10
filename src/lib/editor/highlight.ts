@@ -8,7 +8,7 @@ import { Decoration, DecorationSet } from 'prosemirror-view';
  * Syntax highlighting inside the editor.
  *
  * A code block's content is plain text to ProseMirror, so colour has to come
- * from inline decorations — the document itself is never touched, which is
+ * from inline decorations; the document itself is never touched, which is
  * what keeps highlighting invisible to serialization and autosave. The spans
  * come from the same lowlight parse the read-only renderer uses, so a block
  * looks identical while being edited and once rendered.

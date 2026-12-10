@@ -32,7 +32,7 @@ const EDGE_SPEED = 18;
  *
  * The drop indicator is created and moved as a real DOM node rather than as
  * reactive state. A board can hold a hundred cards, and re-rendering the whole
- * column tree on every pointermove — sixty times a second — is the difference
+ * column tree on every pointermove (sixty times a second) is the difference
  * between a drag that feels attached to your finger and one that lags behind
  * it. Nothing here is reactive until the drop actually happens.
  */
@@ -55,7 +55,7 @@ export const cardDrag: Action<HTMLElement, CardDragOptions> = (root, initial) =>
 		if (event.button !== 0) return;
 
 		const target = event.target as HTMLElement;
-		// Never start a drag from a nested control — the "add card" button and
+		// Never start a drag from a nested control: the "add card" button and
 		// the column menu live inside the same subtree.
 		if (target.closest('button:not([data-card-id]), a, input, textarea')) return;
 
@@ -137,7 +137,7 @@ export const cardDrag: Action<HTMLElement, CardDragOptions> = (root, initial) =>
 		else body.append(slot);
 	}
 
-	/** Drag past the edge and the board follows — columns scroll horizontally. */
+	/** Drag past the edge and the board follows: columns scroll horizontally. */
 	function autoScroll(x: number) {
 		if (edgeTimer !== null) {
 			cancelAnimationFrame(edgeTimer);

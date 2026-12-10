@@ -28,7 +28,7 @@ const SNIPPET_RADIUS = 60;
 /**
  * `%` and `_` are wildcards in LIKE, so a user searching for "100%" would
  * otherwise get a prefix match on "100". Escaped with a backslash, declared
- * via ESCAPE — SQLite has no default escape character.
+ * via ESCAPE; SQLite has no default escape character.
  */
 function escapeLike(term: string): string {
 	return term.replace(/[\\%_]/g, (m) => `\\${m}`);
@@ -43,7 +43,7 @@ function contains(column: SQLiteColumn, term: string): SQL {
  *
  * A snippet is a preview, not a document. Fences, heading hashes, table pipes
  * and task boxes are structure, and structure quoted one line at a time is
- * noise — `- [x] Read tools return the same…` reads worse than the sentence
+ * noise: `- [x] Read tools return the same…` reads worse than the sentence
  * inside it. Matching still happens against the raw content in SQL; this only
  * decides what the row shows.
  */
@@ -79,7 +79,7 @@ function snippet(content: string | null, term: string): string | null {
 	let start = Math.max(0, at - SNIPPET_RADIUS);
 	let end = Math.min(text.length, at + term.length + SNIPPET_RADIUS);
 	// Snap to whole words, inwards, so a preview never opens or closes on half
-	// of one. Never past the match itself — the term is why the row is here.
+	// of one. Never past the match itself: the term is why the row is here.
 	if (start > 0) {
 		const space = text.indexOf(' ', start);
 		if (space !== -1 && space < at) start = space + 1;
@@ -94,7 +94,7 @@ function snippet(content: string | null, term: string): string | null {
 /**
  * Instance-wide search across boards, cards and documents.
  *
- * Substring matching over titles and bodies — no index, no ranking, no FTS.
+ * Substring matching over titles and bodies: no index, no ranking, no FTS.
  * That is a deliberate v1 floor: a self-hosted instance holds thousands of
  * rows, not millions, and SQLite scans that in under a millisecond. If it ever
  * stops being enough, the replacement is an FTS5 virtual table behind this

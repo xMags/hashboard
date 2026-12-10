@@ -77,7 +77,7 @@
 		boardName = '';
 		boardDescription = '';
 		// `invalidateAll`, because a plain goto re-runs the PAGE's load and not
-		// the LAYOUT's — and the rail is layout data. Without it you land on the
+		// the LAYOUT's, and the rail is layout data. Without it you land on the
 		// board you just made while the sidebar still reads "No boards yet".
 		await goto(routes.board((created as { id: string }).id), { invalidateAll: true });
 	}

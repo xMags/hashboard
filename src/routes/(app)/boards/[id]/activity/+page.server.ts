@@ -24,7 +24,7 @@ export const load: PageServerLoad = ({ locals, params, url }) => {
 		throw e;
 	}
 
-	// Paging is a growing ?limit=, matching the API's convention — no cursors
+	// Paging is a growing ?limit=, matching the API's convention; no cursors
 	// in v1. The +1 row answers "is there more" without a count query.
 	const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || PAGE, PAGE), MAX);
 	const rows = boardFeed(db, board.id, limit + 1);

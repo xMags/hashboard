@@ -48,7 +48,7 @@
 		if (ok) await invalidateAll();
 	}
 
-	// Deleting a label strips it from every card carrying it — confirmed first.
+	// Deleting a label strips it from every card carrying it, confirmed first.
 	let deleting = $state<{ id: string; name: string; usageCount: number } | null>(null);
 	let confirmOpen = $state(false);
 
@@ -186,7 +186,7 @@
 		align-items: center;
 	}
 
-	/* A label row is a name, an eight-colour picker, a count and a delete —
+	/* A label row is a name, an eight-colour picker, a count and a delete,
 	   more than a phone can put on one line. Wrapping alone squeezed the name
 	   down to two characters, so the two wide parts each take a full line and
 	   only the short metadata shares one. */

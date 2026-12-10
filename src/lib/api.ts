@@ -4,7 +4,7 @@ import { toasts } from '$lib/toast.svelte';
  * The browser's client for `/api/v1`.
  *
  * The UI talks to the same REST API agents do, rather than to a set of
- * page-private form actions. That is not purity — it is the cheapest way to
+ * page-private form actions. That is not purity; it is the cheapest way to
  * keep the promise that a capability cannot exist on one surface and be
  * missing from another. If the board can move a card, `POST /cards/:id/move`
  * moved it, and an agent can do exactly the same thing.
@@ -14,7 +14,7 @@ export class ApiError extends Error {
 	constructor(
 		readonly status: number,
 		message: string,
-		/** Present on a 409 from a doc save — the version someone else wrote. */
+		/** Present on a 409 from a doc save: the version someone else wrote. */
 		readonly currentVersion?: number
 	) {
 		super(message);
@@ -51,7 +51,7 @@ async function request<T>(method: string, path: string, body?: Body): Promise<T>
  *
  * `application/octet-stream` IS LOAD-BEARING and must not be removed as
  * redundant. SvelteKit rejects cross-site form submissions before any hook
- * runs, and it decides what a form is from the content type — which includes
+ * runs, and it decides what a form is from the content type, which includes
  * `text/plain`. Left to itself, fetch would label a dropped `.txt` file
  * `text/plain` and the upload would come back 403 in production while a `.png`
  * went through, since the check is disabled in dev. Overriding the header makes
@@ -85,7 +85,7 @@ export const api = {
  * Run a mutation, surfacing any failure as a toast and reporting whether it
  * succeeded, so callers can roll an optimistic update back.
  *
- * Swallowing the error would leave the UI showing a state the server rejected —
+ * Swallowing the error would leave the UI showing a state the server rejected,
  * which on a board means a card that looks moved and is not.
  */
 export async function attempt(

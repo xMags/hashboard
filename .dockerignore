@@ -1,5 +1,5 @@
 # Mirrors .gitignore where it matters for the image, plus docker's own files.
-# .env stays out unconditionally — the image must never bake secrets.
+# .env stays out unconditionally: the image must never bake secrets.
 .git
 node_modules
 build

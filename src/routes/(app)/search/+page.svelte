@@ -103,7 +103,7 @@
 	}
 
 	/* Once the groups sit side by side, the stacking margin above is what a
-	   second group no longer needs — and it has to be dropped HERE rather than
+	   second group no longer needs, and it has to be dropped HERE rather than
 	   in `.twoup`, because a component-scoped `.sect + .sect` outranks any
 	   global rule and would otherwise push the right-hand column down by
 	   exactly this much. */

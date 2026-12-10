@@ -10,15 +10,15 @@ import { getDoc, getDocForWrite } from './docs';
 // Card↔document references. Distinct from ownership (cards.doc_id): a link
 // says "this card is about that document", many-to-many, both sides visible.
 
-/** Slim refs — a linked doc's content must never ride along in card payloads. */
+/** Slim refs: a linked doc's content must never ride along in card payloads. */
 export type DocLinkRef = Pick<Doc, 'id' | 'title' | 'visibility' | 'updatedAt'>;
 export type CardLinkRef = Pick<Card, 'id' | 'title' | 'visibility' | 'boardId'>;
 
 /**
  * Requires WRITING both endpoints (NotFound hides an unreadable one,
  * Forbidden an unwritable one). Write-both is load-bearing: a link publishes
- * the card's grants onto the doc — card link-write visitors gain doc write
- * through it — so read-gated linking would let anyone escalate read→write on
+ * the card's grants onto the doc (card link-write visitors gain doc write
+ * through it), so read-gated linking would let anyone escalate read→write on
  * any readable doc by linking it to a card they control. Idempotent.
  */
 export function linkDoc(db: Db, actor: Actor, args: { cardId: string; docId: string }): void {
@@ -36,7 +36,7 @@ export function linkDoc(db: Db, actor: Actor, args: { cardId: string; docId: str
 			.onConflictDoNothing()
 			.returning()
 			.get();
-		if (!inserted) return; // already linked — no duplicate event
+		if (!inserted) return; // already linked, no duplicate event
 		record(tx, {
 			actorId: actor.id,
 			type: 'card.doc_linked',
@@ -52,7 +52,7 @@ export function linkDoc(db: Db, actor: Actor, args: { cardId: string; docId: str
 
 /**
  * Asserts the card only (a card writer may clean up a link whose doc has
- * since gone private — the alternative strands it forever, and unlinking
+ * since gone private; the alternative strands it forever, and unlinking
  * reveals nothing about the doc), at WRITE level: removing an attachment
  * edits the card. Idempotent.
  */
@@ -77,7 +77,7 @@ export function unlinkDoc(db: Db, actor: Actor, args: { cardId: string; docId: s
 }
 
 /**
- * Docs linked from a card — unfiltered on purpose: the card's grants cascade
+ * Docs linked from a card, unfiltered on purpose: the card's grants cascade
  * to its linked docs, so whoever reads the card reads all of them. This is
  * what "share a card along with its attached documents" means.
  */
@@ -100,7 +100,7 @@ export function listCardDocs(db: Db, actor: Actor, cardId: string): DocLinkRef[]
 /**
  * Backlinks: cards that reference a doc. Cascade flows card→doc, never
  * doc→card, so this IS a discovery surface and filters with Listed
- * semantics — a public doc's backlinks must not disclose link-* card ids,
+ * semantics: a public doc's backlinks must not disclose link-* card ids,
  * because under URL-as-capability the id is the grant.
  */
 export function listDocCards(db: Db, actor: Actor, docId: string): CardLinkRef[] {

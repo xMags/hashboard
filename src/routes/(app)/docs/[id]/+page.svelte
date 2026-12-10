@@ -29,12 +29,12 @@
 	// the server sends a different title.
 	let title = $derived(data.doc.title ?? '');
 	let showComments = $state(false);
-	// Open by default when the document already HAS files — unlike comments,
+	// Open by default when the document already HAS files: unlike comments,
 	// whose absence is unremarkable, an attachment nobody can see until they
 	// find a toggle may as well not be attached. `untrack` so a later upload
 	// does not re-seed (and so closing the panel sticks).
 	let showFiles = $state(untrack(() => data.attachments.length > 0));
-	// A ?feed= in the URL means the reader was paging the history — the "Show
+	// A ?feed= in the URL means the reader was paging the history; the "Show
 	// more" navigation must not close the section it lives in.
 	let showHistory = $state(untrack(() => page.url.searchParams.has('feed')));
 	let confirmDeleteOpen = $state(false);
@@ -42,7 +42,7 @@
 	/**
 	 * The rail's headings.
 	 *
-	 * `data.outline` is the server's, computed from the last SAVED content — it
+	 * `data.outline` is the server's, computed from the last SAVED content; it
 	 * renders the rail before hydration and is the fallback whenever the rich
 	 * editor is not up. Once it is, the editor's own list wins: it is the same
 	 * walk that stamps the ids these links point at, and it is current as of this
@@ -81,7 +81,7 @@
 		if (ok) await invalidateAll();
 	}
 
-	// Three, because a revision row is inert today — it states that a version
+	// Three, because a revision row is inert today: it states that a version
 	// happened and who saved it, and there is nothing to click through to. Rail
 	// space is contested (the outline gives way to these rows, by design), so a
 	// section that only says "this document is being worked on" earns a glance,
@@ -453,7 +453,7 @@
 <Dialog bind:open={confirmDeleteOpen} title="Delete document">
 	<p style="font-size:var(--text-sm);color:var(--ink-2);text-wrap:pretty">
 		This permanently deletes <b>{data.doc.title ?? 'Untitled'}</b> and its whole revision history. There
-		is no undo — documents have no archive.
+		is no undo; documents have no archive.
 	</p>
 	{#snippet footer()}
 		<button class="btn btn--sm" onclick={() => (confirmDeleteOpen = false)}>Cancel</button>

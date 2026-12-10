@@ -9,7 +9,7 @@
 	 * The files hanging off a card or a document.
 	 *
 	 * One component for both because the endpoints differ only in their subject
-	 * segment — the caller passes the path, so a capability cannot exist on the
+	 * segment: the caller passes the path, so a capability cannot exist on the
 	 * card surface and be missing from the document one.
 	 *
 	 * The drop zone is the whole panel rather than a separate dashed box: an
@@ -21,7 +21,7 @@
 		principals,
 		me,
 		canWrite = true,
-		/** e.g. `/cards/<id>/attachments` — the collection this uploads into. */
+		/** e.g. `/cards/<id>/attachments`, the collection this uploads into. */
 		endpoint,
 		refresh
 	}: {
@@ -40,8 +40,8 @@
 	/** Names currently on the wire, so the list can show them before they exist. */
 	let uploading = $state<string[]>([]);
 
-	// Anonymous visitors CAN upload to a link-write subject — the endpoint is on
-	// the anonymous allowlist — so this deliberately does not require `me`, unlike
+	// Anonymous visitors CAN upload to a link-write subject (the endpoint is on
+	// the anonymous allowlist), so this deliberately does not require `me`, unlike
 	// the assign/label affordances in the metadata rail.
 	const canUpload = $derived(canWrite);
 
@@ -100,7 +100,7 @@
 		dragging = true;
 	}
 
-	/** Only the uploader's household may remove — the server decides for real. */
+	/** Only the uploader's household may remove; the server decides for real. */
 	function canRemove(attachment: AttachmentView): boolean {
 		return me !== null && attachment.createdBy === me.id;
 	}
@@ -110,7 +110,7 @@
      interactive role: dropping is a pointer-only convenience with full keyboard
      parity in the button below, and labelling this a button would announce an
      activatable control to a screen reader that keyboard cannot activate.
-     The svelte-ignore must sit alone — everything after the rule name on that
+     The svelte-ignore must sit alone: everything after the rule name on that
      line is parsed as further rule names, which is why the reason is up here. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
@@ -124,7 +124,7 @@
 		<div class="file">
 			{#if file.isImage}
 				<!-- `external` on both links here: /attachments/<id> is an ENDPOINT,
-				     not a page — the client router cannot navigate to it, so the link
+				     not a page; the client router cannot navigate to it, so the link
 				     must force a real navigation. Same rule routes.ts states for
 				     /api/*, /llms.txt and the .md renditions. -->
 				<a class="thumb" href={file.url} target="_blank" rel="external noopener noreferrer">

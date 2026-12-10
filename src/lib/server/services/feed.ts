@@ -20,10 +20,10 @@ export type Activity = typeof activity.$inferSelect;
 export type FeedItem = {
 	entry: Activity;
 	actor: Actor;
-	/** null when the object is gone — activity FKs are ON DELETE SET NULL. */
+	/** null when the object is gone: activity FKs are ON DELETE SET NULL. */
 	subject: { type: 'board' | 'card' | 'doc'; id: string; title: string } | null;
 	/**
-	 * Display names for the ids an event mentions only inside `data` — the
+	 * Display names for the ids an event mentions only inside `data`: the
 	 * column a card moved to, the principal assigned, the label added.
 	 *
 	 * The activity log stores ids, not names, because names change and the log
@@ -44,7 +44,7 @@ const MAX_PASSES = 8;
 /**
  * What to call a document in a feed.
  *
- * A card's description is a row in `docs` with a NULL title — deliberately, so
+ * A card's description is a row in `docs` with a NULL title, deliberately, so
  * a card and its description can never disagree about their name: the title
  * lives on the card and the doc carries only the body. Falling back to the
  * literal "Untitled" therefore mislabelled the most common event this app
@@ -80,11 +80,11 @@ function docTitles(db: Db, rows: Doc[]): Map<string, string> {
  *
  * This is a discovery surface, so rows are filtered with the Listed
  * predicates, never `canRead*`: a link-shared item is world-readable at its
- * URL, but surfacing its activity (and so its id — the capability) here would
+ * URL, but surfacing its activity (and so its id, the capability) here would
  * broadcast the link to every account holder. The predicates are the same
- * JS ones the rest of the app uses — a second SQL implementation of
+ * JS ones the rest of the app uses; a second SQL implementation of
  * visibility would be a second thing to keep correct, and the failure mode
- * when the two drift is a leak — so the cost is deliberate: over-fetch and
+ * when the two drift is a leak, so the cost is deliberate: over-fetch and
  * filter, never re-derive.
  *
  * An event whose object is gone (or which never had one) is shown only to the
@@ -213,7 +213,7 @@ function referencedIds(rows: Activity[]): {
 	};
 }
 
-/** Attach actors, resolved subjects and payload names — a few queries per page. */
+/** Attach actors, resolved subjects and payload names, a few queries per page. */
 function enrich(
 	db: Db,
 	rows: Activity[],
@@ -247,7 +247,7 @@ function enrich(
 	}
 	// Safe to resolve unconditionally: every caller filters rows naming an
 	// invisible doc before enrichment, and a deleted doc simply resolves to
-	// nothing — the phrasing degrades to the bare verb.
+	// nothing; the phrasing degrades to the bare verb.
 	if (docIds.length) {
 		const rows = db.select().from(docs).where(inArray(docs.id, docIds)).all();
 		for (const [id, title] of docTitles(db, rows)) names[id] = title;
@@ -264,10 +264,10 @@ function enrich(
 
 /**
  * Enrich an already-container-asserted feed (a board's, card's, or doc's own
- * rows — the viewer presented that container's id, so `canRead*` is the right
+ * rows: the viewer presented that container's id, so `canRead*` is the right
  * family here). The container assert admits the viewer to ONE object's rows,
  * but a board feed also carries rows about cards and filed docs whose own
- * grants the viewer may lack — a private card that has since moved away, a
+ * grants the viewer may lack: a private card that has since moved away, a
  * private doc filed under the board (its title would leak). So every row
  * naming a card or a doc is re-checked. Boards named on rows deliberately are
  * NOT: a card's own feed must keep showing its events even when the card sits

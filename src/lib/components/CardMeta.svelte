@@ -12,7 +12,7 @@
 	import type { CardView, LabelView, LinkedDocView, PrincipalView, Visibility } from '$lib/types';
 
 	/**
-	 * The card's metadata rail — identical whether the card is open as an
+	 * The card's metadata rail, identical whether the card is open as an
 	 * overlay over a board or at its own URL. Both surfaces render this, so a
 	 * capability can never exist on one and be missing from the other.
 	 */
@@ -51,7 +51,7 @@
 		refresh?: () => Promise<void>;
 		/**
 		 * Called instead of `refresh` when the action takes the card off this
-		 * board — detaching or archiving. The overlay closes rather than sitting
+		 * board: detaching or archiving. The overlay closes rather than sitting
 		 * over a board the card has just left; at the card's own URL there is
 		 * nothing to leave, so this stays undefined and the page refreshes.
 		 */
@@ -69,8 +69,8 @@
 		card.assigneeIds.flatMap((id) => (principals[id] ? [principals[id]] : []))
 	);
 	const cardLabels = $derived(card.labelIds.flatMap((id) => (labels[id] ? [labels[id]] : [])));
-	// Deactivated agents stay in `principals` — their name still has to render on
-	// everything they already did — but they cannot be given new work, so they
+	// Deactivated agents stay in `principals` (their name still has to render on
+	// everything they already did), but they cannot be given new work, so they
 	// are not offered here. One already assigned when it was deactivated is
 	// impossible: deactivating takes it off every card. Guest is the anonymous
 	// stand-in and can never be assigned (the service refuses it too).

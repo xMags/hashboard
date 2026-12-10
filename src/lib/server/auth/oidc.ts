@@ -13,7 +13,7 @@ function required(name: 'OIDC_ISSUER' | 'OIDC_CLIENT_ID' | 'OIDC_CLIENT_SECRET')
 /**
  * Whether this instance has an IdP at all.
  *
- * Checks the environment only — no discovery request. The sign-in page needs
+ * Checks the environment only, no discovery request. The sign-in page needs
  * this on every render, and a page load must not block on a round trip to the
  * IdP just to decide whether to draw a button.
  */
