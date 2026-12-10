@@ -64,7 +64,19 @@
 	let leaving = $state(false);
 	const working = $derived(busy || leaving);
 	const canSubmit = $derived(username.trim().length > 0 && password.length > 0 && !busy);
+
+	// The showpiece is not for copying: no selecting, copying or context menu
+	// anywhere on the page EXCEPT the form fields, where right-click paste and
+	// copying from a field are how people use password managers.
+	function isField(target: EventTarget | null): boolean {
+		return target instanceof Element && target.closest('input, textarea') !== null;
+	}
+	function blockOutsideFields(event: Event): void {
+		if (!isField(event.target)) event.preventDefault();
+	}
 </script>
+
+<svelte:document oncontextmenu={blockOutsideFields} oncopy={blockOutsideFields} />
 
 <svelte:head
 	><title>{mode === 'register' ? 'Create account' : 'Sign in'} · hashboard</title></svelte:head
@@ -115,7 +127,7 @@
 			<section class="sleeve" aria-labelledby="gate-title">
 				<div class="cap">
 					<span>{mode === 'register' ? 'Create account' : 'Sign in'}</span>
-					<span>{page.url.host}</span>
+					<span>{data.addon?.caption ?? page.url.host}</span>
 				</div>
 
 				<h1 class="title" id="gate-title">hashboard</h1>
@@ -291,6 +303,8 @@
 	/* Local colours: the screen is always dark and its card is the brand's
 	   indigo, so these sit outside the theme tokens on purpose. */
 	.gate {
+		user-select: none;
+		-webkit-user-select: none;
 		--g-ground: #070a1c;
 		--g-card: #19226a;
 		--g-ink: #f2f4ff;
@@ -555,6 +569,11 @@
 		line-height: 1.45;
 		color: var(--g-ink-soft);
 		text-wrap: balance;
+	}
+
+	.gate input {
+		user-select: text;
+		-webkit-user-select: text;
 	}
 
 	.notes:not(:empty) {
