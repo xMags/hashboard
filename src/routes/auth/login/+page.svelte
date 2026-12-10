@@ -337,12 +337,14 @@
 
 <style>
 	/* Local colours: the screen is always dark and its card is the brand's
-	   indigo, so these sit outside the theme tokens on purpose. */
+	   indigo, so these sit outside the theme tokens on purpose. Same lifted
+	   ground as the landing page's dark theme. Lowest text contrast on the
+	   card: --g-muted 5.2:1. */
 	.gate {
 		user-select: none;
 		-webkit-user-select: none;
-		--g-ground: #070a1c;
-		--g-card: #19226a;
+		--g-ground: #10163f;
+		--g-card: #232e86;
 		--g-ink: #f2f4ff;
 		--g-ink-soft: #d5dbff;
 		--g-label: #c3cbff;
@@ -368,7 +370,7 @@
 		gap: 32px;
 		background:
 			radial-gradient(40% 36% at 64% 46%, rgb(186 83 251 / 0.08), transparent 70%),
-			radial-gradient(60% 55% at 50% 45%, #121a45 0%, var(--g-ground) 72%);
+			radial-gradient(60% 55% at 50% 45%, #1f2a6c 0%, var(--g-ground) 72%);
 	}
 	/* Board paper: a faint dot grid, fading out toward the edges. */
 	.stage::before {
@@ -405,7 +407,7 @@
 		inset: 0;
 		border-radius: 26px;
 		padding: 22px;
-		background: linear-gradient(150deg, rgb(255 255 255 / 0.07), transparent 40%), #0d1236;
+		background: linear-gradient(150deg, rgb(255 255 255 / 0.07), transparent 40%), #171e55;
 		box-shadow:
 			inset 0 0 0 1px rgb(255 255 255 / 0.08),
 			inset 0 1px 0 rgb(255 255 255 / 0.1),
@@ -467,7 +469,7 @@
 	.tile {
 		border-radius: 8px;
 		padding: 10px;
-		background: #1a2152;
+		background: #252d6e;
 		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
 		display: flex;
 		flex-direction: column;
@@ -517,7 +519,7 @@
 		box-shadow:
 			inset 0 0 0 1px rgb(255 255 255 / 0.14),
 			0 18px 30px rgb(0 0 0 / 0.45);
-		background: #222a63;
+		background: #2e377f;
 		animation: travel 5.2s var(--g-ease) 1.6s infinite both;
 	}
 	.stage[data-state='opening'] .tile--moving {
@@ -714,7 +716,7 @@
 		gap: 10px;
 		padding: 10px 12px;
 		border-radius: 8px;
-		background: rgb(7 10 28 / 0.45);
+		background: rgb(16 22 63 / 0.45);
 		color: var(--g-ink-soft);
 		font-size: 13.5px;
 		line-height: 1.45;
@@ -854,7 +856,7 @@
 	}
 	.field .input {
 		height: 42px;
-		background: rgb(7 10 28 / 0.4);
+		background: rgb(16 22 63 / 0.4);
 		border-color: rgb(242 244 255 / 0.16);
 		color: var(--g-ink);
 	}
