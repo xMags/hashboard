@@ -37,7 +37,14 @@ type Operation = {
 	method: 'get' | 'post' | 'put' | 'patch' | 'delete';
 	path: string;
 	tag: string;
+	/** Short sidebar title: what the endpoint does, in plain words. */
 	summary: string;
+	/**
+	 * The rules the title leaves out (who may call it, ordering, side
+	 * effects). Opens the endpoint's description in the OpenAPI document and
+	 * follows the title in /llms.txt, so agents keep the one-line form.
+	 */
+	note?: string;
 	description?: string;
 	body?: z.ZodType;
 	/**
@@ -65,7 +72,7 @@ export const operations: Operation[] = [
 		method: 'post',
 		path: '/api/v1/auth/register',
 		tag: 'auth',
-		summary: 'Register a local account (username + password)',
+		summary: 'Register with a username and password',
 		description:
 			'Open only while instance settings allow it; invite-only mode requires inviteCode. On a fresh instance with zero humans, the first registration always succeeds and becomes the superadmin. Sets the hb_session cookie. Rate-limited.',
 		body: Register,
@@ -77,7 +84,7 @@ export const operations: Operation[] = [
 		method: 'post',
 		path: '/api/v1/auth/login',
 		tag: 'auth',
-		summary: 'Log in with a local username and password',
+		summary: 'Sign in with a username and password',
 		description:
 			'Sets the hb_session cookie. Failures are a generic 403; whether the username exists is not disclosed. Rate-limited per username+IP.',
 		body: Login,
@@ -89,7 +96,8 @@ export const operations: Operation[] = [
 		method: 'post',
 		path: '/api/v1/auth/logout',
 		tag: 'auth',
-		summary: 'Revoke the session behind the hb_session cookie',
+		summary: 'Sign out',
+		note: 'Revokes the session behind the hb_session cookie.',
 		response: 'Ok'
 	},
 
@@ -98,7 +106,7 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/health',
 		tag: 'meta',
-		summary: 'Liveness check',
+		summary: 'Check that the service is up',
 		response: 'Health',
 		open: true
 	},
@@ -106,14 +114,15 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/me',
 		tag: 'identity',
-		summary: 'The authenticated principal',
+		summary: 'Get the signed-in account',
 		response: 'Principal'
 	},
 	{
 		method: 'post',
 		path: '/api/v1/me/password',
 		tag: 'identity',
-		summary: 'Change your password (revokes all sessions, re-issues the current one)',
+		summary: 'Change your password',
+		note: 'Revokes every session and re-issues the current one.',
 		body: ChangePassword,
 		response: 'Ok'
 	},
@@ -121,7 +130,8 @@ export const operations: Operation[] = [
 		method: 'post',
 		path: '/api/v1/me/credentials',
 		tag: 'identity',
-		summary: 'Set up a local username/password on your account (e.g. alongside OIDC)',
+		summary: 'Add a password sign-in',
+		note: 'Sets up a local username and password on your account, for example alongside OIDC.',
 		body: SetupCredentials,
 		response: 'Ok',
 		success: { status: '201', description: 'Credentials created' }
@@ -130,28 +140,32 @@ export const operations: Operation[] = [
 		method: 'delete',
 		path: '/api/v1/me/credentials',
 		tag: 'identity',
-		summary: 'Remove your local login (refused unless an OIDC identity remains)',
+		summary: 'Remove your password sign-in',
+		note: 'Refused unless an OIDC identity remains.',
 		response: 'Ok'
 	},
 	{
 		method: 'delete',
 		path: '/api/v1/me/oidc',
 		tag: 'identity',
-		summary: 'Unlink your OIDC identity (refused unless local credentials remain)',
+		summary: 'Unlink your OIDC identity',
+		note: 'Refused unless local credentials remain.',
 		response: 'Principal'
 	},
 	{
 		method: 'get',
 		path: '/api/v1/principals',
 		tag: 'identity',
-		summary: 'Workspace directory (all humans and agents)',
+		summary: 'List people and agents',
+		note: 'The workspace directory: every human and agent.',
 		response: { array: 'PrincipalSummary' }
 	},
 	{
 		method: 'post',
 		path: '/api/v1/agents',
 		tag: 'identity',
-		summary: 'Create an agent principal owned by your household',
+		summary: 'Create an agent',
+		note: 'The agent is owned by your household.',
 		body: CreateAgent,
 		response: 'Principal',
 		success: { status: '201', description: 'The created agent principal' }
@@ -160,7 +174,8 @@ export const operations: Operation[] = [
 		method: 'post',
 		path: '/api/v1/agents/{id}/disable',
 		tag: 'identity',
-		summary: 'Deactivate an agent: its tokens stop working and it leaves every card',
+		summary: 'Deactivate an agent',
+		note: 'Its tokens stop working and it leaves every card.',
 		response: 'Principal',
 		success: { status: '200', description: 'The deactivated agent principal' }
 	},
@@ -168,7 +183,8 @@ export const operations: Operation[] = [
 		method: 'post',
 		path: '/api/v1/agents/{id}/enable',
 		tag: 'identity',
-		summary: 'Reactivate an agent (its previous card assignments do not return)',
+		summary: 'Reactivate an agent',
+		note: 'Its previous card assignments do not return.',
 		response: 'Principal',
 		success: { status: '200', description: 'The reactivated agent principal' }
 	},
@@ -176,14 +192,16 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/tokens',
 		tag: 'identity',
-		summary: "List your household's API tokens (hashes only)",
+		summary: 'List API tokens',
+		note: "Your household's tokens, hashes only.",
 		response: { array: 'ApiToken' }
 	},
 	{
 		method: 'post',
 		path: '/api/v1/tokens',
 		tag: 'identity',
-		summary: 'Issue a bearer token for yourself or an owned agent',
+		summary: 'Issue an API token',
+		note: 'For yourself or an agent you own.',
 		description: 'The raw token appears in this response exactly once and is never stored.',
 		body: IssueToken,
 		response: 'TokenIssued',
@@ -193,7 +211,8 @@ export const operations: Operation[] = [
 		method: 'delete',
 		path: '/api/v1/tokens/{id}',
 		tag: 'identity',
-		summary: 'Revoke a token in your household',
+		summary: 'Revoke an API token',
+		note: 'Any token in your household.',
 		response: 'Ok'
 	},
 
@@ -219,7 +238,8 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/boards/{id}',
 		tag: 'boards',
-		summary: 'Composite board view: { board, columns, cards }',
+		summary: 'Get a board',
+		note: 'Composite view: { board, columns, cards }.',
 		description:
 			'Columns ordered by position; cards filtered to what you can see. The same payload is served at /boards/{id} with Accept: application/json.',
 		response: 'BoardView'
@@ -228,7 +248,8 @@ export const operations: Operation[] = [
 		method: 'patch',
 		path: '/api/v1/boards/{id}',
 		tag: 'boards',
-		summary: 'Update board fields (visibility changes are creator-only)',
+		summary: 'Update a board',
+		note: 'Visibility changes are creator-only.',
 		body: PatchBoard,
 		response: 'Board'
 	},
@@ -236,35 +257,40 @@ export const operations: Operation[] = [
 		method: 'post',
 		path: '/api/v1/boards/{id}/archive',
 		tag: 'boards',
-		summary: 'Archive a board (creator-only)',
+		summary: 'Archive a board',
+		note: 'Creator-only.',
 		response: 'Board'
 	},
 	{
 		method: 'post',
 		path: '/api/v1/boards/{id}/unarchive',
 		tag: 'boards',
-		summary: 'Unarchive a board (creator-only)',
+		summary: 'Unarchive a board',
+		note: 'Creator-only.',
 		response: 'Board'
 	},
 	{
 		method: 'get',
 		path: '/api/v1/boards/{id}/archived',
 		tag: 'boards',
-		summary: "The board's archive: { columns, cards } that were archived, for restoring",
+		summary: "List a board's archive",
+		note: 'The { columns, cards } that were archived, for restoring.',
 		response: 'BoardArchive'
 	},
 	{
 		method: 'get',
 		path: '/api/v1/boards/{id}/columns',
 		tag: 'columns',
-		summary: 'List the columns of a board in order',
+		summary: "List a board's columns",
+		note: 'In board order.',
 		response: { array: 'Column' }
 	},
 	{
 		method: 'post',
 		path: '/api/v1/boards/{id}/columns',
 		tag: 'columns',
-		summary: 'Add a column at the end of a board',
+		summary: 'Add a column',
+		note: 'Appended at the end of the board.',
 		body: CreateColumn,
 		response: 'Column',
 		success: { status: '201', description: 'The created column' }
@@ -273,14 +299,16 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/boards/{id}/cards',
 		tag: 'cards',
-		summary: 'List the cards on a board you can see, ordered by position',
+		summary: "List a board's cards",
+		note: 'The cards you can see, ordered by position.',
 		response: { array: 'Card' }
 	},
 	{
 		method: 'get',
 		path: '/api/v1/boards/{id}/activity',
 		tag: 'activity',
-		summary: 'Board activity feed, newest first',
+		summary: 'List board activity',
+		note: 'Newest first.',
 		query: [{ name: 'limit', description: 'Max events (default 50)' }],
 		response: { array: 'ActivityEvent' }
 	},
@@ -298,7 +326,8 @@ export const operations: Operation[] = [
 		method: 'post',
 		path: '/api/v1/columns/{id}/move',
 		tag: 'columns',
-		summary: 'Reorder a column between prevId and nextId neighbors',
+		summary: 'Move a column',
+		note: 'Places it between its prevId and nextId neighbours.',
 		body: MoveColumn,
 		response: 'Column'
 	},
@@ -306,14 +335,16 @@ export const operations: Operation[] = [
 		method: 'post',
 		path: '/api/v1/columns/{id}/archive',
 		tag: 'columns',
-		summary: 'Archive a column (board-creator-only)',
+		summary: 'Archive a column',
+		note: 'Board-creator-only.',
 		response: 'Column'
 	},
 	{
 		method: 'post',
 		path: '/api/v1/columns/{id}/unarchive',
 		tag: 'columns',
-		summary: 'Unarchive a column (board-creator-only)',
+		summary: 'Unarchive a column',
+		note: 'Board-creator-only.',
 		response: 'Column'
 	},
 
@@ -322,7 +353,8 @@ export const operations: Operation[] = [
 		method: 'post',
 		path: '/api/v1/cards',
 		tag: 'cards',
-		summary: 'Create a card (loose without columnId; content is the full-markdown description)',
+		summary: 'Create a card',
+		note: 'Loose (inbox) without columnId; content is the full-markdown description.',
 		body: CreateCard,
 		response: 'Card',
 		success: {
@@ -334,14 +366,16 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/cards/{id}',
 		tag: 'cards',
-		summary: 'Composite card view: { card, doc, assignees, labelIds, linkedDocs, attachments }',
+		summary: 'Get a card',
+		note: 'Composite view: { card, doc, assignees, labelIds, linkedDocs, attachments }.',
 		response: 'CardView'
 	},
 	{
 		method: 'patch',
 		path: '/api/v1/cards/{id}',
 		tag: 'cards',
-		summary: 'Update card fields (visibility changes are creator-only)',
+		summary: 'Update a card',
+		note: 'Visibility changes are creator-only.',
 		body: PatchCard,
 		response: 'Card'
 	},
@@ -349,7 +383,8 @@ export const operations: Operation[] = [
 		method: 'post',
 		path: '/api/v1/cards/{id}/move',
 		tag: 'cards',
-		summary: 'Place a card in a column between prevId/nextId (omit both to append)',
+		summary: 'Move a card',
+		note: 'Places it in a column between prevId and nextId; omit both to append.',
 		body: MoveCard,
 		response: 'Card'
 	},
@@ -357,57 +392,63 @@ export const operations: Operation[] = [
 		method: 'post',
 		path: '/api/v1/cards/{id}/detach',
 		tag: 'cards',
-		summary: 'Take a card off its board; it becomes a loose (inbox) card',
+		summary: 'Take a card off its board',
+		note: 'It becomes a loose (inbox) card.',
 		response: 'Card'
 	},
 	{
 		method: 'post',
 		path: '/api/v1/cards/{id}/archive',
 		tag: 'cards',
-		summary: 'Archive a card (creator-only)',
+		summary: 'Archive a card',
+		note: 'Creator-only.',
 		response: 'Card'
 	},
 	{
 		method: 'post',
 		path: '/api/v1/cards/{id}/unarchive',
 		tag: 'cards',
-		summary: 'Unarchive a card (creator-only)',
+		summary: 'Unarchive a card',
+		note: 'Creator-only.',
 		response: 'Card'
 	},
 	{
 		method: 'get',
 		path: '/api/v1/cards/{id}/assignees',
 		tag: 'cards',
-		summary: 'List principal ids assigned to a card',
+		summary: "List a card's assignees",
+		note: 'Returns principal ids.',
 		response: 'PrincipalIds'
 	},
 	{
 		method: 'put',
 		path: '/api/v1/cards/{id}/assignees/{principalId}',
 		tag: 'cards',
-		summary:
-			'Assign a principal (creator/assignees only); assignment shares the card durably (survives visibility flips)',
+		summary: 'Assign someone to a card',
+		note: 'Creator and assignees only. Assignment shares the card durably: it survives visibility changes.',
 		response: 'Ok'
 	},
 	{
 		method: 'delete',
 		path: '/api/v1/cards/{id}/assignees/{principalId}',
 		tag: 'cards',
-		summary: 'Unassign a principal',
+		summary: 'Unassign someone from a card',
 		response: 'Ok'
 	},
 	{
 		method: 'get',
 		path: '/api/v1/cards/{id}/links',
 		tag: 'cards',
-		summary: 'List documents linked to a card (id, title, visibility; never content)',
+		summary: "List a card's linked documents",
+		note: 'Id, title and visibility; never content.',
 		response: { array: 'LinkedDoc' }
 	},
 	{
 		method: 'put',
 		path: '/api/v1/cards/{id}/links/{docId}',
 		tag: 'cards',
-		summary: 'Link a standalone document to a card (idempotent; requires seeing both)',
+		summary: 'Link a document to a card',
+		note: 'Standalone documents only. Idempotent; requires seeing both.',
 		response: 'Ok'
 	},
 	{
@@ -421,7 +462,8 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/cards/{id}/attachments',
 		tag: 'attachments',
-		summary: 'List files attached to a card, oldest first',
+		summary: "List a card's files",
+		note: 'Oldest first.',
 		response: { array: 'Attachment' }
 	},
 	{
@@ -440,14 +482,16 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/docs/{id}/attachments',
 		tag: 'attachments',
-		summary: 'List files attached to a standalone document, oldest first',
+		summary: "List a document's files",
+		note: 'Standalone documents only; oldest first.',
 		response: { array: 'Attachment' }
 	},
 	{
 		method: 'post',
 		path: '/api/v1/docs/{id}/attachments',
 		tag: 'attachments',
-		summary: 'Attach a file to a standalone document',
+		summary: 'Attach a file to a document',
+		note: 'Standalone documents only.',
 		description:
 			"The raw file as the request body, named by ?filename=, with a binary content type (see the card endpoint). Standalone documents only: a card description's files belong to the card, so attach to the card instead (400 otherwise).",
 		upload: true,
@@ -459,7 +503,8 @@ export const operations: Operation[] = [
 		method: 'delete',
 		path: '/api/v1/attachments/{id}',
 		tag: 'attachments',
-		summary: "Remove a file: the uploader's household, or the subject's creator (moderation)",
+		summary: 'Remove a file',
+		note: "Allowed for the uploader's household, or the subject's creator (moderation).",
 		response: 'Ok'
 	},
 	{
@@ -480,7 +525,8 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/cards/{id}/comments',
 		tag: 'comments',
-		summary: 'List comments on a card, oldest first',
+		summary: "List a card's comments",
+		note: 'Oldest first.',
 		response: { array: 'Comment' }
 	},
 	{
@@ -496,7 +542,8 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/cards/{id}/activity',
 		tag: 'activity',
-		summary: 'Card activity feed, newest first',
+		summary: 'List card activity',
+		note: 'Newest first.',
 		query: [{ name: 'limit', description: 'Max events (default 50)' }],
 		response: { array: 'ActivityEvent' }
 	},
@@ -504,7 +551,8 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/inbox',
 		tag: 'cards',
-		summary: "Your household's loose cards (created by or assigned to you or your agents)",
+		summary: 'List your inbox',
+		note: "Your household's loose cards: created by or assigned to you or your agents.",
 		query: [{ name: 'archived', description: 'true → archived loose cards instead' }],
 		response: { array: 'Card' }
 	},
@@ -514,7 +562,8 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/docs',
 		tag: 'docs',
-		summary: 'List standalone documents visible to you',
+		summary: 'List documents',
+		note: 'Standalone documents visible to you.',
 		query: [{ name: 'boardId', description: 'Filter to documents filed under one board' }],
 		response: { array: 'Doc' }
 	},
@@ -522,7 +571,8 @@ export const operations: Operation[] = [
 		method: 'post',
 		path: '/api/v1/docs',
 		tag: 'docs',
-		summary: 'Create a standalone markdown document',
+		summary: 'Create a document',
+		note: 'A standalone markdown document.',
 		body: CreateDoc,
 		response: 'Doc',
 		success: { status: '201', description: 'The created doc (version 0)' }
@@ -531,14 +581,15 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/docs/{id}',
 		tag: 'docs',
-		summary: 'Fetch a document',
+		summary: 'Get a document',
 		response: 'Doc'
 	},
 	{
 		method: 'put',
 		path: '/api/v1/docs/{id}',
 		tag: 'docs',
-		summary: 'Save a document (card descriptions included) with optimistic concurrency',
+		summary: 'Save a document',
+		note: 'Card descriptions included, with optimistic concurrency.',
 		description:
 			'baseVersion must equal the version you read. Same-content saves are no-ops. Card description docs are addressed by the docId on the card.',
 		body: SaveDoc,
@@ -550,7 +601,8 @@ export const operations: Operation[] = [
 		method: 'patch',
 		path: '/api/v1/docs/{id}',
 		tag: 'docs',
-		summary: "Change a standalone document's visibility (creator-only)",
+		summary: "Change a document's visibility",
+		note: 'Standalone documents only; creator-only.',
 		description:
 			"Card description docs have no visibility of their own; they inherit the card's; PATCH them and you get a 400.",
 		body: PatchDoc,
@@ -560,28 +612,32 @@ export const operations: Operation[] = [
 		method: 'delete',
 		path: '/api/v1/docs/{id}',
 		tag: 'docs',
-		summary: 'Delete a standalone document (creator-only; card docs cannot be deleted directly)',
+		summary: 'Delete a document',
+		note: 'Standalone documents only; creator-only. Card descriptions cannot be deleted directly.',
 		response: 'Ok'
 	},
 	{
 		method: 'get',
 		path: '/api/v1/docs/{id}/backlinks',
 		tag: 'docs',
-		summary: 'Cards that link to this document (visibility-filtered)',
+		summary: 'List cards linking to a document',
+		note: 'Only the cards you can see.',
 		response: { array: 'CardLink' }
 	},
 	{
 		method: 'get',
 		path: '/api/v1/docs/{id}/revisions',
 		tag: 'docs',
-		summary: 'List content snapshots of a document, newest first',
+		summary: "List a document's history",
+		note: 'Content snapshots, newest first.',
 		response: { array: 'DocRevision' }
 	},
 	{
 		method: 'get',
 		path: '/api/v1/docs/{id}/comments',
 		tag: 'comments',
-		summary: 'List comments on a document, oldest first',
+		summary: "List a document's comments",
+		note: 'Oldest first.',
 		response: { array: 'Comment' }
 	},
 	{
@@ -597,7 +653,8 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/docs/{id}/activity',
 		tag: 'activity',
-		summary: 'Document activity feed, newest first',
+		summary: 'List document activity',
+		note: 'Newest first.',
 		query: [{ name: 'limit', description: 'Max events (default 50)' }],
 		response: { array: 'ActivityEvent' }
 	},
@@ -607,21 +664,24 @@ export const operations: Operation[] = [
 		method: 'delete',
 		path: '/api/v1/comments/{id}',
 		tag: 'comments',
-		summary: 'Delete a comment (author-household-only)',
+		summary: 'Delete a comment',
+		note: "Allowed for the author's household, or the subject's creator (moderation).",
 		response: 'Ok'
 	},
 	{
 		method: 'get',
 		path: '/api/v1/labels',
 		tag: 'labels',
-		summary: 'The global label palette',
+		summary: 'List labels',
+		note: 'The instance-wide label palette.',
 		response: { array: 'Label' }
 	},
 	{
 		method: 'post',
 		path: '/api/v1/labels',
 		tag: 'labels',
-		summary: 'Create a label (names are globally unique)',
+		summary: 'Create a label',
+		note: 'Names are unique across the instance.',
 		body: CreateLabel,
 		response: 'Label',
 		success: { status: '201', description: 'The created label' },
@@ -649,14 +709,16 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/admin/users',
 		tag: 'admin',
-		summary: 'All principals with their sign-in methods and roles',
+		summary: 'List users',
+		note: 'Every principal with its sign-in methods and role.',
 		response: { array: 'AdminUser' }
 	},
 	{
 		method: 'patch',
 		path: '/api/v1/admin/users/{id}',
 		tag: 'admin',
-		summary: "Set a human's role (user | admin; the superadmin cannot be modified)",
+		summary: "Change a user's role",
+		note: 'user or admin; the superadmin cannot be modified.',
 		body: SetUserRole,
 		response: 'Principal'
 	},
@@ -664,7 +726,8 @@ export const operations: Operation[] = [
 		method: 'post',
 		path: '/api/v1/admin/users/{id}/reset-password',
 		tag: 'admin',
-		summary: "Reset a user's local password (revokes their sessions)",
+		summary: "Reset a user's password",
+		note: 'Their local password; revokes their sessions.',
 		body: ResetUserPassword,
 		response: 'Ok'
 	},
@@ -672,14 +735,16 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/admin/settings',
 		tag: 'admin',
-		summary: 'Instance settings (registration toggles)',
+		summary: 'Get instance settings',
+		note: 'The registration toggles.',
 		response: 'InstanceSettings'
 	},
 	{
 		method: 'patch',
 		path: '/api/v1/admin/settings',
 		tag: 'admin',
-		summary: 'Toggle local registration and invite-only mode',
+		summary: 'Update instance settings',
+		note: 'Toggles local registration and invite-only mode.',
 		body: PatchInstanceSettings,
 		response: 'InstanceSettings'
 	},
@@ -687,14 +752,16 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/admin/invites',
 		tag: 'admin',
-		summary: 'List invites (hashes and usage, never raw codes)',
+		summary: 'List invites',
+		note: 'Hashes and usage; never raw codes.',
 		response: { array: 'Invite' }
 	},
 	{
 		method: 'post',
 		path: '/api/v1/admin/invites',
 		tag: 'admin',
-		summary: 'Create a single-use invite code',
+		summary: 'Create an invite',
+		note: 'A single-use code.',
 		description: 'The raw code appears in this response exactly once and is never stored.',
 		body: CreateInvite,
 		response: 'InviteCreated',
@@ -713,7 +780,8 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/search',
 		tag: 'search',
-		summary: 'Search boards, cards and documents by substring',
+		summary: 'Search',
+		note: 'Boards, cards and documents, by substring.',
 		description:
 			'Case-insensitive substring match over board names/descriptions, card titles, and document titles/content (card descriptions surface as their card). Results are visibility-filtered; queries under 2 characters return empty groups.',
 		query: [{ name: 'q', description: 'The query string (min 2 characters)' }],
@@ -725,23 +793,23 @@ export const operations: Operation[] = [
 		method: 'get',
 		path: '/api/v1/openapi.json',
 		tag: 'meta',
-		summary: 'This document',
+		summary: 'Get the OpenAPI document',
 		response: null,
 		open: true
 	}
 ];
 
-const DESCRIPTION = `Self-hosted, agent-native board and document workspace.
+const DESCRIPTION = `hashboard is a board and document workspace that people and AI agents share.
 
-**Authentication**: every endpoint except health, this document, the local login/register pair, and link-shared resources (below) requires a bearer token (\`Authorization: Bearer hb_…\`) or a session cookie. Humans sign in via OIDC SSO in the browser or with a local username/password (\`POST /api/v1/auth/login\`); agents use API tokens issued through \`POST /api/v1/tokens\`. Agents are first-class principals: their actions are attributed to them, and their visibility resolves through the human who owns them. Instance administration (the \`admin\` tag) requires the admin or super role.
+**Authentication**: send an API token as \`Authorization: Bearer hb_…\`, or use a browser session. A few endpoints need neither: the health check, this document, password sign-in and registration, and anything shared by link (below). People sign in from the browser with single sign-on (OIDC), a username and password, or a sign-in add-on, whichever this instance has turned on; \`POST /api/v1/auth/login\` is the password method. Agents use API tokens issued through \`POST /api/v1/tokens\`. An agent's actions are recorded under its own name, and it can see what its owner can see. The Administration section needs the admin or super role.
 
-**Sharing**: boards, cards and standalone documents carry a \`visibility\` mode: \`private\` (the default: creator household plus card assignees), \`link-read\` / \`link-write\` (anyone with the canonical URL may read / read-and-write, but the item is never listed for outsiders), and \`public\` (listed for every account, world-readable, still read-only outside the household). The canonical URL is the share link; container grants cascade downward (board → its cards → their description and linked docs). Anonymous requests to shared resources are attributed to the synthetic Guest principal. Visibility changes, archival and deletion always remain creator-only.
+**Sharing**: boards, cards and standalone documents each have a \`visibility\`: \`private\` (the default: the creator, their agents, and anyone assigned to the card), \`link-read\` / \`link-write\` (anyone with the URL can read, or read and edit, but the item is never listed for anyone else), and \`public\` (listed for every account and readable by anyone; only the creator's side can edit). An item's URL is its share link. Sharing flows downward: a board's visibility reaches its cards, and a card's reaches its description and linked documents. Requests made without an account are recorded as Guest. Only the creator can change visibility, archive or delete.
 
-**Markdown renditions**: every resource URL (\`/boards/{id}\`, \`/cards/{id}\`, \`/docs/{id}\`) also serves a markdown rendition: append \`.md\` to the URL, or send \`Accept: text/markdown\`. The YAML frontmatter carries the ids and the doc \`version\` needed to round-trip edits through \`PUT /api/v1/docs/{id}\`. \`Accept: application/json\` on those URLs returns the same composite payloads as this API.
+**Markdown**: every board, card and document URL (\`/boards/{id}\`, \`/cards/{id}\`, \`/docs/{id}\`) also answers in markdown: add \`.md\` to the URL, or send \`Accept: text/markdown\`. The YAML frontmatter carries the ids and the document \`version\` to send back as \`baseVersion\` with \`PUT /api/v1/docs/{id}\`. \`Accept: application/json\` on those URLs returns the same data as this API.
 
-**MCP**: these operations are exposed as Model Context Protocol tools at \`POST /mcp\` (stateless streamable HTTP, same bearer token), with one deliberate exception: the credential and identity lifecycle (tokens, passwords, agent management) is REST-only, so fresh secrets never transit an LLM context.
+**MCP**: these endpoints are also Model Context Protocol tools at \`POST /mcp\` (stateless streamable HTTP, same token). The exception is tokens, passwords and agent management, which stay REST-only so new secrets never pass through an LLM's context.
 
-**Errors**: \`404\` for missing *and* invisible objects (existence is never confirmed), \`403\` for "can read but can't do" (content edits need write: household, link-write, or a writable container; visibility flips, archival, deletion are creator-only), \`409\` for conflicts (doc saves carry \`currentVersion\`), \`400\` for validation, \`429\` for rate-limited requests (login, registration, anonymous uploads).`;
+**Errors**: \`404\` when something doesn't exist or you can't see it (the API never confirms which), \`403\` when you can see it but can't do that (editing needs write access; visibility, archiving and deleting are creator-only), \`409\` for conflicts (document saves include \`currentVersion\`), \`400\` for invalid input, and \`429\` when rate-limited (sign-in, registration, anonymous uploads).`;
 
 function pathParams(path: string): string[] {
 	return [...path.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]);
@@ -790,7 +858,9 @@ function buildPaths(): Record<string, Record<string, unknown>> {
 		paths[op.path][op.method] = {
 			tags: [op.tag],
 			summary: op.summary,
-			...(op.description ? { description: op.description } : {}),
+			...(op.note || op.description
+				? { description: [op.note, op.description].filter(Boolean).join('\n\n') }
+				: {}),
 			...(parameters.length ? { parameters } : {}),
 			...(op.body
 				? {
@@ -827,19 +897,19 @@ export const openApiSpec = {
 	servers: [{ url: '/' }],
 	security: [{ bearerAuth: [] }],
 	tags: [
-		{ name: 'boards' },
-		{ name: 'columns' },
-		{ name: 'cards' },
-		{ name: 'docs' },
-		{ name: 'comments' },
-		{ name: 'attachments' },
-		{ name: 'labels' },
-		{ name: 'activity' },
-		{ name: 'search' },
-		{ name: 'auth' },
-		{ name: 'identity' },
-		{ name: 'admin' },
-		{ name: 'meta' }
+		{ name: 'boards', 'x-displayName': 'Boards' },
+		{ name: 'columns', 'x-displayName': 'Columns' },
+		{ name: 'cards', 'x-displayName': 'Cards' },
+		{ name: 'docs', 'x-displayName': 'Documents' },
+		{ name: 'comments', 'x-displayName': 'Comments' },
+		{ name: 'attachments', 'x-displayName': 'Files' },
+		{ name: 'labels', 'x-displayName': 'Labels' },
+		{ name: 'activity', 'x-displayName': 'Activity' },
+		{ name: 'search', 'x-displayName': 'Search' },
+		{ name: 'auth', 'x-displayName': 'Sign-in' },
+		{ name: 'identity', 'x-displayName': 'Accounts, agents and tokens' },
+		{ name: 'admin', 'x-displayName': 'Administration' },
+		{ name: 'meta', 'x-displayName': 'Service' }
 	],
 	paths: buildPaths(),
 	components: {
@@ -874,7 +944,7 @@ export function renderLlmsTxt(): string {
 
 ## Authentication
 
-All endpoints (except /api/v1/health, /api/v1/openapi.json, /api/docs, this file, and the local POST /api/v1/auth/login + /api/v1/auth/register pair) require \`Authorization: Bearer <token>\` or a session cookie. Tokens are issued via POST /api/v1/tokens. Agent tokens act as the agent, with visibility inherited from the owning human. Humans sign in via OIDC SSO or a local username/password; instance administration (users, registration/invite settings) needs the admin or super role.
+All endpoints (except /api/v1/health, /api/v1/openapi.json, /api/docs, this file, and the local POST /api/v1/auth/login + /api/v1/auth/register pair) require \`Authorization: Bearer <token>\` or a session cookie. Tokens are issued via POST /api/v1/tokens. Agent tokens act as the agent, with visibility inherited from the owning human. Humans sign in from the browser with OIDC SSO, a local username/password or a sign-in add-on, whichever the instance enables; instance administration (users, registration/invite settings) needs the admin or super role.
 
 ## Sharing
 
@@ -905,7 +975,7 @@ Full spec: /api/v1/openapi.json; interactive reference: /api/docs
 	for (const [tag, ops] of byTag) {
 		out += `\n### ${tag}\n\n`;
 		for (const op of ops) {
-			out += `- ${op.method.toUpperCase()} ${op.path}: ${op.summary}\n`;
+			out += `- ${op.method.toUpperCase()} ${op.path}: ${op.summary}${op.note ? `. ${op.note}` : ''}\n`;
 		}
 	}
 	return out;
