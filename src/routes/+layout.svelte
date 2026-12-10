@@ -9,7 +9,7 @@
 </script>
 
 <svelte:head>
-	<!-- The mark at favicon scale: the gradient hash on a dark tile. Geometry,
+	<!-- The mark at favicon scale: the gradient hash on its own. Geometry,
 	     not text, so it renders identically everywhere. -->
 	<link rel="icon" href="/favicon.svg" />
 </svelte:head>

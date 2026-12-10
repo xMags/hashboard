@@ -1,29 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="64" height="64"
      role="img" aria-label="hashboard">
   <title>hashboard</title>
   <!--
-    The mark at favicon scale: the brand-gradient hash on a dark tile.
-    Drawn as geometry (four rounded bars, verticals skewed 8°) rather than
-    text so it renders identically on every platform. Gradient stops match
-    the mark tokens in src/lib/styles/tokens.css - change them together.
+    The mark at favicon scale: the brand-gradient hash on its own, no tile,
+    drawn exactly like the wordmark's mark (same path and gradient) with a
+    slightly heavier stroke so it stays crisp at 16px. Gradient stops match
+    the mark tokens in src/lib/styles/tokens.css: change them together.
   -->
   <defs>
-    <linearGradient id="hb-mark" gradientUnits="userSpaceOnUse"
-                    x1="8" y1="26" x2="58" y2="38">
-      <stop offset="0%" stop-color="#28f4fd"/>
-      <stop offset="28%" stop-color="#3d6bfa"/>
-      <stop offset="55%" stop-color="#ba53fb"/>
-      <stop offset="80%" stop-color="#e934fc"/>
-      <stop offset="100%" stop-color="#fa3ed6"/>
+    <linearGradient id="hb-mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#28f4fd"/>
+      <stop offset=".35" stop-color="#3d6bfa"/>
+      <stop offset=".7" stop-color="#ba53fb"/>
+      <stop offset="1" stop-color="#fa3ed6"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="14" fill="#0b0a10"/>
-  <g fill="url(#hb-mark)">
-    <rect x="13" y="24" width="38" height="6" rx="3"/>
-    <rect x="13" y="36" width="38" height="6" rx="3"/>
-    <g transform="translate(4.6 0) skewX(-8)">
-      <rect x="23" y="14" width="6" height="38" rx="3"/>
-      <rect x="35" y="14" width="6" height="38" rx="3"/>
-    </g>
-  </g>
+  <path d="M9 3 7 21M17 3l-2 18M4 8.5h16.5M3.5 15.5H20"
+        fill="none" stroke="url(#hb-mark)" stroke-width="3" stroke-linecap="round"/>
 </svg>
