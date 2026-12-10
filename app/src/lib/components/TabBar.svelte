@@ -2,35 +2,28 @@
 	import { page } from '$app/state';
 	import Icon from '$lib/components/Icon.svelte';
 	import Menu from '$lib/components/Menu.svelte';
-	import { initials } from '$lib/format';
 	import { boardHue } from '$lib/labels';
 	import { routes } from '$lib/routes';
-	import type { Snippet } from 'svelte';
 
 	/**
 	 * The phone navigation: a bottom tab bar that replaces the sidebar under
 	 * 800px. It carries everything the sidebar does except search, which stays
 	 * in the slim top bar: Home (with the inbox count), the board list (a menu,
-	 * as there is no boards page), Documents, Agents, and the account menu,
-	 * whose items the shell passes in so the sidebar and this bar share them.
+	 * as there is no boards page), Documents, Agents and Settings, whose first
+	 * tab on phones is the account (theme, developer links, sign out).
 	 */
 	let {
-		me,
 		boards,
 		inboxCount,
-		settingsCurrent,
-		account
+		settingsCurrent
 	}: {
-		me: { displayName: string; kind: 'human' | 'agent' };
 		boards: readonly { id: string; name: string }[];
 		inboxCount: number;
 		/** Whether the current page is one of the settings pages. */
 		settingsCurrent: boolean;
-		account: Snippet;
 	} = $props();
 
 	let boardsOpen = $state(false);
-	let accountOpen = $state(false);
 
 	const path = $derived(page.url.pathname);
 	const current = (on: boolean) => (on ? 'page' : undefined);
@@ -84,33 +77,10 @@
 		Agents
 	</a>
 
-	<Menu bind:open={accountOpen} above align="right">
-		{#snippet trigger({ toggle })}
-			<button
-				class="tab"
-				onclick={toggle}
-				aria-haspopup="menu"
-				aria-expanded={accountOpen}
-				aria-current={current(settingsCurrent)}
-			>
-				<span class="ic">
-					<span
-						class="pr"
-						class:pr--agent={me.kind === 'agent'}
-						class:pr--human={me.kind === 'human'}>{initials(me.displayName)}</span
-					>
-				</span>
-				Account
-			</button>
-		{/snippet}
-		{#snippet children({ close })}
-			<!-- Any choice closes it, the theme included: a phone menu left open
-			     over the page is in the way. -->
-			<div class="account" role="presentation" onclick={close}>
-				{@render account()}
-			</div>
-		{/snippet}
-	</Menu>
+	<a class="tab" href={routes.account()} aria-current={current(settingsCurrent)}>
+		<span class="ic"><Icon name="gear" /></span>
+		Settings
+	</a>
 </nav>
 
 <style>
@@ -178,11 +148,6 @@
 		height: 20px;
 		color: var(--ink-3);
 	}
-	.ic .pr {
-		width: 22px;
-		height: 22px;
-		font-size: 9.5px;
-	}
 	.ic .n {
 		position: absolute;
 		top: -5px;
@@ -197,9 +162,8 @@
 		text-align: center;
 	}
 
-	/* Touch-sized rows in this bar's menus (the desktop menus use 32px). */
-	.tabbar :global(.menu a),
-	.tabbar :global(.menu button) {
+	/* Touch-sized rows in the board menu (the desktop menus use 32px). */
+	.tabbar :global(.menu a) {
 		min-height: 44px;
 	}
 
@@ -220,8 +184,5 @@
 		padding: 6px var(--space-2);
 		font-size: var(--text-sm);
 		color: var(--ink-3);
-	}
-	.account {
-		display: contents;
 	}
 </style>

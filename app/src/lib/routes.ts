@@ -31,6 +31,7 @@ export const routes = {
 	tokens: (): ResolvedPathname => resolve('/(app)/tokens'),
 	labels: (): ResolvedPathname => resolve('/(app)/labels'),
 	admin: (): ResolvedPathname => resolve('/(app)/admin'),
+	account: (): ResolvedPathname => resolve('/(app)/account'),
 
 	docs: (): ResolvedPathname => resolve('/(app)/docs'),
 	doc: (id: string): ResolvedPathname => resolve('/(app)/docs/[id]', { id }),

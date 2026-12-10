@@ -1189,6 +1189,10 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
 
 @media (max-width: 800px) {
   :root { --topbar-h: 52px; }
+  /* No scrollbars on phones: touch scrolling needs no bar, and a desktop
+     browser at phone width would otherwise draw one beside the tab rows. */
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; }
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .mbar { display: flex; }
 
