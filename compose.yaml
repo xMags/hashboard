@@ -13,6 +13,12 @@ services:
     # README). Widen to "3000:3000" only if something else terminates TLS.
     ports:
       - '127.0.0.1:3000:3000'
+    # Secrets (OIDC_CLIENT_SECRET, a sign-in add-on's settings) come from
+    # .env, which never enters the image. Anything pinned under `environment`
+    # below wins over it.
+    env_file:
+      - path: .env
+        required: false
     environment:
       # Pinned here as well as in the image so an env_file can never point
       # the database outside the volume (a copied dev .env would try).
@@ -31,6 +37,8 @@ services:
       # Behind a reverse proxy, required for per-IP rate limiting (README):
       # ADDRESS_HEADER: X-Forwarded-For
       # XFF_DEPTH: '1'
+      # Password sign-in off, so the only way in is the delegated one:
+      # LOCAL_AUTH_ENABLED: 'false'
       # OIDC sign-in (optional — local accounts work without it):
       # OIDC_ISSUER: https://authentik.example.com/application/o/hashboard/
       # OIDC_CLIENT_ID: ''

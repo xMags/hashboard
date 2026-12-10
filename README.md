@@ -19,9 +19,15 @@ The app applies pending migrations from `drizzle/` on boot, dev and
 production alike; `npm run db:migrate` applies them without starting the app.
 
 Configuration lives in `.env` (see `.env.example`). Sign-in is OIDC (any
-provider, e.g. Authentik) and/or local username/password — on a fresh instance the first
+provider, e.g. Authentik), a sign-in add-on, and/or local username/password — on a fresh instance the first
 registered user becomes the superadmin, after which local registration is
 closed until an admin opens it (`PATCH /api/v1/admin/settings`).
+`LOCAL_AUTH_ENABLED=false` removes password sign-in altogether.
+
+A sign-in add-on is an instance's own sign-in method, kept in the git-ignored
+`src/local/` folder (see `src/lib/server/auth/addon.ts`). It decides who is
+admitted at every sign-in; the first account through it on a fresh instance
+becomes the superadmin.
 
 API reference: `/api/docs` (interactive), `/api/v1/openapi.json` (spec),
 `/llms.txt` (agent-oriented overview).

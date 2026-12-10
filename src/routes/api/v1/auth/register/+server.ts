@@ -1,5 +1,6 @@
 import { Register } from '$lib/server/api-schemas';
 import { api, created, readBody } from '$lib/server/api';
+import { assertLocalAuthEnabled } from '$lib/server/auth/local';
 import { setSessionCookie } from '$lib/server/auth/session-cookie';
 import { db } from '$lib/server/db';
 import { RateLimiter } from '$lib/server/rate-limit';
@@ -12,6 +13,7 @@ import { json } from '@sveltejs/kit';
 const limiter = new RateLimiter(10, 15 * 60 * 1000);
 
 export const POST = api(async (event) => {
+	assertLocalAuthEnabled();
 	let ip = 'unknown';
 	try {
 		ip = event.getClientAddress();

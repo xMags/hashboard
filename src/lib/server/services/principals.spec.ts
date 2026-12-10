@@ -11,6 +11,7 @@ import {
 	createAgent,
 	disableAgent,
 	enableAgent,
+	ensureHumanFromExternal,
 	ensureHumanFromOidc,
 	getPrincipal,
 	linkOidcSubject,
@@ -122,6 +123,63 @@ describe('unlinkOidcSubject', () => {
 	it('errors when nothing is linked', () => {
 		const { db, local } = setup();
 		expect(() => unlinkOidcSubject(db, local)).toThrow('no OIDC identity');
+	});
+
+	it('unlinks when a external sign-in remains', () => {
+		const db = testDb();
+		const dev = ensureHumanFromExternal(db, { externalId: 'ext-1', displayName: 'Dev' });
+		db.update(principals).set({ oidcSubject: 'sub-dev' }).where(eq(principals.id, dev.id)).run();
+		const linked = getPrincipal(db, dev.id);
+		expect(unlinkOidcSubject(db, linked).oidcSubject).toBeNull();
+	});
+});
+
+describe('ensureHumanFromExternal', () => {
+	it('the first human becomes the superadmin; later ones are users', () => {
+		const db = testDb();
+		const first = ensureHumanFromExternal(db, { externalId: 'ext-1', displayName: 'Dev' });
+		expect(first).toMatchObject({ kind: 'human', role: 'super', externalUserId: 'ext-1' });
+		expect(first.email).toBeNull();
+		expect(ensureHumanFromExternal(db, { externalId: 'ext-2', displayName: 'Sam' }).role).toBe(
+			'user'
+		);
+	});
+
+	it('does not bootstrap when another method created the first human', () => {
+		const { db } = setup();
+		expect(ensureHumanFromExternal(db, { externalId: 'ext-1', displayName: 'Dev' }).role).toBe(
+			'user'
+		);
+	});
+
+	it('finds the same principal again and follows the external name, never the role', () => {
+		const db = testDb();
+		const first = ensureHumanFromExternal(db, { externalId: 'ext-1', displayName: 'Dev' });
+		const again = ensureHumanFromExternal(db, {
+			externalId: 'ext-1',
+			displayName: '  Dev Renamed '
+		});
+		expect(again.id).toBe(first.id);
+		expect(again.displayName).toBe('Dev Renamed');
+		expect(again.role).toBe('super');
+		expect(listPrincipals(db).filter((p) => p.externalUserId === 'ext-1')).toHaveLength(1);
+	});
+
+	it('falls back to the account id for a blank name and refuses a blank id', () => {
+		const db = testDb();
+		expect(ensureHumanFromExternal(db, { externalId: 'ext-1', displayName: ' ' }).displayName).toBe(
+			'ext-1'
+		);
+		expect(() => ensureHumanFromExternal(db, { externalId: '', displayName: 'X' })).toThrow(
+			ValidationError
+		);
+	});
+
+	it('keeps external ids apart from OIDC subjects', () => {
+		const db = testDb();
+		const viaOidc = ensureHumanFromOidc(db, { subject: 'ext-1', email: '', displayName: 'O' });
+		const viaExternal = ensureHumanFromExternal(db, { externalId: 'ext-1', displayName: 'M' });
+		expect(viaExternal.id).not.toBe(viaOidc.id);
 	});
 });
 

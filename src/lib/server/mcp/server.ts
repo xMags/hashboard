@@ -797,7 +797,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 
 	server.registerTool(
 		'admin_list_users',
-		{ description: 'Admin: every principal with role and sign-in methods (local/OIDC).' },
+		{ description: 'Admin: every principal with role and sign-in methods (local/OIDC/external).' },
 		guard(() =>
 			text(
 				listUsers(db, actor)
@@ -805,7 +805,8 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 						(u) =>
 							`- ${u.displayName} (id: ${u.id}, ${u.kind}, role: ${u.role}` +
 							`${u.username ? `, username: ${u.username}` : ''}` +
-							`${u.hasOidc ? ', oidc' : ''})`
+							`${u.hasOidc ? ', oidc' : ''}` +
+							`${u.hasExternal ? ', external' : ''})`
 					)
 					.join('\n')
 			)

@@ -1,4 +1,5 @@
 import type { Crumb } from '$lib/routes';
+import { signInAddon } from '$lib/server/auth/addon';
 import { db } from '$lib/server/db';
 import { actorOrRedirect } from '$lib/server/guard';
 import { isInstanceAdmin } from '$lib/server/services/access';
@@ -18,6 +19,9 @@ export const load: PageServerLoad = ({ locals }) => {
 	const settings = getInstanceSettings(db);
 	return {
 		crumbs: [{ label: 'Admin' }] satisfies Crumb[],
+		// Names the sign-in add-on's accounts; a principal can still hold one
+		// after the add-on is removed, hence the fallback.
+		externalName: signInAddon()?.name ?? 'External',
 		// A privileged projection: email and role belong on the admin directory.
 		// The invite code hash never leaves the server.
 		users: listUsers(db, actor).map((u) => ({
@@ -29,6 +33,7 @@ export const load: PageServerLoad = ({ locals }) => {
 			username: u.username,
 			hasLocalLogin: u.hasLocalLogin,
 			hasOidc: u.hasOidc,
+			hasExternal: u.hasExternal,
 			ownerId: u.ownerId,
 			createdAt: u.createdAt.toISOString()
 		})),

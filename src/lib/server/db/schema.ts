@@ -40,6 +40,8 @@ export const principals = sqliteTable(
 		displayName: text('display_name').notNull(),
 		email: text('email'),
 		oidcSubject: text('oidc_subject'),
+		/** The account id a human signs in with through the sign-in add-on; see auth/addon.ts. */
+		externalUserId: text('external_user_id'),
 		ownerId: text('owner_id').references((): AnySQLiteColumn => principals.id),
 		role: text('role', { enum: ['user', 'admin', 'super'] })
 			.notNull()
@@ -58,6 +60,7 @@ export const principals = sqliteTable(
 	},
 	(t) => [
 		uniqueIndex('principals_oidc_subject_uq').on(t.oidcSubject),
+		uniqueIndex('principals_external_user_id_uq').on(t.externalUserId),
 		check(
 			'principals_agent_owner_ck',
 			sql`(${t.kind} = 'human' AND ${t.ownerId} IS NULL) OR (${t.kind} = 'agent' AND ${t.ownerId} IS NOT NULL)`

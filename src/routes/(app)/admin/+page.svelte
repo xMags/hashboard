@@ -119,7 +119,11 @@
 							</span>
 							<span class="sub">
 								{user.username ?? user.email ?? '—'}
-								· {[user.hasLocalLogin ? 'password' : null, user.hasOidc ? 'OIDC' : null]
+								· {[
+									user.hasLocalLogin ? 'password' : null,
+									user.hasOidc ? 'OIDC' : null,
+									user.hasExternal ? data.externalName : null
+								]
 									.filter(Boolean)
 									.join(' + ') || 'no sign-in method'}
 							</span>

@@ -62,6 +62,50 @@ export function ensureHumanFromOidc(
 	});
 }
 
+/**
+ * Sign-in through the sign-in add-on: find the human by the service's account
+ * id, or create one. No email is recorded (such services need not share one);
+ * the display name follows the service's profile on every sign-in. Whether the
+ * account may sign in at all is decided before this is called (auth/addon.ts).
+ *
+ * Like the OIDC path, the first human ever becomes the superadmin, decided in
+ * the same transaction as the insert.
+ */
+export function ensureHumanFromExternal(
+	db: Db,
+	args: { externalId: string; displayName: string }
+): Actor {
+	if (!args.externalId) throw new ValidationError('external account id must not be empty');
+	const displayName = args.displayName.trim() || args.externalId;
+	return db.transaction((tx) => {
+		const existing = tx
+			.select()
+			.from(principals)
+			.where(eq(principals.externalUserId, args.externalId))
+			.get();
+		if (existing) {
+			if (existing.displayName === displayName) return existing;
+			return tx
+				.update(principals)
+				.set({ displayName })
+				.where(eq(principals.id, existing.id))
+				.returning()
+				.get()!;
+		}
+		const bootstrap = humanCount(tx) === 0;
+		return tx
+			.insert(principals)
+			.values({
+				kind: 'human',
+				displayName,
+				externalUserId: args.externalId,
+				role: bootstrap ? 'super' : 'user'
+			})
+			.returning()
+			.get();
+	});
+}
+
 /** Agents always belong to the actor's household owner, never to another agent. */
 export function createAgent(db: Db, actor: Actor, args: { displayName: string }): Actor {
 	if (!args.displayName.trim()) throw new ValidationError('agent displayName must not be empty');
@@ -223,7 +267,7 @@ export function unlinkOidcSubject(db: Db, actor: Actor): Actor {
 		.from(localCredentials)
 		.where(eq(localCredentials.principalId, actor.id))
 		.get();
-	if (!creds) {
+	if (!creds && !actor.externalUserId) {
 		throw new ValidationError('cannot remove the only sign-in method; set up a password first');
 	}
 	return db
