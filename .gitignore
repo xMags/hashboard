@@ -36,3 +36,9 @@ vite.config.ts.timestamp-*
 # vendored at install time by scripts/copy-scalar.mjs
 /static/vendor
 
+
+# Instance-specific code, assets and notes (see src/lib/server/auth/addon.ts):
+# private to each deployment, never part of the repository.
+/src/local
+/static/local
+/CLAUDE.local.md

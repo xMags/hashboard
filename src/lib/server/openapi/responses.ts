@@ -64,6 +64,7 @@ export const Principal = pinned<Actor>()(
 		displayName: z.string(),
 		email: z.string().nullable(),
 		oidcSubject: z.string().nullable(),
+		externalUserId: z.string().nullable(),
 		ownerId: z.string().nullable(),
 		role: z.enum(['user', 'admin', 'super']),
 		disabledAt: isoDate.nullable(),
@@ -86,7 +87,8 @@ export const AdminUser = pinned<AdminUserView>()(
 	Principal.extend({
 		username: z.string().nullable(),
 		hasLocalLogin: z.boolean(),
-		hasOidc: z.boolean()
+		hasOidc: z.boolean(),
+		hasExternal: z.boolean()
 	})
 );
 

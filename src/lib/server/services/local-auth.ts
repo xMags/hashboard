@@ -188,7 +188,7 @@ export function setupLocalCredentials(
 
 /** Unlink local login. Guarded: the account must keep at least one way in. */
 export function removeLocalCredentials(db: Db, actor: Actor): void {
-	if (!actor.oidcSubject) {
+	if (!actor.oidcSubject && !actor.externalUserId) {
 		throw new ValidationError('cannot remove the only sign-in method; link an OIDC identity first');
 	}
 	const result = db

@@ -12,6 +12,7 @@ export type AdminUserView = Actor & {
 	username: string | null;
 	hasLocalLogin: boolean;
 	hasOidc: boolean;
+	hasExternal: boolean;
 };
 
 /** The admin directory: every principal plus which sign-in methods it holds. Never the hash. */
@@ -27,7 +28,8 @@ export function listUsers(db: Db, actor: Actor): AdminUserView[] {
 		...r.principal,
 		username: r.username,
 		hasLocalLogin: r.username !== null,
-		hasOidc: r.principal.oidcSubject !== null
+		hasOidc: r.principal.oidcSubject !== null,
+		hasExternal: r.principal.externalUserId !== null
 	}));
 }
 

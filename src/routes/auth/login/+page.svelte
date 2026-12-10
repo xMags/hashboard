@@ -54,6 +54,10 @@
 	}
 
 	const oidcHref = $derived(`/auth/oidc?redirectTo=${encodeURIComponent(data.redirectTo)}`);
+	const addonHref = $derived(
+		data.addon ? `/auth/${data.addon.id}?redirectTo=${encodeURIComponent(data.redirectTo)}` : ''
+	);
+	const delegated = $derived(data.addon !== null || data.oidc !== null);
 	const canSubmit = $derived(username.trim().length > 0 && password.length > 0 && !busy);
 </script>
 
@@ -131,6 +135,16 @@
 				</div>
 			{/if}
 
+			{#if data.addonFailure}
+				<div class="alert alert--danger">
+					<Icon name="warn" />
+					<div>
+						<strong>{data.addonFailure.title}</strong>
+						<span>{data.addonFailure.detail}</span>
+					</div>
+				</div>
+			{/if}
+
 			{#if failure}
 				<div class="alert alert--danger">
 					<Icon name="warn" />
@@ -142,12 +156,20 @@
 				</div>
 			{/if}
 
+			{#if data.addon}
+				<!-- The add-on takes the accent when it is offered: one accent fill
+				     marks the path this instance prefers. -->
+				<a class="btn btn--primary" href={addonHref} rel="external">
+					<Icon name="shield" /> {data.addon.label}
+				</a>
+			{/if}
+
 			{#if data.oidc}
 				<!-- The delegated path holds the screen's one accent fill: that is
 				     the recommendation, encoded in the design rather than written
 				     in a doc. -->
 				<div class="idp">
-					<a class="btn btn--primary" href={oidcHref} rel="external">
+					<a class="btn" class:btn--primary={data.addon === null} href={oidcHref} rel="external">
 						<Icon name="shield" /> Continue with SSO
 					</a>
 					{#if data.oidc.issuerHost}<span class="where">{data.oidc.issuerHost}</span>{/if}
@@ -155,7 +177,7 @@
 			{/if}
 
 			{#if data.local.loginAvailable || data.local.registrationOpen}
-				{#if data.oidc}<div class="divider">or</div>{/if}
+				{#if delegated}<div class="divider">or</div>{/if}
 
 				<form class="form" onsubmit={submit}>
 					<div class="field">
@@ -233,21 +255,22 @@
 				{/if}
 			{/if}
 
-			{#if !data.oidc && !data.local.loginAvailable && !data.local.registrationOpen}
+			{#if !delegated && !data.local.loginAvailable && !data.local.registrationOpen}
 				<div class="alert alert--danger">
 					<Icon name="warn" />
 					<div>
 						<strong>No sign-in method is configured</strong>
 						<span>
-							Set <code>OIDC_ISSUER</code>, <code>OIDC_CLIENT_ID</code> and
-							<code>OIDC_CLIENT_SECRET</code>, or enable local registration.
+							Set <code>OIDC_ISSUER</code>,
+							<code>OIDC_CLIENT_ID</code> and <code>OIDC_CLIENT_SECRET</code>, or enable local
+							registration.
 						</span>
 					</div>
 				</div>
 			{/if}
 		</div>
 
-		{#if data.oidc && !data.local.bootstrap}
+		{#if delegated && !data.local.bootstrap}
 			<p class="footnote">
 				No account is created here — the first sign-in provisions one automatically.
 			</p>

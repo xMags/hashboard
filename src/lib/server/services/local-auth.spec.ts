@@ -10,7 +10,12 @@ import {
 	setupLocalCredentials,
 	verifyLocalLogin
 } from './local-auth';
-import { ensureHumanFromOidc, createAgent, linkOidcSubject } from './principals';
+import {
+	ensureHumanFromExternal,
+	ensureHumanFromOidc,
+	createAgent,
+	linkOidcSubject
+} from './principals';
 import { createSession, verifySession } from './sessions';
 import { updateInstanceSettings } from './settings';
 
@@ -195,5 +200,13 @@ describe('setupLocalCredentials / removeLocalCredentials (linking)', () => {
 		const linked = linkOidcSubject(db, root, { subject: 'root-sub', email: '' });
 		removeLocalCredentials(db, linked);
 		expect(verifyLocalLogin(db, { username: 'root', password: PW })).toBeNull();
+	});
+
+	it('allows removing the password when a external sign-in remains', () => {
+		const db = testDb();
+		const dev = ensureHumanFromExternal(db, { externalId: 'ext-1', displayName: 'Dev' });
+		setupLocalCredentials(db, dev, { username: 'dev', password: PW });
+		removeLocalCredentials(db, dev);
+		expect(verifyLocalLogin(db, { username: 'dev', password: PW })).toBeNull();
 	});
 });
