@@ -8,553 +8,851 @@
 	const enter = $derived(data.signedIn ? routes.overview() : routes.login());
 	const enterLabel = $derived(data.signedIn ? 'Open hashboard' : 'Sign in');
 
-	const repoUrl = 'https://github.com/cryguy/hashboard';
+	const repoUrl = 'https://github.com/xMags/hashboard';
+
+	// The board in the hero. Static copy: the landing page is public and must
+	// never show anything from inside the instance.
+	type Tile = { title: string; label: [string, number]; who?: 'agent' | 'human'; due?: string };
+	const lanes: { name: string; tiles: Tile[] }[] = [
+		{
+			name: 'Backlog',
+			tiles: [
+				{ title: 'Export a board as markdown', label: ['backend', 2] },
+				{ title: 'Keyboard shortcuts for cards', label: ['design', 3], who: 'human' }
+			]
+		},
+		{
+			name: 'In progress',
+			tiles: [
+				{ title: 'Realtime board sync', label: ['backend', 2], who: 'agent', due: 'Dec 18' },
+				{ title: 'Redesign the card page', label: ['design', 3], who: 'human' }
+			]
+		},
+		{
+			name: 'Done',
+			tiles: [
+				{ title: 'Self-hosted fonts', label: ['quick win', 1] },
+				{ title: 'Single sign-on', label: ['backend', 2], who: 'agent' }
+			]
+		}
+	];
 </script>
 
 <svelte:head>
-	<title>hashboard — fast boards, real documents, agents as users</title>
+	<title>hashboard · Boards and documents, for people and agents</title>
 	<meta
 		name="description"
-		content="A self-hosted board app for one box and a handful of people. Fast, markdown-native, and built so AI agents are first-class users rather than an integration."
+		content="A fast, self-hosted board app where every card is a full markdown document and AI agents work alongside people."
 	/>
 </svelte:head>
 
-<header class="mktbar">
-	<a class="wordmark" aria-label="hashboard" href={routes.landing()} style="width:auto">
-		<span class="wm-hash" aria-hidden="true">#</span>Board
-	</a>
-	<nav>
-		<a href="/api/docs" rel="external">API docs</a>
-		<a href="#agents">API &amp; MCP</a>
-		<a href="#selfhost">Self-host</a>
-		<a class="src" href={repoUrl}><Icon name="github" /> Source</a>
-		<!-- Neutral on purpose. The nav is sticky, so an accent fill here would
-		     sit on screen alongside the hero's and the closer's. On a long page
-		     the rule is one accent per VIEWPORT, not one per document. -->
-		<a class="btn btn--sm" href={enter}>{enterLabel}</a>
-	</nav>
-</header>
+<!-- A showpiece like sign-in: always dark, whatever the theme. -->
+<div class="lp" data-theme="dark">
+	<header class="lp-bar">
+		<a class="lp-brand" href={routes.landing()}>
+			{@render mark('lp-grad-bar')}
+			hashboard
+		</a>
+		<nav>
+			<a href="/api/docs" rel="external">API reference</a>
+			<a class="lp-src" href={repoUrl}><Icon name="github" /> Source</a>
+			<a class="lp-go lp-go--sm" href={enter}>{enterLabel}</a>
+		</nav>
+	</header>
 
-<div class="wrap">
-	<div class="hero">
-		<div class="herobrand" aria-hidden="true"><span class="wm-hash">#</span>Board</div>
-		<div class="eyebrow">Self-hosted · SvelteKit + SQLite · one process</div>
-		<h1>Fast boards. Real documents.<br />Agents as users.</h1>
-		<p class="lede">
-			A board app for one box and a handful of people. Trello is sluggish, its card descriptions are
-			crippled markdown, and its API is an afterthought. hashboard fixes those three things and
-			deliberately adds nothing else.
-		</p>
-		<div class="cta">
-			<a class="btn btn--primary" href={enter}>{enterLabel} <Icon name="arrow" /></a>
-			<a class="btn" href="#selfhost">Run your own</a>
-		</div>
-	</div>
-
-	<!-- Three claims, no icons, no cards. Each is a sentence that has to survive
-	     on its own — an icon beside each would be decoration standing in for an
-	     argument. -->
-	<div class="claims">
-		<div>
-			<span class="num">01</span>
-			<h3>Speed over features</h3>
-			<p>
-				Server-rendered, small payloads, no power-up sprawl. Every proposed feature is weighed
-				against whether it makes the board slower to open.
+	<main>
+		<section class="lp-hero">
+			<p class="lp-cap">Self-hosted · Open source</p>
+			<h1>Boards and documents, for people and agents.</h1>
+			<p class="lp-lede">
+				A board app that opens instantly. Every card is a full markdown document, and AI agents work
+				on it beside you, under their own names.
 			</p>
-		</div>
-		<div>
-			<span class="num">02</span>
-			<h3>Descriptions are documents</h3>
-			<p>
-				A card's description is a full markdown document with revisions — and standalone documents
-				live alongside boards, for the things that aren't tasks.
-			</p>
-		</div>
-		<div>
-			<span class="num">03</span>
-			<h3>Agents are principals</h3>
-			<p>
-				Not a webhook, not an integration. An agent is a user with its own identity, its own
-				attribution in the activity feed, and cards assigned to it.
-			</p>
-		</div>
-	</div>
-
-	<section class="band">
-		<div class="two two--wide">
-			<div>
-				<h2 class="bandh">The description is the document</h2>
-				<p class="say">
-					In Trello, a card description is a text box that half-supports markdown and forgets your
-					formatting. Here it's a real document: headings, tables, task lists, code — with a
-					version, a revision history, and its own URL.
-				</p>
-				<p class="say">
-					The same table backs standalone documents, so a spec or a set of notes is a first-class
-					object that doesn't need to pretend to be a task. Both are edited in the same editor,
-					because they're the same thing.
-				</p>
-				<p class="say">
-					You write markdown and see the document: typing <code class="tag-mono">## </code>
-					makes a heading, <code class="tag-mono">- [ ] </code> makes a checkbox, and what gets stored
-					is still markdown.
-				</p>
+			<div class="lp-cta">
+				<a class="lp-go" href={enter}>{enterLabel} {@render arrow()}</a>
+				<a class="lp-quiet" href="#agents">How agents use it</a>
 			</div>
+		</section>
 
-			<div class="panel" style="overflow:hidden">
-				<div class="panel-hd">
-					<h2>Ship the MCP layer</h2>
+		<!-- The product, drawn in its own visual language. Decorative: the copy
+		     above and below says what it shows. -->
+		<div class="lp-shot" aria-hidden="true">
+			<div class="lp-window">
+				<div class="lp-window-hd">
+					<span class="dots"><i></i><i></i><i></i></span>
+					<b>Hashboard roadmap</b>
 					<span class="sp"></span>
-					<span class="tag-mono">v7</span>
+					<span class="pill">Private · Share</span>
+					<span class="pill pill--fill">New card</span>
 				</div>
-				<div style="padding:var(--space-5)">
-					<div class="prose" style="font-size:var(--text-base)">
-						<p>
-							The MCP endpoint is mounted in the same process at <code>/mcp</code> and speaks
-							<strong>stateless streamable HTTP</strong>.
-						</p>
-						<h3 style="margin-top:var(--space-5)">Open questions</h3>
-						<ul class="tasks">
-							<li class="task">
-								<span class="box box--on"><Icon name="check" /></span>
-								<span class="done">Fresh server per POST?</span>
-							</li>
-							<li class="task">
-								<span class="box"></span>
-								<span>Is an OAuth flow ever worth it?</span>
-							</li>
-						</ul>
-						<blockquote style="margin-top:var(--space-4)">One renderer, three surfaces.</blockquote>
-					</div>
+				<div class="lp-lanes">
+					{#each lanes as lane (lane.name)}
+						<div class="lp-lane">
+							<div class="lp-lane-hd">{lane.name} <span>{lane.tiles.length}</span></div>
+							{#each lane.tiles as tile (tile.title)}
+								<div class="lp-tile">
+									<span class="t">{tile.title}</span>
+									<span class="m">
+										<span class="chip"><i class="c{tile.label[1]}"></i>{tile.label[0]}</span>
+										{#if tile.due}<span class="due">{tile.due}</span>{/if}
+										{#if tile.who === 'agent'}<span class="av av--agent">CL</span>{/if}
+										{#if tile.who === 'human'}<span class="av">AD</span>{/if}
+									</span>
+								</div>
+							{/each}
+						</div>
+					{/each}
+				</div>
+				<!-- One card keeps moving on, as work does. -->
+				<div class="lp-tile lp-tile--moving">
+					<span class="t">Rate-limit uploads</span>
+					<span class="m"
+						><span class="chip"><i class="c4"></i>infra</span><span class="av av--agent">CL</span
+						></span
+					>
 				</div>
 			</div>
 		</div>
-	</section>
 
-	<section class="band" id="agents">
-		<div class="two two--wide">
+		<section class="lp-points" aria-label="What it does">
 			<div>
-				<h2 class="bandh">Every URL already speaks markdown</h2>
-				<p class="say">
-					Boards, cards and documents are each one canonical address that serves three renditions. A
-					browser gets the page. An agent gets markdown. A script gets JSON. Append <code
-						class="tag-mono">.md</code
-					> to any URL and read it in a terminal.
-				</p>
-				<p class="say">
-					The <code class="tag-mono">version</code> in the frontmatter is the same one you send back
-					as <code class="tag-mono">baseVersion</code>. If someone saved in between, you get a
-					<code class="tag-mono">409</code> carrying the current version instead of silently clobbering
-					their work.
+				<h2>Opens instantly</h2>
+				<p>
+					Pages load in an instant and stay light. No add-ons and no clutter between you and your
+					work.
 				</p>
 			</div>
+			<div>
+				<h2>Cards are documents</h2>
+				<p>
+					Headings, tables, task lists and code, with a full history. Notes and specs that aren't
+					tasks live alongside the boards.
+				</p>
+			</div>
+			<div>
+				<h2>Agents are teammates</h2>
+				<p>
+					Give an agent its own account, assign it cards, and see its edits and comments signed with
+					its name.
+				</p>
+			</div>
+		</section>
 
-			<div class="term">
-				<div class="term-hd"><i></i> curl</div>
-				<pre><span class="pr">$</span> <span class="cmd"
-						>curl -sH "Authorization: Bearer hb_a3f9c21e…" \
-       https://hashboard.example.com/cards/9f3a2b.md</span
+		<section class="lp-agents" id="agents">
+			<div class="lp-agents-copy">
+				<p class="lp-cap">For agents</p>
+				<h2>Every page is also markdown.</h2>
+				<p>
+					Add <code>.md</code> to the address of any board, card or document and an agent reads it as
+					plain markdown. It writes back through the same API people's pages use, and a stale edit is
+					stopped rather than saved over someone's work.
+				</p>
+				<p>Connect an agent over MCP, or script it against the API.</p>
+				<a class="lp-quiet" href="/api/docs" rel="external"
+					>Read the API reference {@render arrow()}</a
+				>
+			</div>
+
+			<div class="lp-term" aria-label="An example request and its markdown reply">
+				<div class="lp-term-hd">Terminal</div>
+				<pre><span class="p">$</span> <span class="c"
+						>curl -H "Authorization: Bearer hb_…" \
+    https://hb.example.com/cards/9f3a2b.md</span
 					>
 
-<span class="dim">---</span>
-<span class="key">id:</span> 9f3a2b
-<span class="key">type:</span> card
-<span class="key">version:</span> 7
-<span class="key">board:</span> hashboard v1
-<span class="key">assignees:</span> [claude, ren]
-<span class="dim">---</span>
+<span class="d">---</span>
+<span class="k">title:</span> Realtime board sync
+<span class="k">column:</span> In progress
+<span class="k">assignees:</span> [Claude, Ada]
+<span class="k">version:</span> 7
+<span class="d">---</span>
 
-<span class="key"># Ship the MCP layer</span>
+<span class="h"># Realtime board sync</span>
 
-The MCP endpoint is mounted in the same process at
-`/mcp` and speaks stateless streamable HTTP.
+Board state only. Documents stay version-checked.
 
-## Open questions
-
-- [x] Fresh server per POST, or one long-lived instance?
-- [ ] Does claude.ai's connector UI justify OAuth?
-</pre>
+- [x] Card moves appear within 200ms
+- [ ] Choose SSE or WebSocket</pre>
 			</div>
-		</div>
+		</section>
 
-		<div class="two" style="margin-top:var(--space-12)">
-			<div>
-				<h2 class="bandh bandh--sm">Three ways in, one service layer</h2>
-				<dl class="kv" style="margin-top:var(--space-4)">
-					<dt>/api/v1</dt>
-					<dd>REST, bearer-authed, with a generated OpenAPI spec and self-hosted docs.</dd>
-					<dt>/mcp</dt>
-					<dd>Model Context Protocol over streamable HTTP. 25 tools, same auth, same services.</dd>
-					<dt>/llms.txt</dt>
-					<dd>An agent-oriented overview, rendered from the same registry as the spec.</dd>
-				</dl>
-				<p class="say" style="margin-top:var(--space-5);font-size:var(--text-base)">
-					Page loads, REST handlers and MCP tools are all thin adapters over one service layer. A
-					capability can't exist on one surface and be missing from another.
-				</p>
+		<section class="lp-closer">
+			<h2>Your boards, on your own server.</h2>
+			<p>One process and one database file. Back it up by copying it.</p>
+			<div class="lp-cta">
+				<a class="lp-go" href={enter}>{enterLabel} {@render arrow()}</a>
+				<a class="lp-quiet" href={repoUrl}>Run your own</a>
 			</div>
+		</section>
+	</main>
 
-			<div>
-				<h2 class="bandh bandh--sm">Attribution is not a footnote</h2>
-				<div class="panel" style="margin-top:var(--space-4)">
-					<div style="padding:var(--space-2) var(--space-4)">
-						<div class="feed">
-							<div class="ev">
-								<span class="pr pr--agent">CL</span>
-								<span class="txt"
-									><b>claude</b> moved <em>Ship the MCP layer</em> to In progress</span
-								>
-								<span class="when">14:02</span>
-							</div>
-							<div class="ev">
-								<span class="pr pr--agent">CL</span>
-								<span class="txt"><b>claude</b> edited the description · v6 → v7</span>
-								<span class="when">13:58</span>
-							</div>
-							<div class="ev">
-								<span class="pr pr--human">AD</span>
-								<span class="txt"><b>Ada</b> commented</span>
-								<span class="when">13:41</span>
-							</div>
-							<div class="ev">
-								<span class="pr pr--human">RN</span>
-								<span class="txt"><b>Ren</b> created <em>Rate-limit bearer tokens</em></span>
-								<span class="when">11:20</span>
-							</div>
-						</div>
-					</div>
-				</div>
-				<p class="say" style="margin-top:var(--space-4);font-size:var(--text-base)">
-					An agent acts with its owner's permissions but signs its own name. You can always tell who
-					did what, and revoking one token doesn't take a person's account with it.
-				</p>
-			</div>
-		</div>
-	</section>
-
-	<section class="band" id="selfhost">
-		<div class="two two--wide">
-			<div>
-				<h2 class="bandh">One process, one file, one box</h2>
-				<p class="say">
-					SvelteKit behind adapter-node, SQLite in WAL mode, and nothing else to keep alive. No
-					queue, no cache layer, no second service. Back it up with one
-					<code class="tag-mono">VACUUM INTO</code> — no downtime, one consistent file out.
-				</p>
-				<p class="say">
-					Sign-in is yours to choose: delegate it to an OIDC provider you already run, use local
-					accounts with invite-gated registration, or both on the same instance. Agents never use
-					either — they authenticate with bearer tokens, and sessions are humans-only.
-				</p>
-			</div>
-
-			<div class="term">
-				<div class="term-hd"><i></i> deploy</div>
-				<pre><span class="pr">$</span> <span class="cmd">npm run build</span>
-<span class="dim">  vite build → build/</span>
-
-<span class="pr">$</span> <span class="cmd">npm run db:migrate</span>
-<span class="dim">  applied 3 migrations</span>
-
-<span class="pr">$</span> <span class="cmd">node --env-file=.env build/index.js</span>
-<span class="dim">  listening on :3000</span>
-</pre>
-			</div>
-		</div>
-	</section>
-
-	<div class="closer">
-		<h2>It is a board. It does not want to be a platform.</h2>
-		<p>
-			No automations, no power-ups, no plugin marketplace. If it isn't a board, a card, a document
-			or an agent, it probably isn't going in.
-		</p>
-		<div class="cta">
-			<a class="btn btn--primary" href={enter}>{enterLabel} <Icon name="arrow" /></a>
-			<a class="btn" href="/api/docs" rel="external">Read the API docs</a>
-		</div>
-	</div>
-
-	<footer class="mkt">
-		<span class="fbrand"><span class="wm-hash" aria-hidden="true">#</span>Board</span>
+	<footer class="lp-foot">
+		<span class="lp-brand lp-brand--sm">{@render mark('lp-grad-foot')} hashboard</span>
 		<span class="sp"></span>
-		<a href="#agents">API</a>
+		<a href="/api/docs" rel="external">API reference</a>
 		<a href="/llms.txt" rel="external">llms.txt</a>
-		<a class="src" href={repoUrl}><Icon name="github" /> Source</a>
-		<a href={enter}>{enterLabel}</a>
+		<a href={repoUrl}>Source</a>
 	</footer>
 </div>
 
+{#snippet mark(id: string)}
+	<svg class="lp-mark" viewBox="0 0 24 24" aria-hidden="true">
+		<defs>
+			<linearGradient {id} x1="0" y1="0" x2="1" y2="1">
+				<stop offset="0" style="stop-color: var(--mark-1)" />
+				<stop offset=".35" style="stop-color: var(--mark-2)" />
+				<stop offset=".7" style="stop-color: var(--mark-3)" />
+				<stop offset="1" style="stop-color: var(--mark-5)" />
+			</linearGradient>
+		</defs>
+		<path d="M9 3 7 21M17 3l-2 18M4 8.5h16.5M3.5 15.5H20" stroke="url(#{id})" />
+	</svg>
+{/snippet}
+
+{#snippet arrow()}
+	<svg class="lp-arrow" viewBox="0 0 24 24" aria-hidden="true"
+		><path d="M5 12h14M13 6l6 6-6 6" /></svg
+	>
+{/snippet}
+
 <style>
-	/* ------------------------------------------------------------------------
-	   Landing page. This and sign-in are the two places the design rule
-	   "restraint in the chrome buys permission for the mark" pays out — so the
-	   wordmark gets display scale here and the type is still on the same 4px
-	   grid and the same scale as the app. No gradient anywhere except the
-	   mark's hash itself.
-	   --------------------------------------------------------------------- */
-	.mktbar {
+	/* The sign-in page's palette, laid out as a page. Local on purpose: this
+	   screen is always dark and outside the app's flat theme. */
+	.lp {
+		--g-ground: #070a1c;
+		--g-panel: #0d1236;
+		--g-tile: #1a2152;
+		--g-ink: #f2f4ff;
+		--g-ink-soft: #d5dbff;
+		--g-label: #c3cbff;
+		--g-muted: #a2abd4;
+		--g-line: rgb(242 244 255 / 0.1);
+		--g-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+		min-height: 100vh;
+		color: var(--g-ink);
+		background: radial-gradient(50% 40% at 50% 0%, #141c4c 0%, transparent 100%), var(--g-ground);
+		overflow-x: hidden;
+	}
+	.sp {
+		flex: 1;
+	}
+
+	/* ===== Bar ===== */
+	.lp-bar {
 		position: sticky;
 		top: 0;
-		z-index: 40;
+		z-index: 10;
 		display: flex;
 		align-items: center;
-		gap: var(--space-4);
-		padding: var(--space-3) var(--space-6);
-		background: color-mix(in srgb, var(--ground) 88%, transparent);
-		backdrop-filter: blur(10px);
-		border-bottom: 1px solid var(--line);
+		gap: 16px;
+		height: 60px;
+		padding: 0 max(24px, calc((100% - 1072px) / 2));
+		background: rgb(7 10 28 / 0.75);
+		backdrop-filter: blur(14px);
+		border-bottom: 1px solid var(--g-line);
 	}
-	.mktbar nav {
+	.lp-bar nav {
 		display: flex;
 		align-items: center;
-		gap: var(--space-5);
+		gap: 22px;
 		margin-left: auto;
 	}
-	.mktbar nav a {
-		color: var(--ink-2);
+	.lp-bar nav a:not(.lp-go) {
+		color: var(--g-muted);
 		text-decoration: none;
-		font-size: var(--text-base);
+		font-size: 13.5px;
+		transition: color 0.15s ease;
 	}
-	.mktbar nav a:hover {
-		color: var(--ink);
+	.lp-bar nav a:not(.lp-go):hover {
+		color: var(--g-ink);
 	}
-
-	/* Icon.svelte emits an unsized svg by design, so the container sizes it —
-	   and `:global` is mandatory, not stylistic: the svg comes from a child
-	   component, which never carries this component's scoping class, so a bare
-	   `.src svg` matches nothing and the mark falls back to the SVG default of
-	   300×150. In `em` rather than the usual px because this same link appears
-	   twice at two type sizes — the nav's 13.5px and the footer's 12.5px — so
-	   one rule keeps the mark proportional to whichever label it sits beside. */
-	.src {
+	.lp-src {
 		display: inline-flex;
 		align-items: center;
-		gap: var(--space-2);
+		gap: 7px;
 	}
-	.src :global(svg) {
-		width: 1em;
-		height: 1em;
+	.lp-src :global(svg) {
+		width: 15px;
+		height: 15px;
+	}
+	.lp-brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--g-ink);
+		text-decoration: none;
+		font: 700 16px/1 var(--font-ui);
+		letter-spacing: -0.015em;
+	}
+	.lp-brand--sm {
+		font-size: 14px;
+	}
+	.lp-mark {
+		width: 20px;
+		height: 20px;
+		fill: none;
+		stroke-width: 2.6;
+		stroke-linecap: round;
 	}
 
-	.wrap {
-		max-width: 1080px;
-		margin: 0 auto;
-		padding: 0 var(--space-6);
+	/* ===== Buttons ===== */
+	.lp-go {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		height: 48px;
+		padding: 0 20px;
+		border-radius: 8px;
+		background: var(--g-ink);
+		color: var(--g-ground);
+		font: 700 15px/1 var(--font-ui);
+		text-decoration: none;
+		transition:
+			background 0.2s ease,
+			transform 0.1s ease;
+	}
+	.lp-go:hover {
+		background: #fff;
+	}
+	.lp-go:active {
+		transform: translateY(1px);
+	}
+	.lp-go--sm {
+		height: 34px;
+		padding: 0 14px;
+		font-size: 13.5px;
+		font-weight: 600;
+	}
+	.lp-quiet {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--g-label);
+		font-size: 14.5px;
+		font-weight: 500;
+		text-decoration: none;
+		transition: color 0.15s ease;
+	}
+	.lp-quiet:hover {
+		color: var(--g-ink);
+	}
+	.lp-arrow {
+		width: 17px;
+		height: 17px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition: transform 0.2s ease;
+	}
+	.lp-go:hover .lp-arrow,
+	.lp-quiet:hover .lp-arrow {
+		transform: translateX(2px);
+	}
+	.lp :global(a:focus-visible) {
+		outline: 2px solid var(--mark-1);
+		outline-offset: 3px;
+		border-radius: 6px;
 	}
 
-	.hero {
-		text-align: center;
-		padding: var(--space-16) 0 var(--space-12);
-	}
-	.herobrand {
-		font: 700 var(--text-2xl) / 1 var(--font-display);
-		letter-spacing: var(--tracking-display);
-		margin-bottom: var(--space-5);
-	}
-	.eyebrow {
-		font: 600 var(--text-2xs) / 1 var(--font-ui);
-		letter-spacing: var(--tracking-label);
+	.lp-cap {
+		margin: 0;
+		font: 500 11.5px/1.2 var(--font-mono);
+		letter-spacing: 0.16em;
 		text-transform: uppercase;
-		color: var(--ink-3);
-		margin-bottom: var(--space-4);
+		color: var(--g-label);
 	}
-	.hero h1 {
-		font: 600 var(--text-3xl) / 1.06 var(--font-display);
-		letter-spacing: var(--tracking-display);
-		text-wrap: balance;
-		margin-bottom: var(--space-5);
-	}
-	.hero .lede {
-		font: 400 var(--text-md) / var(--leading-prose) var(--font-ui);
-		color: var(--ink-2);
-		max-width: 60ch;
-		margin: 0 auto var(--space-8);
-		text-wrap: pretty;
-	}
-	.cta {
+	.lp-cta {
 		display: flex;
-		gap: var(--space-3);
-		justify-content: center;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 14px 26px;
 	}
 
-	.claims {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: var(--space-8);
-		padding: var(--space-8) 0;
-		border-top: 1px solid var(--line);
-		border-bottom: 1px solid var(--line);
+	/* ===== Hero ===== */
+	.lp-hero {
+		max-width: 1120px;
+		margin: 0 auto;
+		padding: 96px 24px 56px;
+		text-align: center;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		animation: rise 0.7s var(--g-ease) both;
 	}
-	.claims h3 {
-		font: 600 var(--text-md) / 1.3 var(--font-display);
-		letter-spacing: var(--tracking-display);
-		margin-bottom: var(--space-2);
-	}
-	.claims p {
-		color: var(--ink-2);
-		font-size: var(--text-base);
-		line-height: var(--leading-prose);
-		text-wrap: pretty;
-	}
-	.claims .num {
-		font: 400 var(--text-xs) / 1 var(--font-mono);
-		color: var(--ink-3);
-		display: block;
-		margin-bottom: var(--space-3);
-	}
-
-	section.band {
-		padding: var(--space-16) 0;
-		border-bottom: 1px solid var(--line);
-	}
-	/* Classed, not `.band h2`. That tag selector ties with app.css's
-	   `.panel-hd h2` on specificity and wins on source order, so it captured the
-	   heading inside the embedded document preview and rendered it as a 32px
-	   uppercase slab. Page rules must not reach into shared components. */
-	.bandh {
-		font: 600 var(--text-2xl) / 1.14 var(--font-display);
-		letter-spacing: var(--tracking-display);
+	.lp-hero h1 {
+		margin: 22px 0 0;
+		max-width: 20ch;
+		font: 800 clamp(40px, 6.4vw, 76px) / 1.02 var(--font-ui);
+		letter-spacing: -0.04em;
 		text-wrap: balance;
-		margin-bottom: var(--space-4);
-		max-width: 22ch;
 	}
-	.bandh--sm {
-		font-size: var(--text-lg);
-		max-width: none;
+	.lp-lede {
+		margin: 22px 0 0;
+		max-width: 56ch;
+		font-size: 17px;
+		line-height: 1.55;
+		color: var(--g-ink-soft);
+		text-wrap: balance;
 	}
-	.band .say {
-		color: var(--ink-2);
-		font: 400 var(--text-md) / var(--leading-prose) var(--font-ui);
-		max-width: 58ch;
-		text-wrap: pretty;
-	}
-	.band .say + .say {
-		margin-top: var(--space-4);
-	}
-	.two {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: var(--space-10);
-		align-items: start;
-	}
-	.two--wide {
-		grid-template-columns: 0.85fr 1.15fr;
+	.lp-hero .lp-cta {
+		justify-content: center;
+		margin-top: 34px;
 	}
 
-	/* A terminal is machine output, so it is mono by the same rule that keeps
-	   mono out of prose. */
-	.term {
-		background: var(--ground);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-lg);
-		overflow: hidden;
-		box-shadow: var(--elevation);
+	/* ===== Product shot ===== */
+	.lp-shot {
+		position: relative;
+		max-width: 1120px;
+		margin: 0 auto;
+		padding: 0 24px;
+		animation: slide-up 1.1s var(--g-ease) 0.2s both;
 	}
-	.term-hd {
+	.lp-shot::before {
+		content: '';
+		position: absolute;
+		inset: 10% 10% -10%;
+		background: radial-gradient(50% 50% at 50% 50%, rgb(66 99 235 / 0.3), transparent 70%);
+		filter: blur(40px);
+		z-index: 0;
+	}
+	.lp-window {
+		position: relative;
+		z-index: 1;
+		border-radius: 14px;
+		background: linear-gradient(160deg, rgb(255 255 255 / 0.06), transparent 35%), var(--g-panel);
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.08),
+			inset 0 1px 0 rgb(255 255 255 / 0.1),
+			0 50px 100px -30px rgb(0 0 0 / 0.8);
+		padding: 0 0 22px;
+		overflow: hidden;
+	}
+	.lp-window-hd {
 		display: flex;
 		align-items: center;
-		gap: var(--space-2);
-		padding: var(--space-2) var(--space-3);
-		background: var(--raised);
-		border-bottom: 1px solid var(--line);
-		font: 400 var(--text-2xs) / 1 var(--font-mono);
-		color: var(--ink-3);
+		gap: 12px;
+		height: 56px;
+		padding: 0 22px;
+		border-bottom: 1px solid var(--g-line);
+		font-size: 14px;
 	}
-	.term-hd i {
-		width: 8px;
-		height: 8px;
-		border-radius: var(--radius-full);
-		background: var(--line-strong);
+	.lp-window-hd b {
+		font-weight: 600;
 	}
-	.term pre {
+	.dots {
+		display: flex;
+		gap: 6px;
+		margin-right: 6px;
+	}
+	.dots i {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background: rgb(242 244 255 / 0.14);
+	}
+	.pill {
+		display: inline-flex;
+		align-items: center;
+		height: 30px;
+		padding: 0 12px;
+		border-radius: 6px;
+		font-size: 12.5px;
+		font-weight: 500;
+		color: var(--g-ink-soft);
+		box-shadow: inset 0 0 0 1px rgb(242 244 255 / 0.16);
+	}
+	.pill--fill {
+		background: #4263eb;
+		color: #fff;
+		box-shadow: none;
+		font-weight: 600;
+	}
+	.lp-lanes {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 14px;
+		padding: 20px 22px 0;
+	}
+	.lp-lane {
+		border-radius: 10px;
+		padding: 4px 8px 8px;
+		background: rgb(255 255 255 / 0.03);
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		min-height: 300px;
+	}
+	.lp-lane-hd {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		height: 36px;
+		padding: 0 6px;
+		font-size: 13px;
+		font-weight: 600;
+	}
+	.lp-lane-hd span {
+		font-weight: 400;
+		font-size: 12px;
+		color: var(--g-muted);
+	}
+	.lp-tile {
+		display: flex;
+		flex-direction: column;
+		gap: 9px;
+		padding: 11px 12px;
+		border-radius: 8px;
+		background: var(--g-tile);
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+	}
+	.lp-tile .t {
+		font-size: 13.5px;
+		font-weight: 500;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.lp-tile .m {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 12px;
+		color: var(--g-muted);
+	}
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		height: 20px;
+		padding: 0 7px 0 6px;
+		border-radius: 5px;
+		background: rgb(242 244 255 / 0.07);
+		color: var(--g-ink-soft);
+	}
+	.chip i {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+	}
+	.c1 {
+		background: var(--mark-1);
+	}
+	.c2 {
+		background: var(--mark-2);
+	}
+	.c3 {
+		background: var(--mark-3);
+	}
+	.c4 {
+		background: var(--mark-5);
+	}
+	.av {
+		margin-left: auto;
+		width: 20px;
+		height: 20px;
+		border-radius: 50%;
+		display: grid;
+		place-items: center;
+		font-size: 9px;
+		font-weight: 600;
+		background: #2a3678;
+		color: #cdd5ff;
+	}
+	.av--agent {
+		border-radius: 5px;
+		background: #4a2f1e;
+		color: #ffc79e;
+	}
+
+	/* The moving card: from the foot of "In progress" to the foot of "Done",
+	   lifted while it travels. Placed in the window's coordinates: window
+	   padding 22 + lane padding 8, under the lane header and two cards. */
+	.lp-tile--moving {
+		position: absolute;
+		top: 281px; /* header 56 + lanes 20 + lane 4 + title 36 + 8, then two 71px cards and gaps */
+		left: calc(22px + (100% - 44px - 28px) / 3 + 14px + 8px);
+		width: calc((100% - 44px - 28px) / 3 - 16px);
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.14),
+			0 18px 30px rgb(0 0 0 / 0.45);
+		background: #222a63;
+		animation: travel 6s var(--g-ease) 1.4s infinite both;
+	}
+
+	/* ===== Points: one box, three columns ===== */
+	.lp-points {
+		max-width: 1072px;
+		margin: 88px auto 0;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		border: 1px solid var(--g-line);
+		border-radius: 12px;
+		background: rgb(255 255 255 / 0.02);
+	}
+	.lp-points > div {
+		padding: 26px 28px 28px;
+	}
+	.lp-points > div + div {
+		border-left: 1px solid var(--g-line);
+	}
+	.lp-points h2 {
 		margin: 0;
-		padding: var(--space-4);
-		font: 400 var(--text-xs) / 1.75 var(--font-mono);
-		color: var(--ink-2);
+		font: 600 16px/1.3 var(--font-ui);
+		letter-spacing: -0.01em;
+	}
+	.lp-points p {
+		margin: 8px 0 0;
+		font-size: 14px;
+		line-height: 1.6;
+		color: var(--g-muted);
+	}
+
+	/* ===== Agents ===== */
+	.lp-agents {
+		max-width: 1072px;
+		margin: 120px auto 0;
+		padding: 0 0;
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+		gap: 56px;
+		align-items: center;
+	}
+	.lp-agents-copy h2 {
+		margin: 16px 0 0;
+		font: 800 40px/1.08 var(--font-ui);
+		letter-spacing: -0.035em;
+	}
+	.lp-agents-copy p:not(.lp-cap) {
+		margin: 16px 0 0;
+		font-size: 15.5px;
+		line-height: 1.65;
+		color: var(--g-ink-soft);
+	}
+	.lp-agents-copy .lp-quiet {
+		margin-top: 22px;
+	}
+	.lp-agents-copy code {
+		padding: 1px 6px;
+		border-radius: 4px;
+		background: rgb(242 244 255 / 0.08);
+		font: 500 0.88em var(--font-mono);
+		color: var(--g-ink);
+	}
+	.lp-term {
+		border-radius: 12px;
+		background: #05071a;
+		box-shadow:
+			inset 0 0 0 1px rgb(255 255 255 / 0.08),
+			0 40px 80px -30px rgb(0 0 0 / 0.8);
+		overflow: hidden;
+	}
+	.lp-term-hd {
+		height: 38px;
+		display: flex;
+		align-items: center;
+		padding: 0 16px;
+		border-bottom: 1px solid var(--g-line);
+		font: 500 11px/1 var(--font-mono);
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--g-muted);
+	}
+	.lp-term pre {
+		margin: 0;
+		padding: 18px 20px 20px;
+		font: 400 13px/1.65 var(--font-mono);
+		color: var(--g-ink-soft);
 		overflow-x: auto;
 	}
-	.term :global(.cmd) {
-		color: var(--ink);
+	.lp-term .p {
+		color: var(--mark-1);
 	}
-	.term :global(.pr) {
-		color: var(--accent);
-		display: inline;
-		width: auto;
-		height: auto;
-		background: none;
-		border: none;
-		font: inherit;
+	.lp-term .c {
+		color: var(--g-ink);
 	}
-	.term :global(.dim) {
-		color: var(--ink-3);
+	.lp-term .d {
+		color: var(--g-muted);
 	}
-	.term :global(.key) {
-		color: var(--ink);
+	.lp-term .k {
+		color: #b8a4ff;
+	}
+	.lp-term .h {
+		color: var(--g-ink);
+		font-weight: 700;
 	}
 
-	.kv {
-		display: grid;
-		grid-template-columns: max-content 1fr;
-		gap: var(--space-2) var(--space-5);
-		font-size: var(--text-base);
-	}
-	.kv dt {
-		font: 400 var(--text-xs) / 1.7 var(--font-mono);
-		color: var(--ink-3);
-	}
-	.kv dd {
-		margin: 0;
-		color: var(--ink-2);
-		line-height: var(--leading-ui);
-	}
-
-	.closer {
+	/* ===== Closer and footer ===== */
+	.lp-closer {
+		max-width: 1072px;
+		margin: 120px auto 0;
+		padding: 64px 24px;
 		text-align: center;
-		padding: var(--space-16) 0;
+		border-radius: 16px;
+		background: radial-gradient(60% 80% at 50% 0%, rgb(66 99 235 / 0.22), transparent 70%), #19226a;
+		box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
 	}
-	.closer h2 {
-		font: 600 var(--text-2xl) / 1.15 var(--font-display);
-		letter-spacing: var(--tracking-display);
-		margin-bottom: var(--space-4);
+	.lp-closer h2 {
+		margin: 0;
+		font: 800 clamp(30px, 4vw, 44px) / 1.08 var(--font-ui);
+		letter-spacing: -0.035em;
+		text-wrap: balance;
 	}
-	.closer p {
-		color: var(--ink-2);
-		max-width: 52ch;
-		margin: 0 auto var(--space-6);
-		line-height: var(--leading-prose);
-		text-wrap: pretty;
+	.lp-closer p {
+		margin: 14px 0 0;
+		font-size: 16px;
+		color: var(--g-ink-soft);
 	}
-
-	footer.mkt {
-		padding: var(--space-8) 0 var(--space-12);
-		border-top: 1px solid var(--line);
+	.lp-closer .lp-cta {
+		justify-content: center;
+		margin-top: 28px;
+	}
+	.lp-foot {
+		max-width: 1072px;
+		margin: 0 auto;
+		padding: 40px 0 48px;
 		display: flex;
 		align-items: center;
-		gap: var(--space-4);
-		color: var(--ink-3);
-		font-size: var(--text-sm);
+		gap: 24px;
+		font-size: 13px;
 	}
-	footer.mkt .fbrand {
-		font: 600 var(--text-sm) / 1 var(--font-display);
-		letter-spacing: var(--tracking-display);
-		color: var(--ink-2);
-	}
-	footer.mkt a {
-		color: var(--ink-2);
+	.lp-foot a {
+		color: var(--g-muted);
 		text-decoration: none;
 	}
-	footer.mkt a:hover {
-		color: var(--accent);
+	.lp-foot a:hover {
+		color: var(--g-ink);
 	}
 
-	@media (max-width: 900px) {
-		.claims,
-		.two,
-		.two--wide {
-			grid-template-columns: 1fr;
-			gap: var(--space-6);
+	/* ===== Motion ===== */
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(16px);
+		}
+	}
+	@keyframes slide-up {
+		from {
+			opacity: 0;
+			transform: translateY(60px);
+		}
+	}
+	@keyframes travel {
+		0% {
+			opacity: 0;
+			transform: none;
+		}
+		8%,
+		22% {
+			opacity: 1;
+			transform: none;
+		}
+		30% {
+			opacity: 1;
+			transform: translateY(-6px) scale(1.03) rotate(-1.5deg);
+		}
+		62% {
+			opacity: 1;
+			transform: translate(calc(100% + 30px), -6px) scale(1.03) rotate(-1.5deg);
+		}
+		72%,
+		90% {
+			opacity: 1;
+			transform: translate(calc(100% + 30px), 0);
+		}
+		100% {
+			opacity: 0;
+			transform: translate(calc(100% + 30px), 0);
+		}
+	}
+
+	/* ===== Narrow screens ===== */
+	@media (max-width: 1120px) {
+		.lp-points,
+		.lp-agents,
+		.lp-closer,
+		.lp-foot {
+			margin-left: 24px;
+			margin-right: 24px;
+		}
+	}
+	@media (max-width: 860px) {
+		.lp-bar nav a:not(.lp-go) {
+			display: none;
+		}
+		.lp-hero {
+			padding-top: 64px;
+		}
+		.lp-lede {
+			font-size: 16px;
+		}
+		/* On a phone the board shows its middle column, as the app does. */
+		.lp-lanes {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.lp-lane:not(:nth-child(2)) {
+			display: none;
+		}
+		.lp-lane {
+			min-height: 0;
+		}
+		.lp-window-hd .pill:not(.pill--fill) {
+			display: none;
+		}
+		.lp-tile--moving {
+			display: none;
+		}
+		.lp-points {
+			grid-template-columns: minmax(0, 1fr);
+			margin-top: 56px;
+		}
+		.lp-points > div + div {
+			border-left: 0;
+			border-top: 1px solid var(--g-line);
+		}
+		.lp-agents {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 32px;
+			margin-top: 80px;
+		}
+		.lp-agents-copy h2 {
+			font-size: 32px;
+		}
+		.lp-term pre {
+			padding: 16px;
+			font-size: 11.5px;
+			white-space: pre-wrap;
+		}
+		.dots {
+			display: none;
+		}
+		.lp-window-hd {
+			white-space: nowrap;
+		}
+		.lp-closer {
+			margin-top: 80px;
+			padding: 48px 22px;
+		}
+		.lp-foot {
+			flex-wrap: wrap;
+			gap: 14px 20px;
+		}
+		.lp-foot .sp {
+			flex-basis: 100%;
+			height: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.lp-hero,
+		.lp-shot,
+		.lp-tile--moving {
+			animation: none !important;
+		}
+		.lp-go,
+		.lp-arrow {
+			transition: none;
 		}
 	}
 </style>
