@@ -26,11 +26,20 @@ body {
   background: var(--ground);
   color: var(--ink);
   font: 400 var(--text-base)/var(--leading-ui) var(--font-ui);
-  /* cv11: single-storey a is off; ss01 open digits. */
-  font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+/* Inter's letterforms: cv11 single-storey a, ss01 open digits. Set on every
+   element, not inherited from body: the `font` shorthand, used all over this
+   sheet and the components, resets font-feature-settings to normal on the
+   element that declares it, so inheritance alone left most text without them.
+   !important is what lets one rule outrank every shorthand. Code keeps the
+   mono font's own glyphs, and the editor keeps ligatures off (ProseMirror
+   needs one glyph per character to place the caret). */
+*, ::before, ::after { font-feature-settings: 'cv11', 'ss01' !important; }
+:is(code, pre, kbd, .mdsource), :is(code, pre, kbd) * { font-feature-settings: normal !important; }
+.ProseMirror, .ProseMirror * { font-feature-settings: 'cv11', 'ss01', 'liga' 0 !important; }
+.ProseMirror :is(code, pre), .ProseMirror :is(code, pre) * { font-feature-settings: 'liga' 0 !important; }
 /* Tabular figures only where numbers stack or tick: times, counts, badges.
    Not page-wide, because in Inter the feature also widens the hyphen, which
    spaces out every hyphenated word ("sign - in"). */
@@ -108,7 +117,7 @@ button { font: inherit; }
    shows its ON state in the wash, same vocabulary as the rail's current page. */
 .btn--ghost[aria-pressed="true"] { background: var(--accent-wash); color: var(--accent); }
 
-.btn--sm { height: var(--control-h-sm); padding: 0 10px; font-size: var(--text-sm); }
+.btn--sm { height: var(--control-h-sm); padding: 0 10px; }
 /* Square, for an icon on its own. Carries an aria-label via <Icon label>. */
 .btn--icon { width: var(--control-h); padding: 0; }
 .btn--sm.btn--icon { width: var(--control-h-sm); }
@@ -170,7 +179,7 @@ button { font: inherit; }
   padding: 0 var(--space-4);
   border-bottom: 1px solid var(--line);
 }
-.panel-hd h2 { font: 600 var(--text-base)/1.2 var(--font-ui); color: var(--ink); }
+.panel-hd h2 { font: 600 13px/1.2 var(--font-ui); color: var(--ink); }
 .sp { flex: 1; }
 
 .alert {
@@ -198,7 +207,7 @@ button { font: inherit; }
    way around and the account. Under 800px a slim top bar appears and the
    sidebar becomes a drawer behind it (§15).
    ------------------------------------------------------------------------ */
-.app { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+.app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
 .app--anon { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
 
 /* Sticky offsets (the doc bar, the doc and card side rails) are measured from
@@ -277,8 +286,15 @@ button { font: inherit; }
 .rail > a .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rail > a .n { margin-left: auto; font-size: var(--text-xs); color: var(--ink-3); }
 .rail .dot { width: 8px; height: 8px; border-radius: 2px; flex: 0 0 auto; margin: 0 4px; }
+/* The wordmark is a link in the rail but not a nav row: it must outrank
+   `.rail > a`, which would otherwise give it the rows' size, weight and grey. */
+.rail > a.rail-mark {
+  height: auto; padding: 4px 8px 14px; gap: 8px;
+  font: 600 15px/22px var(--font-ui); letter-spacing: -.01em;
+  color: var(--ink); background: none;
+}
 
-.search { position: relative; margin-bottom: var(--space-3); }
+.search { position: relative; margin-bottom: 10px; }
 .search .input { height: 32px; padding-left: 32px; padding-right: 28px; background: var(--surface); border-color: var(--line-strong); }
 .search .input:hover { border-color: var(--line-control); }
 /* Direct child only: the typeahead dropdown also lives inside the form, and
@@ -401,8 +417,13 @@ main { min-width: 0; }
    ------------------------------------------------------------------------ */
 .boardbar {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
-  padding: var(--space-5) var(--space-8) var(--space-4);
+  padding: 18px 28px var(--space-4);
 }
+/* Page-level actions are full-size controls, whatever size the component
+   that renders them asks for (ShareMenu, Menu triggers). */
+.boardbar .btn, .docbar .btn, .page-hd .btn { height: var(--control-h); padding: 0 12px; }
+.boardbar .btn--icon, .docbar .btn--icon, .page-hd .btn--icon { width: var(--control-h); padding: 0; }
+.boardbar .pr { width: 26px; height: 26px; font-size: 11px; }
 .boardbar-title { flex: 1 1 320px; min-width: 0; }
 .boardbar h1 {
   font: 600 var(--text-xl)/1.25 var(--font-ui);
@@ -417,7 +438,7 @@ main:has(> .board) { display: flex; flex-direction: column; min-height: 100vh; }
 .app--anon main:has(> .board) { min-height: calc(100vh - var(--topbar-h)); }
 .board {
   display: flex; align-items: flex-start; gap: var(--space-3);
-  padding: var(--space-1) var(--space-8) var(--space-8);
+  padding: var(--space-1) 28px 28px;
   overflow-x: auto;
   flex: 1; min-height: 0;
 }
@@ -427,7 +448,7 @@ main:has(> .board) { display: flex; flex-direction: column; min-height: 100vh; }
 .lanes { display: flex; align-items: stretch; gap: var(--space-3); }
 /* Overflowing flex content ignores the container's end padding; this keeps
    the same gutter after the last column as before the first. */
-.board::after { content: ''; flex: 0 0 calc(var(--space-8) - var(--space-3)); align-self: stretch; }
+.board::after { content: ''; flex: 0 0 calc(28px - var(--space-3)); align-self: stretch; }
 .col {
   width: 284px; flex: 0 0 284px;
   background: var(--raised);
@@ -440,13 +461,13 @@ main:has(> .board) { display: flex; flex-direction: column; min-height: 100vh; }
 [data-theme="dark"] .col { background: rgba(255, 255, 255, .025); }
 .col-hd {
   display: flex; align-items: center; gap: var(--space-2);
-  height: 40px; padding: 0 4px 0 var(--space-2);
+  height: 38px; padding: 0 4px 0 var(--space-2);
 }
-.col-hd h3 { font: 600 var(--text-base)/1 var(--font-ui); color: var(--ink); }
+.col-hd h3 { font: 600 13px/1 var(--font-ui); color: var(--ink); }
 .col-hd .n { font-size: var(--text-xs); color: var(--ink-3); }
 .col-body { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding: 2px; margin: -2px; }
 .col-ft { padding-top: var(--space-1); }
-.col-ft .btn { width: 100%; justify-content: flex-start; color: var(--ink-3); }
+.col-ft .btn { width: 100%; height: var(--control-h); padding: 0 var(--space-2); justify-content: flex-start; color: var(--ink-3); }
 .col-ft .btn:hover { color: var(--ink); }
 
 .card {
@@ -546,7 +567,7 @@ div.addcol { display: block; cursor: default; }
 /* Section titles inside a card or document: plain, sentence case. */
 .sectlabel {
   display: flex; align-items: center; gap: var(--space-2);
-  font: 600 var(--text-base)/1.2 var(--font-ui);
+  font: 600 13px/1.2 var(--font-ui);
   color: var(--ink);
   margin-bottom: var(--space-3);
 }
@@ -702,8 +723,8 @@ div.addcol { display: block; cursor: default; }
   display: inline-flex; align-items: center; gap: 5px;
   height: 20px; padding: 0 7px 0 6px;
   background: var(--surface-2);
-  border-radius: var(--radius-xs);
-  font: 500 var(--text-xs)/1 var(--font-ui);
+  border-radius: 5px;
+  font: 400 var(--text-xs)/1 var(--font-ui);
   color: var(--ink-2);
   white-space: nowrap;
 }
@@ -808,7 +829,7 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
   position: sticky; top: var(--topbar-h); z-index: 30;
 }
 .doctitle {
-  font: 600 28px/1.25 var(--font-ui);
+  font: 600 32px/1.2 var(--font-ui);
   letter-spacing: -.022em;
   color: var(--ink); background: transparent; border: 1px solid transparent;
   border-radius: var(--radius-sm); padding: 2px var(--space-2); margin-left: -9px;

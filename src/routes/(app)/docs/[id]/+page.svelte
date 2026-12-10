@@ -470,6 +470,12 @@
 </Dialog>
 
 <style>
+	/* The rail's headings are quiet labels, not section titles. */
+	aside .sectlabel {
+		font: 500 var(--text-xs) / 1.2 var(--font-ui);
+		color: var(--ink-3);
+		margin-bottom: 10px;
+	}
 	.doctitle-h {
 		margin: 0;
 	}
