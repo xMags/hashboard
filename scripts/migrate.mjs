@@ -8,6 +8,8 @@
 // This mirrors applyMigrations in src/lib/server/db/client.ts (which a
 // production install can't run; it's TypeScript); keep the two in sync.
 import Database from 'better-sqlite3';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 
@@ -17,6 +19,8 @@ if (!url) {
 	process.exit(1);
 }
 
+// Same as createDb: SQLite won't create the database's folder (data/ by default).
+if (url !== ':memory:') mkdirSync(dirname(url), { recursive: true });
 const client = new Database(url);
 client.pragma('journal_mode = WAL');
 // OFF, and explicitly so: better-sqlite3 compiles SQLite with enforcement on

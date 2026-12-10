@@ -9,8 +9,11 @@ build
 *.db
 *.db-wal
 *.db-shm
+# Local data: the dev database and attachment files (the image's own data
+# lives on the /data volume, never in the build context).
+data
 static/vendor
 Dockerfile
 compose.yaml
 .dockerignore
-ecosystem.config.cjs
+deploy

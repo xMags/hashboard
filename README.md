@@ -53,12 +53,12 @@ on a LAN address, this is why: put TLS in front or test on `localhost`.
 
 ## Supervision (pm2)
 
-`ecosystem.config.cjs` runs the production build under [pm2](https://pm2.keymetrics.io/)
+`deploy/pm2.config.cjs` runs the production build under [pm2](https://pm2.keymetrics.io/)
 (restart on crash, start on boot):
 
 ```sh
 npm ci && npm run build
-pm2 start ecosystem.config.cjs
+pm2 start deploy/pm2.config.cjs
 pm2 save          # persist across reboots (once: pm2 startup)
 ```
 

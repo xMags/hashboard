@@ -1,4 +1,6 @@
 import Database from 'better-sqlite3';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 import type { RunResult } from 'better-sqlite3';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
@@ -18,6 +20,9 @@ type SqliteClient = InstanceType<typeof Database>;
 export function createDb(
 	url: string
 ): BetterSQLite3Database<typeof schema> & { $client: SqliteClient } {
+	// SQLite creates a missing database file but not its folder, and the
+	// default DATABASE_URL lives in data/, which a fresh clone doesn't have.
+	if (url !== ':memory:') mkdirSync(dirname(url), { recursive: true });
 	const client = new Database(url);
 	// SQLite enforces neither by default; both are per-connection settings.
 	client.pragma('journal_mode = WAL');
