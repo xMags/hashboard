@@ -131,6 +131,17 @@ Live-ish, not real-time: autosave with last-write-wins plus a conflict warning (
 
 If live sync is ever added, it is scoped to **board state only** (card positions, columns, card metadata) — those mutations are atomic, server-authoritative actions with no read-modify-write gap, so broadcasting them can't corrupt anyone's in-flight intent. Doc content stays version-gated regardless.
 
+### Visual design
+
+Redesigned 2026-12-11 from a hi-fi prototype the author approved; follow it rather than reintroducing the old look.
+
+- **Flat and quiet.** One sans (Inter, `@fontsource-variable/inter`) for all UI and prose; JetBrains Mono only for code, `kbd` and raw secrets (token values). No uppercase labels, no mono for counts or dates, no raised "3D" buttons. Sentence-case headings; plain, user-facing copy (no API paths or schema terms in the UI; those live in `/api/docs` and `/llms.txt`).
+- **Tokens are the only source of colour and size** (`lib/styles/tokens.css`, dark and light under `[data-theme]`); `app.css` and components read semantic tokens only. One blue accent, the same hue in both themes (`--accent` for text/links, `--accent-fill` with white for primary buttons); red (`--alert`) is reserved for conflicts, errors and destructive actions. Contrast was measured, not guessed; the comments in `tokens.css` carry the ratios, so re-measure when changing a colour.
+- **Tabular figures are scoped**, not page-wide (`time`, `.badge`, `.count`, `.n`, `.when`, `.savestate`): in Inter `tnum` also widens the hyphen, which spaces out every hyphenated word.
+- **Shell:** a 240px sidebar holds the wordmark, search, Home, Documents, the board list, Agents, Settings and the account menu (theme, API reference, sign out). There is no desktop top bar; phones get a slim bar and the sidebar becomes a drawer. Settings is one tab row (`SettingsTabs`) over Labels, API tokens and Admin.
+- **Recurring patterns:** humans are round avatars, agents rounded squares; labels are named chips (dot + name), never bare colour bars; sharing is always the one `ShareMenu` ("Private · Share" button with the four modes and copy-link actions); save state is a dot and a word, version numbers only in History. Board columns share the height of the tallest one; on phones a board shows one column at a time behind tabs. A card's comments and activity are one oldest-first timeline (`Timeline`).
+- The landing page (`routes/+page.svelte`) predates the redesign and has not been restyled; it inherits the new tokens.
+
 ### Deployment context
 
 Self-hosted, single node, behind any TLS-terminating reverse proxy. The README owns the operational contract: `ORIGIN` (OIDC `redirect_uri`), `ADDRESS_HEADER`/`XFF_DEPTH` (real client IPs, which the rate limiters key on), TLS mandatory in production (the session cookie is `Secure`, so plain HTTP silently breaks sign-in), pm2 or Docker for supervision — never more than one process — and the two-part backup (database snapshot first, then the attachments directory). OIDC is provider-agnostic and optional: point the three `OIDC_*` vars at any standard IdP, or run on local accounts alone.
