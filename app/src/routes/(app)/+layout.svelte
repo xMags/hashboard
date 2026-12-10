@@ -6,6 +6,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import Menu from '$lib/components/Menu.svelte';
 	import Palette from '$lib/components/Palette.svelte';
+	import TabBar from '$lib/components/TabBar.svelte';
 	import { initials } from '$lib/format';
 	import { boardHue } from '$lib/labels';
 	import { createSearcher, type SearchResults } from '$lib/search-client';
@@ -18,13 +19,6 @@
 	let searchInput = $state<HTMLInputElement | null>(null);
 	let identityOpen = $state(false);
 	let paletteOpen = $state(false);
-	let railOpen = $state(false);
-
-	// The drawer never survives a navigation; you opened it to go somewhere.
-	$effect(() => {
-		void page.url.pathname;
-		railOpen = false;
-	});
 
 	// --- sidebar typeahead ------------------------------------------------
 	let searchQuery = $state('');
@@ -99,8 +93,8 @@
 		// the document editor, where `/` is just a slash.
 		if (target?.matches('input, textarea, select, [contenteditable="true"]')) return;
 		event.preventDefault();
-		// The sidebar is a drawer on small screens, so its input may be off
-		// screen; the palette carries search there instead.
+		// The sidebar is hidden on small screens (the tab bar replaces it), so
+		// its input may be off screen; the palette carries search there instead.
 		if (
 			searchInput &&
 			searchInput.offsetParent !== null &&
@@ -144,6 +138,24 @@
 		<Icon name="sun" /> Light
 		{#if theme === 'light'}<Icon name="check" />{/if}
 	</button>
+{/snippet}
+
+<!-- The account menu's items, shared by the sidebar and the phone tab bar.
+     The tab bar has no Settings row of its own, so its menu carries one. -->
+{#snippet accountItems(withSettings: boolean)}
+	{#if withSettings}
+		<a href={routes.labels()}><Icon name="settings" /> Settings</a>
+		<hr />
+	{/if}
+	{@render themeControls()}
+	<hr />
+	<a href="/api/docs" rel="external"><Icon name="code" /> API reference</a>
+	<a href="/llms.txt" rel="external"><Icon name="info" /> llms.txt</a>
+	<hr />
+	<!-- POST, so a cross-origin link cannot sign the user out. -->
+	<form class="signout" method="POST" action="/auth/logout">
+		<button type="submit" class="danger"><Icon name="logout" /> Sign out</button>
+	</form>
 {/snippet}
 
 {#snippet mark()}
@@ -192,16 +204,9 @@
 			</a>
 		</header>
 	{:else}
-		<!-- Small screens only: the sidebar becomes a drawer behind this bar. -->
+		<!-- Small screens only: the mark and search. The way around is the tab
+		     bar at the bottom, which replaces the sidebar there. -->
 		<header class="topbar mbar">
-			<button
-				class="btn btn--ghost btn--icon"
-				onclick={() => (railOpen = !railOpen)}
-				aria-expanded={railOpen}
-				aria-controls="rail"
-			>
-				<Icon name="menu" label="Menu" />
-			</button>
 			<a class="wordmark" href={routes.overview()}
 				>{@render mark()}<span class="wm-word">hashboard</span></a
 			>
@@ -212,13 +217,8 @@
 		</header>
 	{/if}
 
-	{#if railOpen}
-		<!-- Behind the drawer, above the page; closes on any outside tap. -->
-		<div class="railscrim" onpointerdown={() => (railOpen = false)} aria-hidden="true"></div>
-	{/if}
-
 	{#if data.me && data.rail}
-		<nav class="rail" class:rail--open={railOpen} id="rail" aria-label="Main">
+		<nav class="rail" aria-label="Main">
 			<a class="wordmark rail-mark" href={routes.overview()}
 				>{@render mark()}<span class="wm-word">hashboard</span></a
 			>
@@ -325,18 +325,19 @@
 						</button>
 					{/snippet}
 
-					{@render themeControls()}
-					<hr />
-					<a href="/api/docs" rel="external"><Icon name="code" /> API reference</a>
-					<a href="/llms.txt" rel="external"><Icon name="info" /> llms.txt</a>
-					<hr />
-					<!-- POST, so a cross-origin link cannot sign the user out. -->
-					<form class="signout" method="POST" action="/auth/logout">
-						<button type="submit" class="danger"><Icon name="logout" /> Sign out</button>
-					</form>
+					{@render accountItems(false)}
 				</Menu>
 			</div>
 		</nav>
+
+		<TabBar
+			me={data.me}
+			boards={data.rail.boards}
+			inboxCount={data.rail.inboxCount}
+			settingsCurrent={inSettings}
+		>
+			{#snippet account()}{@render accountItems(true)}{/snippet}
+		</TabBar>
 	{/if}
 
 	<main>

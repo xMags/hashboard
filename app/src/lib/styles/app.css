@@ -204,8 +204,8 @@ button { font: inherit; }
 /* ---------------------------------------------------------------------------
    3. APP SHELL: sidebar + main
    On desktop there is no top bar: the sidebar carries the mark, search, the
-   way around and the account. Under 800px a slim top bar appears and the
-   sidebar becomes a drawer behind it (§15).
+   way around and the account. Under 800px a slim top bar (mark, search)
+   appears and a bottom tab bar replaces the sidebar (§15, TabBar.svelte).
    ------------------------------------------------------------------------ */
 .app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
 .app--anon { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
@@ -229,7 +229,7 @@ button { font: inherit; }
   background: var(--ground);
   border-bottom: 1px solid var(--line);
 }
-.mbar { display: none; padding-left: var(--space-2); }
+.mbar { display: none; }
 
 /* The wordmark: the gradient hash and the name. The hash is the one element
    in the product allowed to carry the brand gradient. */
@@ -1134,7 +1134,7 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
    token that could not be revoked. Bottom-centre so it never covers the rail
    or the metadata sidebar.                                                   */
 .toasts {
-  position: fixed; left: 50%; bottom: var(--space-6); z-index: 90;
+  position: fixed; left: 50%; bottom: calc(var(--space-6) + var(--tabbar-h, 0px)); z-index: 90;
   transform: translateX(-50%);
   display: flex; flex-direction: column; gap: var(--space-2); align-items: center;
   pointer-events: none;
@@ -1178,39 +1178,23 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
 
 /* ---------------------------------------------------------------------------
    15. SMALL SCREENS
-   Under 800px the sidebar becomes a drawer behind the top bar's menu button,
-   and the card overlay goes full-bleed. The board already scrolls
+   Under 800px the sidebar gives way to the bottom tab bar (TabBar.svelte),
+   and the card overlay goes full-bleed. --tabbar-h is the room the bar takes
+   at the bottom: the page pads by it and toasts rise above it. The board already scrolls
    horizontally at every width. Touch drag-and-drop is deliberately NOT wired
    up: touch-action:none on cards would break scrolling a full column, and a
    proper long-press drag is its own piece of work.
    ------------------------------------------------------------------------ */
-.railscrim {
-  position: fixed; inset: 0; z-index: 75;
-  background: rgba(5, 6, 9, .5);
-}
-
-@media (min-width: 801px) {
-  .railscrim { display: none; }
-}
+:root { --tabbar-h: 0px; }
 
 @media (max-width: 800px) {
   :root { --topbar-h: 52px; }
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
   .mbar { display: flex; }
 
-  .rail {
-    position: fixed; top: var(--topbar-h); bottom: 0; left: 0; z-index: 80;
-    height: auto;
-    width: min(280px, 84vw);
-    background: var(--ground);
-    transform: translateX(-100%);
-    transition: transform 240ms cubic-bezier(.2, .8, .2, 1);
-    visibility: hidden;
-  }
-  .rail.rail--open { transform: none; visibility: visible; }
-  /* The top bar already shows the mark. */
-  .rail-mark { display: none; }
-  .rail > a, .rail-me .me { min-height: 44px; }
+  .rail { display: none; }
+  :root:has(.tabbar) { --tabbar-h: calc(57px + env(safe-area-inset-bottom)); }
+  main { padding-bottom: var(--tabbar-h); }
 
   .page { padding: var(--space-5) var(--space-4) var(--space-10); }
   .boardbar { padding: var(--space-4) var(--space-4) var(--space-3); }
