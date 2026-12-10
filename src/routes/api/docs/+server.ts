@@ -74,7 +74,9 @@ const customCss = `
 /* Scalar spaces every section 90px top and bottom, which leaves screen-high
    gaps between endpoints. */
 .scalar-app .section { padding-top: 40px; padding-bottom: 40px; }
-.scalar-app .introduction-section { gap: 24px; }
+/* The page's own top bar (44px) overlays the start of the content; anchored
+   jumps already clear it, so only the introduction needs the extra room. */
+.scalar-app .introduction-section { gap: 24px; padding-top: 76px; }
 /* A collapsed tag's "Show more" is pulled up 48px into the old 90px gap;
    with the tighter gap that lands it on the operations box. */
 .scalar-app .section-container .show-more { top: -12px; margin: 0 auto 28px; }
