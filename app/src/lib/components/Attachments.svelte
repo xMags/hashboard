@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { api, ApiError } from '$lib/api';
+	import { api, reportFailure } from '$lib/api';
 	import Icon from '$lib/components/Icon.svelte';
 	import { fileSize } from '$lib/format';
-	import { toasts } from '$lib/toast.svelte';
 	import type { AttachmentView, PrincipalView } from '$lib/types';
 
 	/**
@@ -58,8 +57,7 @@
 				try {
 					await api.upload(endpoint, file);
 				} catch (error) {
-					const detail = error instanceof ApiError ? error.message : 'the server did not respond';
-					toasts.push(`Could not upload ${file.name}: ${detail}`);
+					reportFailure(`Could not upload ${file.name}`, error);
 				}
 				uploading = uploading.slice(1);
 			}
@@ -77,8 +75,7 @@
 			await api.delete(`/attachments/${attachment.id}`);
 			await refresh();
 		} catch (error) {
-			const detail = error instanceof ApiError ? error.message : 'the server did not respond';
-			toasts.push(`Could not remove ${attachment.filename}: ${detail}`);
+			reportFailure(`Could not remove ${attachment.filename}`, error);
 		} finally {
 			busy = false;
 		}
