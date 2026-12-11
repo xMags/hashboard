@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { api, ApiError } from '$lib/api';
+	import { api, describeError } from '$lib/api';
 	import Icon from '$lib/components/Icon.svelte';
 	import { page } from '$app/state';
 	import { routes } from '$lib/routes';
@@ -49,7 +49,7 @@
 			// server re-render the shell with an actor rather than patching it in.
 			location.href = data.redirectTo;
 		} catch (error) {
-			failure = error instanceof ApiError ? error.message : 'Something went wrong. Try again.';
+			failure = describeError(error);
 			busy = false;
 		}
 	}

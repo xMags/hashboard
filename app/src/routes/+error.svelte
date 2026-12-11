@@ -7,10 +7,17 @@
 	const title = $derived(
 		page.status === 404 ? 'Nothing here' : page.status === 403 ? 'Not allowed' : 'Something broke'
 	);
+	// Chosen by status, never taken from `page.error.message`: that text is
+	// written for logs and agents, and an unexpected error's message can name
+	// internals the page has no business showing.
 	const detail = $derived(
 		page.status === 404
 			? 'There is nothing you can see at this address. It may not exist, or it may not be shared with you.'
-			: (page.error?.message ?? 'An unexpected error occurred.')
+			: page.status === 403
+				? "Your account doesn't have access to this page."
+				: page.status >= 500
+					? 'Something went wrong on our side. Try again in a moment.'
+					: "This page couldn't be opened. Try again in a moment."
 	);
 </script>
 

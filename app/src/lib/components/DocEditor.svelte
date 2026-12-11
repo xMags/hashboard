@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { api, ApiError } from '$lib/api';
+	import { api, ApiError, reportFailure } from '$lib/api';
 	import { attachmentUrl, isImageContentType } from '$lib/constants';
-	import { toasts } from '$lib/toast.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import Prose from '$lib/components/Prose.svelte';
@@ -232,8 +231,7 @@
 				isImage: isImageContentType(stored.contentType)
 			};
 		} catch (error) {
-			const detail = error instanceof ApiError ? error.message : 'the server did not respond';
-			toasts.push(`Could not attach ${file.name}: ${detail}`);
+			reportFailure(`Could not attach ${file.name}`, error);
 			return null;
 		}
 	}
