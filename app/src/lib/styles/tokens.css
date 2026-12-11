@@ -164,7 +164,9 @@
   /* --- motion ------------------------------------------------------------ */
   --motion-press: 80ms;
   --motion-ui:    140ms;
+  --motion-page:  280ms;   /* a card opening into its overlay and back      */
   --ease:         cubic-bezier(.2, 0, 0, 1);
+  --ease-emph:    cubic-bezier(.16, 1, .3, 1);   /* fast start, long settle */
 
   /* --- focus ------------------------------------------------------------- */
   --focus-width:  2px;
@@ -172,5 +174,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --motion-press: 0ms; --motion-ui: 0ms; }
+  :root { --motion-press: 0ms; --motion-ui: 0ms; --motion-page: 0ms; }
 }

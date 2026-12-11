@@ -1,4 +1,6 @@
+import { tick } from 'svelte';
 import type { Action } from 'svelte/action';
+import { reducedMotion, slide } from '$lib/motion';
 
 export type CardDrop = {
 	cardId: string;
@@ -35,6 +37,12 @@ const EDGE_SPEED = 18;
  * column tree on every pointermove (sixty times a second) is the difference
  * between a drag that feels attached to your finger and one that lags behind
  * it. Nothing here is reactive until the drop actually happens.
+ *
+ * The gap the card would land in is a card-sized slot, and the picked-up card
+ * leaves the flow while the slot takes its place, so lifting a card moves
+ * nothing. As the slot travels, the cards around it slide aside (`slide`, a
+ * FLIP over the columns involved). On release the card glides from under the
+ * pointer into its new place.
  */
 export const cardDrag: Action<HTMLElement, CardDragOptions> = (root, initial) => {
 	let options = initial;
@@ -45,6 +53,8 @@ export const cardDrag: Action<HTMLElement, CardDragOptions> = (root, initial) =>
 	let slot: HTMLElement | null = null;
 	let dragging = false;
 	let grabOffset = { x: 0, y: 0 };
+	/** The card's neighbours when it was picked up, to recognise a drop back home. */
+	let home: { columnId: string; prevId: string | null; nextId: string | null } | null = null;
 	let edgeTimer: number | null = null;
 
 	const columnBodies = () => [...root.querySelectorAll<HTMLElement>('[data-column-body]')];
@@ -87,11 +97,25 @@ export const cardDrag: Action<HTMLElement, CardDragOptions> = (root, initial) =>
 		clone = source.cloneNode(true) as HTMLElement;
 		clone.classList.add('card--clone');
 		clone.style.width = `${rect.width}px`;
+		clone.style.left = `${rect.left}px`;
+		clone.style.top = `${rect.top}px`;
 		document.body.append(clone);
 
-		source.classList.add('card--dragging');
+		const siblings = cardsIn(source.parentElement!);
+		const at = siblings.indexOf(source);
+		home = {
+			columnId: origin.fromColumnId,
+			prevId: siblings[at - 1]?.dataset.cardId ?? null,
+			nextId: siblings[at + 1]?.dataset.cardId ?? null
+		};
+
+		// The slot takes the card's exact place and height before the card
+		// leaves the flow, so nothing moves at the moment of pickup.
 		slot = document.createElement('div');
 		slot.className = 'dropslot';
+		slot.style.height = `${rect.height}px`;
+		source.before(slot);
+		source.classList.add('card--dragging');
 
 		// A drag that also selects text looks broken on every platform.
 		document.body.style.userSelect = 'none';
@@ -112,29 +136,58 @@ export const cardDrag: Action<HTMLElement, CardDragOptions> = (root, initial) =>
 		autoScroll(event.clientX);
 	}
 
-	/** Put the indicator where the card would land. */
+	/** The cards of one column in order, without the one being dragged. */
+	function cardsIn(body: Element): HTMLElement[] {
+		return [...body.querySelectorAll<HTMLElement>('[data-card-id]')].filter((el) => el !== source);
+	}
+
+	/**
+	 * Move the slot to where the card would land. Off every column it goes
+	 * back to the card's own place: the gap never vanishes mid-drag (which
+	 * would make a column jump), and releasing there changes nothing.
+	 */
 	function place(x: number, y: number) {
-		if (!slot) return;
+		if (!slot || !source) return;
 		const body = columnBodies().find((el) => {
 			const rect = el.getBoundingClientRect();
 			return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
 		});
+
+		let parent: Element;
+		let before: Element | null;
 		if (!body) {
-			slot.remove();
-			return;
+			parent = source.parentElement!;
+			before = source;
+		} else {
+			parent = body;
+			// Before the first card whose midpoint is below the pointer; past
+			// all of them means the end of the column. Measured against
+			// layout positions, not mid-slide ones, so a sliding card cannot
+			// make the slot flicker between two places.
+			before =
+				cardsIn(body).find((el) => {
+					const rect = el.getBoundingClientRect();
+					const shift = new DOMMatrixReadOnly(getComputedStyle(el).transform).m42;
+					return y < rect.top - shift + rect.height / 2;
+				}) ?? null;
 		}
 
-		const cards = [...body.querySelectorAll<HTMLElement>('[data-card-id]')].filter(
-			(el) => el !== source
-		);
-		// Insert before the first card whose midpoint is below the pointer;
-		// past all of them means the end of the column.
-		const before = cards.find((el) => {
-			const rect = el.getBoundingClientRect();
-			return y < rect.top + rect.height / 2;
+		// Already there: the common case on almost every pointermove.
+		if (slot.parentElement === parent && nextCard(slot) === before) return;
+
+		const from = slot.parentElement;
+		const affected = [...cardsIn(parent), ...(from && from !== parent ? cardsIn(from) : [])];
+		slide(affected, () => {
+			if (before) parent.insertBefore(slot!, before);
+			else parent.append(slot!);
 		});
-		if (before) body.insertBefore(slot, before);
-		else body.append(slot);
+	}
+
+	/** The next card after `el`, skipping the hidden source itself. */
+	function nextCard(el: Element): Element | null {
+		let next = el.nextElementSibling;
+		while (next && next === source) next = next.nextElementSibling;
+		return next && (next as HTMLElement).dataset.cardId ? next : null;
 	}
 
 	/** Drag past the edge and the board follows: columns scroll horizontally. */
@@ -170,12 +223,25 @@ export const cardDrag: Action<HTMLElement, CardDragOptions> = (root, initial) =>
 		const before = children.slice(0, slotIndex).filter(isCard);
 		const after = children.slice(slotIndex + 1).filter(isCard);
 
+		const prevId = before.at(-1)?.dataset.cardId ?? null;
+		const nextId = after[0]?.dataset.cardId ?? null;
+		const columnId = body.dataset.columnBody!;
+		const landed = clone?.getBoundingClientRect() ?? null;
+
+		// Dropped back where it came from: nothing to save, and no request
+		// whose answer would only rewrite the same position.
+		if (home && columnId === home.columnId && prevId === home.prevId && nextId === home.nextId) {
+			settle(origin.cardId, landed);
+			cleanup();
+			return;
+		}
+
 		const drop: CardDrop = {
 			cardId: origin.cardId,
 			fromColumnId: origin.fromColumnId,
-			toColumnId: body.dataset.columnBody!,
-			prevId: before.at(-1)?.dataset.cardId ?? null,
-			nextId: after[0]?.dataset.cardId ?? null,
+			toColumnId: columnId,
+			prevId,
+			nextId,
 			index: before.length
 		};
 
@@ -187,6 +253,30 @@ export const cardDrag: Action<HTMLElement, CardDragOptions> = (root, initial) =>
 
 		cleanup();
 		options.onDrop(drop);
+		settle(drop.cardId, landed);
+	}
+
+	/**
+	 * Glide the dropped card from where the clone was into its new place.
+	 * Runs after the next render, which is when the optimistic reorder has
+	 * put the card's own element there.
+	 */
+	function settle(cardId: string, from: DOMRect | null) {
+		if (!from || reducedMotion()) return;
+		tick().then(() => {
+			const el = root.querySelector<HTMLElement>(`[data-card-id="${CSS.escape(cardId)}"]`);
+			if (!el) return;
+			const to = el.getBoundingClientRect();
+			el.animate(
+				[
+					{
+						transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) rotate(1.5deg) scale(1.02)`
+					},
+					{ transform: 'none' }
+				],
+				{ duration: 220, easing: 'cubic-bezier(.2, 0, 0, 1)' }
+			);
+		});
 	}
 
 	function cancel() {
@@ -205,6 +295,7 @@ export const cardDrag: Action<HTMLElement, CardDragOptions> = (root, initial) =>
 		slot = null;
 		source = null;
 		origin = null;
+		home = null;
 		dragging = false;
 	}
 
