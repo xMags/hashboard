@@ -67,9 +67,9 @@
 			<!-- A loose card announces itself here, where you would otherwise look
 			     for its column. Placement is an action, not a settings screen,
 			     and a signed-in one: anonymous visitors have no boards to offer. -->
-			<div class="alert alert--info" style="margin-bottom:var(--space-6)">
+			<div class="alert alert--info loose" style="margin-bottom:var(--space-6)">
 				<Icon name="inbox" />
-				<div style="flex:1">
+				<div style="flex:1 1 14rem">
 					<strong>This card is not on a board</strong>
 					<span>It lives at its own address and in your inbox until you place it.</span>
 				</div>
@@ -109,6 +109,17 @@
 </div>
 
 <style>
+	/* On a phone the explanation keeps a readable width and the button drops
+	   under it, lined up with the text rather than the icon. */
+	.loose {
+		flex-wrap: wrap;
+	}
+	@media (max-width: 560px) {
+		.loose .btn {
+			margin-left: calc(17px + var(--space-3));
+		}
+	}
+
 	/* Lifted from the card mockup's own <style> block; this is the deep-link
 	   layout, which the overlay deliberately does not share. Same recipe as
 	   the document page: the grid spans the window with the meta rail pinned

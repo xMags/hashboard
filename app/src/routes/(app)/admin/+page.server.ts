@@ -1,3 +1,4 @@
+import { avatarUrl } from '$lib/constants';
 import type { Crumb } from '$lib/routes';
 import { signInAddon } from '$lib/server/auth/addon';
 import { db } from '$lib/server/db';
@@ -28,6 +29,7 @@ export const load: PageServerLoad = ({ locals }) => {
 			id: u.id,
 			kind: u.kind,
 			displayName: u.displayName,
+			avatarUrl: u.avatarSha256 ? avatarUrl(u.id, u.avatarSha256) : null,
 			email: u.email,
 			role: u.role,
 			username: u.username,
