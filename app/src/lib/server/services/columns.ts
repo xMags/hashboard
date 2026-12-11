@@ -2,7 +2,7 @@ import { and, asc, eq, isNotNull, isNull } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { columns } from '../db/schema';
 import { ForbiddenError, NotFoundError, ValidationError } from '../errors';
-import { posBetween } from '../pos';
+import { posBetween, posBetweenNeighbors } from '../pos';
 import { canAdminister, household, type Actor } from './access';
 import { record } from './activity';
 import { getBoard, getBoardForWrite } from './boards';
@@ -89,7 +89,10 @@ export function moveColumn(
 		}
 		return n;
 	};
-	const pos = posBetween(neighbor(args.prevId)?.pos ?? null, neighbor(args.nextId)?.pos ?? null);
+	const pos = posBetweenNeighbors(
+		neighbor(args.prevId)?.pos ?? null,
+		neighbor(args.nextId)?.pos ?? null
+	);
 	return db.transaction((tx) => {
 		const updated = tx.update(columns).set({ pos }).where(eq(columns.id, id)).returning().get()!;
 		record(tx, {

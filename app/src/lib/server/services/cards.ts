@@ -3,7 +3,7 @@ import { GUEST_PRINCIPAL_ID } from '../../constants';
 import type { Db } from '../db/client';
 import { cardAssignees, cardLabels, cards, docRevisions, docs } from '../db/schema';
 import { ForbiddenError, NotFoundError, ValidationError } from '../errors';
-import { posBetween } from '../pos';
+import { posBetween, posBetweenNeighbors } from '../pos';
 import type { Visibility } from '../../types';
 import {
 	canAdministerCard,
@@ -278,7 +278,9 @@ export function moveCard(
 	const next = neighbor(args.nextId);
 	return db.transaction((tx) => {
 		const pos =
-			prev || next ? posBetween(prev?.pos ?? null, next?.pos ?? null) : endOfColumnPos(tx, column);
+			prev || next
+				? posBetweenNeighbors(prev?.pos ?? null, next?.pos ?? null)
+				: endOfColumnPos(tx, column);
 		const updated = tx
 			.update(cards)
 			.set({ boardId: column.boardId, columnId: column.id, pos })

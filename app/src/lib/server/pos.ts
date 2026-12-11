@@ -1,3 +1,5 @@
+import { ValidationError } from './errors';
+
 // Fractional indexing over base-62 digit strings that sort lexicographically.
 // A position strictly between any two existing keys (or before/after all of
 // them) always exists, so a move/reorder writes exactly one row. Port of the
@@ -5,6 +7,19 @@
 // keys never end in the smallest digit, which is what keeps every gap
 // splittable.
 const DIGITS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+
+/**
+ * `posBetween` for neighbours a caller chose (move endpoints' prevId/nextId).
+ * A pair in the wrong order is the caller's mistake, so it is a validation
+ * error (400) rather than the internal-invariant throw `posBetween` makes,
+ * which surfaced as a 500.
+ */
+export function posBetweenNeighbors(prev: string | null, next: string | null): string {
+	if (prev !== null && next !== null && prev >= next) {
+		throw new ValidationError('prevId must be positioned before nextId');
+	}
+	return posBetween(prev, next);
+}
 
 /** Returns a key strictly between a and b; null means unbounded on that side. */
 export function posBetween(a: string | null, b: string | null): string {
