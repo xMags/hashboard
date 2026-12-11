@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto, invalidateAll } from '$app/navigation';
+	import { fitViewport } from '$lib/actions/fit-viewport';
 	import { routes } from '$lib/routes';
 	import { api, attempt } from '$lib/api';
 	import Dialog from '$lib/components/Dialog.svelte';
@@ -298,24 +299,27 @@
 			{/if}
 		</div>
 
-		<section class="panel activity">
+		<section class="panel activity" use:fitViewport>
 			<div class="panel-hd"><h2>Activity</h2></div>
 			<div class="activity-body">
 				{#if data.feed.length}
 					<Feed items={data.feed} principals={data.principals} meId={data.me?.id ?? null} />
-					{#if data.feedHasMore}
-						<a
-							class="btn btn--sm btn--ghost more"
-							href="{routes.overview()}?activity={data.feedLimit + 20}"
-							data-sveltekit-noscroll
-						>
-							Show more
-						</a>
-					{/if}
 				{:else}
 					<p class="quiet">Nothing has happened yet.</p>
 				{/if}
 			</div>
+			{#if data.feedHasMore}
+				<div class="activity-ft">
+					<a
+						class="btn btn--sm btn--ghost more"
+						href="{routes.overview()}?activity={data.feedLimit + 20}"
+						data-sveltekit-noscroll
+						data-sveltekit-replacestate
+					>
+						Load more
+					</a>
+				</div>
+			{/if}
 		</section>
 	</div>
 </div>
@@ -533,8 +537,33 @@
 	.activity-body {
 		padding: 0 var(--space-4) var(--space-2);
 	}
+	.activity-ft {
+		padding: var(--space-2) var(--space-4);
+		border-top: 1px solid var(--line);
+	}
 	.more {
-		margin: var(--space-2) 0 var(--space-2) -8px;
+		margin-left: -8px;
+	}
+
+	/* Two columns: the panel rests where it naturally sits (measured by
+	   fitViewport, since the figures above it re-wrap with the width), stays
+	   there while the left column scrolls, and never runs past the window.
+	   The list scrolls inside it and "Load more" stays in view beneath. */
+	@media (min-width: 1101px) {
+		.activity {
+			position: sticky;
+			top: var(--fit-top, 0px);
+			/* Floor for very short windows: a list squeezed to a sliver is worse
+			   than a panel that runs a little past the fold. */
+			max-height: max(280px, calc(100vh - var(--fit-top, 0px) - var(--space-6)));
+			display: flex;
+			flex-direction: column;
+		}
+		.activity-body {
+			flex: 1 1 auto;
+			min-height: 0;
+			overflow-y: auto;
+		}
 	}
 
 	@media (max-width: 1100px) {
