@@ -166,33 +166,52 @@
 	const outlineKey = $derived(outline.map((entry) => entry.id).join('\n'));
 
 	/**
-	 * Which outline entry to mark as current.
+	 * Which outline entry to mark as current: the section the reader is IN,
+	 * meaning the last heading that has scrolled up past the reading line. The
+	 * line is where a fragment jump puts a heading (its `scroll-margin-top`,
+	 * just under the sticky bars), so clicking an entry marks that entry.
 	 *
-	 * An IntersectionObserver over the rendered headings, taking the topmost
-	 * one that is on screen. Scroll listeners with getBoundingClientRect on
-	 * every frame do the same job and cost a layout pass per frame.
+	 * This used to be "the topmost heading inside a band near the top", which
+	 * kept the old entry whenever the band was empty: after a jump into the
+	 * middle of a long section, or between two distant headings, the rail
+	 * pointed somewhere the reader no longer was.
+	 *
+	 * Measured only when something can have changed, never per frame: an
+	 * IntersectionObserver whose top edge IS the reading line fires as a
+	 * heading crosses it, and `scrollend` covers a jump that carried headings
+	 * past the line without any of them changing state on the way.
 	 */
 	$effect(() => {
 		const ids = outlineKey ? outlineKey.split('\n') : [];
 		if (ids.length === 0) return;
-		// A plain array, not a Set: this is a local accumulator inside one
-		// effect, never reactive state, and the list is at most a few dozen.
-		let visible: string[] = [];
-		const observer = new IntersectionObserver(
-			(entries) => {
-				for (const entry of entries) {
-					visible = visible.filter((id) => id !== entry.target.id);
-					if (entry.isIntersecting) visible.push(entry.target.id);
-				}
-				activeHeading = ids.find((id) => visible.includes(id)) ?? activeHeading;
-			},
-			{ rootMargin: '-110px 0px -70% 0px' }
-		);
-		for (const id of ids) {
-			const el = document.getElementById(id);
-			if (el) observer.observe(el);
-		}
-		return () => observer.disconnect();
+		const headings = ids
+			.map((id) => document.getElementById(id))
+			.filter((el): el is HTMLElement => el !== null);
+		if (headings.length === 0) return;
+
+		const readingLine = () => parseFloat(getComputedStyle(headings[0]).scrollMarginTop) + 8;
+		const update = () => {
+			const line = readingLine();
+			// Headings are in document order, so the first one still below the
+			// line ends the search.
+			let current = headings[0].id;
+			for (const heading of headings) {
+				if (heading.getBoundingClientRect().top > line) break;
+				current = heading.id;
+			}
+			activeHeading = current;
+		};
+
+		const observer = new IntersectionObserver(update, {
+			rootMargin: `-${Math.round(readingLine())}px 0px 0px 0px`
+		});
+		for (const heading of headings) observer.observe(heading);
+		addEventListener('scrollend', update);
+		update();
+		return () => {
+			observer.disconnect();
+			removeEventListener('scrollend', update);
+		};
 	});
 
 	/**
