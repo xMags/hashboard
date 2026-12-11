@@ -46,6 +46,20 @@ export function matchResource(pathname: string): Resource | null {
 	return { type, id: match[2] };
 }
 
+/**
+ * Does the response to this request depend on its `Accept` header?
+ *
+ * True for a GET on a resource's canonical URL, whichever rendition it ends up
+ * serving (the HTML page included): the same URL answers with HTML, markdown
+ * or JSON. Without `Vary: Accept` on every one of those answers, a cache keyed
+ * by URL alone (the browser's own, on Back) hands one rendition to a request
+ * for another, a JSON body where a page should be. A `.md` URL is a separate
+ * URL that always serves markdown, so it does not vary.
+ */
+export function variesByAccept(method: string, pathname: string): boolean {
+	return method === 'GET' && !pathname.endsWith('.md') && matchResource(pathname) !== null;
+}
+
 function markdownResponse(body: string): Response {
 	return new Response(body, {
 		headers: { 'content-type': 'text/markdown; charset=utf-8' }
