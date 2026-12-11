@@ -1,4 +1,5 @@
 import type { RendererRule, Token } from 'markdown-it';
+import { COPY_BUTTON_HTML } from '$lib/code-copy';
 import { createMarkdownIt, isTaskChecked, isTaskItem, isTaskList } from './dialect';
 import { createSlugger } from './slug';
 
@@ -9,9 +10,11 @@ export type RenderedMarkdown = { html: string; outline: OutlineEntry[] };
  * Render markdown to the design's `.prose` markup.
  *
  * The output is styled entirely by app.css §8; this module emits plain
- * elements and adds a class only where the design's markup differs from
- * standard HTML, which is exactly one place: task lists, where a checkbox is
- * a `.box` span rather than an `<input>` so it can carry the accent fill.
+ * elements and adds markup only where the design differs from standard HTML:
+ * task lists (a checkbox is a `.box` span rather than an `<input>` so it can
+ * carry the accent fill), tables (wrapped in a `.tablewrap` frame that scrolls,
+ * with figure columns marked `.num`) and fenced code (wrapped in a
+ * `.codeblock` with its copy button).
  *
  * Headings get slug ids because the document page's outline rail links to
  * them; the outline is collected in the same pass rather than by re-parsing.
@@ -69,14 +72,80 @@ export function renderMarkdown(source: string): RenderedMarkdown {
 		return self.renderToken(tokens, idx, options);
 	};
 
+	// --- tables: a scrolling frame ------------------------------------------
+	const tableOpen: RendererRule = (tokens, idx, options, _env, self) =>
+		`<div class="tablewrap">${self.renderToken(tokens, idx, options)}`;
+	// No newline left inside the frame: the editor shows these blocks under
+	// `white-space: pre-wrap`, where it would draw as an empty line.
+	const tableClose: RendererRule = (tokens, idx, options, _env, self) =>
+		`${self.renderToken(tokens, idx, options).trimEnd()}</div>\n`;
+
+	// --- fenced code: a copy button ------------------------------------------
+	const defaultFence = md.renderer.rules.fence;
+	const fence: RendererRule = (tokens, idx, options, env, self) => {
+		const inner = defaultFence
+			? defaultFence(tokens, idx, options, env, self)
+			: self.renderToken(tokens, idx, options);
+		return `<div class="codeblock">${inner.trimEnd()}${COPY_BUTTON_HTML}</div>\n`;
+	};
+
+	md.renderer.rules.table_open = tableOpen;
+	md.renderer.rules.table_close = tableClose;
+	md.renderer.rules.fence = fence;
 	md.renderer.rules.bullet_list_open = bulletListOpen;
 	md.renderer.rules.list_item_open = listItemOpen;
 	md.renderer.rules.list_item_close = listItemClose;
 	md.renderer.rules.heading_open = headingOpen;
 	md.renderer.rules.link_open = linkOpen;
 
-	const html = md.render(source ?? '');
+	const env = {};
+	const tokens = md.parse(source ?? '', env);
+	markFigureColumns(tokens);
+	const html = md.renderer.render(tokens, md.options, env);
 	return { html, outline };
+}
+
+/** A cell that reads as a figure: a number, optionally signed or priced. */
+const FIGURE_CELL = /^[-+−~≈<>≤≥]?\s?[$€£¥]?\d/;
+/** A cell that says "nothing here"; it neither makes nor breaks a column. */
+const EMPTY_CELL = /^(?:|-|–|—|n\/a|\?)$/i;
+
+/**
+ * Mark the columns of every table whose body cells are all figures, so the
+ * stylesheet can right-align them and keep each value on one line.
+ *
+ * Decided from the markdown source of each cell, which is why a cell written
+ * as code (`` `h264.mp4` ``) never counts. A column the author aligned
+ * themselves (`|---:|`, which markdown-it emits as an inline style on every
+ * cell of it) is left alone: an explicit choice beats a guess.
+ */
+export function markFigureColumns(tokens: Token[]): void {
+	for (let i = 0; i < tokens.length; i++) {
+		if (tokens[i].type !== 'table_open') continue;
+		const columns: { cells: Token[]; figures: number; others: number }[] = [];
+		let col = 0;
+		let j = i + 1;
+		for (; j < tokens.length && tokens[j].type !== 'table_close'; j++) {
+			const token = tokens[j];
+			if (token.type === 'tr_open') col = 0;
+			if (token.type !== 'th_open' && token.type !== 'td_open') continue;
+			const column = (columns[col] ??= { cells: [], figures: 0, others: 0 });
+			column.cells.push(token);
+			col++;
+			if (token.type !== 'td_open') continue;
+			const inline = tokens[j + 1];
+			const text = inline?.type === 'inline' ? inline.content.trim() : '';
+			if (EMPTY_CELL.test(text)) continue;
+			if (FIGURE_CELL.test(text)) column.figures++;
+			else column.others++;
+		}
+		for (const column of columns) {
+			if (!column || column.figures === 0 || column.others > 0) continue;
+			if (column.cells.some((cell) => cell.attrGet('style'))) continue;
+			for (const cell of column.cells) cell.attrJoin('class', 'num');
+		}
+		i = j;
+	}
 }
 
 /** Collect the outline without paying for HTML rendering. */

@@ -1,3 +1,4 @@
+import { COPY_BUTTON_HTML, copyCode } from '$lib/code-copy';
 import { renderMarkdown } from '$lib/markdown/render';
 import type { Node as PMNode } from 'prosemirror-model';
 import type {
@@ -127,7 +128,68 @@ class RawBlockView implements NodeView {
 	}
 }
 
+/**
+ * A fenced code block, with a copy button.
+ *
+ * The same `<pre><code>` the schema's `toDOM` writes (so typing, the syntax
+ * decorations and the caret behave exactly as before), inside a `.codeblock`
+ * wrapper that also holds the button. The button sits OUTSIDE the editable
+ * content for the task checkbox's reason: inside it, the caret could land in
+ * the button and Backspace would edit chrome rather than code. Copying reads
+ * the node, not the DOM, so it gets the code exactly as stored.
+ */
+class CodeBlockView implements NodeView {
+	dom: HTMLElement;
+	contentDOM: HTMLElement;
+	private pre: HTMLElement;
+	private button: HTMLElement;
+
+	constructor(private node: PMNode) {
+		this.dom = document.createElement('div');
+		this.dom.className = 'codeblock';
+		this.pre = document.createElement('pre');
+		this.contentDOM = document.createElement('code');
+		this.pre.append(this.contentDOM);
+		this.setParams(node);
+
+		const holder = document.createElement('div');
+		holder.innerHTML = COPY_BUTTON_HTML;
+		this.button = holder.firstElementChild as HTMLElement;
+		this.button.addEventListener('mousedown', (event) => {
+			// Keep the caret where it was; a mousedown would move it into the block.
+			event.preventDefault();
+		});
+		this.button.addEventListener('click', () => {
+			void copyCode(this.button, this.node.textContent);
+		});
+
+		this.dom.append(this.pre, this.button);
+	}
+
+	private setParams(node: PMNode): void {
+		const params = node.attrs.params as string;
+		if (params) this.pre.setAttribute('data-params', params);
+		else this.pre.removeAttribute('data-params');
+	}
+
+	update(node: PMNode): boolean {
+		if (node.type !== this.node.type) return false;
+		this.node = node;
+		this.setParams(node);
+		return true;
+	}
+
+	stopEvent(event: Event): boolean {
+		return this.button.contains(event.target as globalThis.Node);
+	}
+
+	ignoreMutation(mutation: ViewMutationRecord): boolean {
+		return this.button.contains(mutation.target);
+	}
+}
+
 export const nodeViews: Record<string, NodeViewConstructor> = {
 	list_item: (node, view, getPos) => new TaskItemView(node, view, getPos),
+	code_block: (node) => new CodeBlockView(node),
 	raw_block: (node) => new RawBlockView(node)
 };
