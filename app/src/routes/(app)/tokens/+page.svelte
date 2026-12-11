@@ -119,7 +119,7 @@
 					{@const bearer = data.bearers.find((p) => p.id === token.principalId)}
 					<div class="row" style="cursor:default">
 						{#if bearer}<Principal principal={bearer} me={bearer.id === data.me?.id} />{/if}
-						<span style="min-width:0;flex:1">
+						<span class="info">
 							<span class="nm" style="display:block">{token.name}</span>
 							<span class="sub">
 								{bearer?.displayName ?? 'unknown'} ·
@@ -128,16 +128,18 @@
 									· expires {isoDate(token.expiresAt)}{/if}
 							</span>
 						</span>
-						<span class="data">issued {isoDate(token.createdAt)}</span>
-						<button
-							class="btn btn--sm btn--ghost"
-							onclick={() => {
-								revoking = token;
-								confirmRevokeOpen = true;
-							}}
-						>
-							Revoke
-						</button>
+						<div class="acts">
+							<span class="data">issued {isoDate(token.createdAt)}</span>
+							<button
+								class="btn btn--sm btn--ghost"
+								onclick={() => {
+									revoking = token;
+									confirmRevokeOpen = true;
+								}}
+							>
+								Revoke
+							</button>
+						</div>
 					</div>
 				{/each}
 			</div>

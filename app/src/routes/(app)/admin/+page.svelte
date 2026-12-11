@@ -110,7 +110,7 @@
 				{#each humans as user (user.id)}
 					<div class="row" style="cursor:default">
 						<Principal principal={user} me={user.id === data.me?.id} />
-						<span style="min-width:0;flex:1">
+						<span class="info">
 							<span class="nm" style="display:block">
 								{user.displayName}
 								{#if user.id === data.me?.id}<span class="sub">(you)</span>{/if}
@@ -126,35 +126,37 @@
 									.join(' + ') || 'no sign-in method'}
 							</span>
 						</span>
-						<span class="badge">{ROLE_NAMES[user.role]}</span>
-						{#if user.role === 'super'}
-							<!-- The bootstrap admin is undemotable by design. -->
-						{:else if user.role === 'admin'}
-							<button
-								class="btn btn--sm btn--ghost"
-								disabled={busy}
-								onclick={() => setRole(user.id, 'user')}
-							>
-								Make user
-							</button>
-						{:else}
-							<button
-								class="btn btn--sm btn--ghost"
-								disabled={busy}
-								onclick={() => setRole(user.id, 'admin')}
-							>
-								Make admin
-							</button>
-						{/if}
-						{#if user.hasLocalLogin && (user.role !== 'super' || user.id === data.me?.id)}
-							<button
-								class="btn btn--sm btn--ghost"
-								disabled={busy}
-								onclick={() => openReset(user)}
-							>
-								Reset password
-							</button>
-						{/if}
+						<div class="acts">
+							<span class="badge">{ROLE_NAMES[user.role]}</span>
+							{#if user.role === 'super'}
+								<!-- The bootstrap admin is undemotable by design. -->
+							{:else if user.role === 'admin'}
+								<button
+									class="btn btn--sm btn--ghost"
+									disabled={busy}
+									onclick={() => setRole(user.id, 'user')}
+								>
+									Make user
+								</button>
+							{:else}
+								<button
+									class="btn btn--sm btn--ghost"
+									disabled={busy}
+									onclick={() => setRole(user.id, 'admin')}
+								>
+									Make admin
+								</button>
+							{/if}
+							{#if user.hasLocalLogin && (user.role !== 'super' || user.id === data.me?.id)}
+								<button
+									class="btn btn--sm btn--ghost"
+									disabled={busy}
+									onclick={() => openReset(user)}
+								>
+									Reset password
+								</button>
+							{/if}
+						</div>
 					</div>
 				{/each}
 			</div>
@@ -399,5 +401,13 @@
 		font-size: var(--text-sm);
 		color: var(--ink-3);
 		max-width: 52ch;
+	}
+	/* On a phone the explanation gets the full width and the switch sits under it. */
+	@media (max-width: 560px) {
+		.setting {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: var(--space-3);
+		}
 	}
 </style>

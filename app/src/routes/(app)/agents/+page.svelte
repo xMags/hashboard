@@ -126,7 +126,7 @@
 							}}
 							large
 						/>
-						<span style="min-width:0;flex:1">
+						<span class="info">
 							<span class="nm" style="display:block">
 								{agent.displayName}
 								{#if agent.disabledAt}<span class="badge">deactivated</span>{/if}
@@ -151,44 +151,46 @@
 								</span>
 							{/if}
 						</span>
-						{#if agent.avatarUrl}
-							<button
-								class="btn btn--sm btn--danger-ghost"
-								disabled={busy}
-								onclick={() => removePicture(agent.id)}
-							>
-								Remove picture
+						<div class="acts">
+							<button class="btn btn--sm" disabled={busy} onclick={() => choosePicture(agent.id)}>
+								<Icon name="image" />
+								{agent.avatarUrl ? 'Change picture' : 'Add picture'}
 							</button>
-						{/if}
-						<button class="btn btn--sm" disabled={busy} onclick={() => choosePicture(agent.id)}>
-							<Icon name="image" />
-							{agent.avatarUrl ? 'Change picture' : 'Add picture'}
-						</button>
-						<a class="btn btn--sm" href={routes.tokens()}><Icon name="key" /> Tokens</a>
-						{#if agent.disabledAt}
-							<button
-								class="btn btn--sm"
-								disabled={busy}
-								onclick={() => setEnabled(agent.id, true)}
-							>
-								Reactivate
-							</button>
-						{:else}
-							<button
-								class="btn btn--sm btn--ghost"
-								disabled={busy}
-								onclick={() => {
-									disabling = {
-										id: agent.id,
-										displayName: agent.displayName,
-										assigned: agent.assigned.length
-									};
-									confirmDisableOpen = true;
-								}}
-							>
-								Deactivate
-							</button>
-						{/if}
+							{#if agent.avatarUrl}
+								<button
+									class="btn btn--sm btn--danger-ghost"
+									disabled={busy}
+									onclick={() => removePicture(agent.id)}
+								>
+									Remove picture
+								</button>
+							{/if}
+							<a class="btn btn--sm" href={routes.tokens()}><Icon name="key" /> Tokens</a>
+							{#if agent.disabledAt}
+								<button
+									class="btn btn--sm"
+									disabled={busy}
+									onclick={() => setEnabled(agent.id, true)}
+								>
+									Reactivate
+								</button>
+							{:else}
+								<button
+									class="btn btn--sm btn--ghost"
+									disabled={busy}
+									onclick={() => {
+										disabling = {
+											id: agent.id,
+											displayName: agent.displayName,
+											assigned: agent.assigned.length
+										};
+										confirmDisableOpen = true;
+									}}
+								>
+									Deactivate
+								</button>
+							{/if}
+						</div>
 					</div>
 				{/each}
 			</div>
