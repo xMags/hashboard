@@ -323,11 +323,7 @@
 			</div>
 		</nav>
 
-		<TabBar
-			boards={data.rail.boards}
-			inboxCount={data.rail.inboxCount}
-			settingsCurrent={inSettings}
-		/>
+		<TabBar inboxCount={data.rail.inboxCount} settingsCurrent={inSettings} />
 	{/if}
 
 	<main>
