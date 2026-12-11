@@ -6,8 +6,8 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import Menu from '$lib/components/Menu.svelte';
 	import Palette from '$lib/components/Palette.svelte';
+	import Principal from '$lib/components/Principal.svelte';
 	import TabBar from '$lib/components/TabBar.svelte';
-	import { initials } from '$lib/format';
 	import { boardHue } from '$lib/labels';
 	import { createSearcher, type SearchResults } from '$lib/search-client';
 	import { currentTheme, setTheme } from '$lib/theme';
@@ -309,14 +309,11 @@
 				<Menu bind:open={identityOpen} above>
 					{#snippet trigger({ toggle })}
 						<button class="me" onclick={toggle} aria-haspopup="menu" aria-expanded={identityOpen}>
-							<span
-								class="pr pr--lg"
-								class:pr--agent={data.me?.kind === 'agent'}
-								class:pr--human={data.me?.kind === 'human'}
-							>
-								{initials(data.me?.displayName ?? '')}
+							<Principal principal={data.me} large />
+							<span class="who">
+								<span class="nm">{data.me.displayName}</span>
+								{#if data.meUsername}<span class="handle">@{data.meUsername}</span>{/if}
 							</span>
-							<span class="nm">{data.me?.displayName}</span>
 							<Icon name="more" />
 						</button>
 					{/snippet}
@@ -397,12 +394,22 @@
 	.me[aria-expanded='true'] {
 		background: var(--surface-2);
 	}
-	.me .nm {
+	.me .who {
 		flex: 1;
 		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+	.me .nm,
+	.me .handle {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.me .handle {
+		font: 400 var(--text-xs) / 1.2 var(--font-ui);
+		color: var(--ink-3);
 	}
 	.me :global(svg) {
 		width: 16px;

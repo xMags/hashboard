@@ -65,6 +65,7 @@ export const Principal = pinned<Actor>()(
 		email: z.string().nullable(),
 		oidcSubject: z.string().nullable(),
 		externalUserId: z.string().nullable(),
+		externalUsername: z.string().nullable(),
 		ownerId: z.string().nullable(),
 		role: z.enum(['user', 'admin', 'super']),
 		disabledAt: isoDate.nullable(),

@@ -86,7 +86,7 @@
 <input
 	bind:this={pictureInput}
 	type="file"
-	accept="image/png,image/jpeg,image/webp"
+	accept="image/png,image/jpeg,image/webp,image/gif"
 	hidden
 	onchange={(event) => {
 		const file = event.currentTarget.files?.[0];

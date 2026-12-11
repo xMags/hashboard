@@ -42,6 +42,8 @@ export const principals = sqliteTable(
 		oidcSubject: text('oidc_subject'),
 		/** The account id a human signs in with through the sign-in add-on; see auth/addon.ts. */
 		externalUserId: text('external_user_id'),
+		/** That account's username on the service, refreshed at every sign-in; for display only. */
+		externalUsername: text('external_username'),
 		ownerId: text('owner_id').references((): AnySQLiteColumn => principals.id),
 		role: text('role', { enum: ['user', 'admin', 'super'] })
 			.notNull()
@@ -57,10 +59,11 @@ export const principals = sqliteTable(
 		 */
 		disabledAt: integer('disabled_at', { mode: 'timestamp_ms' }),
 		/**
-		 * An agent's picture: the digest of its bytes (which also names the file,
-		 * see storage.ts#avatarPath, and versions its URL) and the image type
-		 * sniffed from those bytes. Both null together means initials. Agents
-		 * only, enforced in the service like `disabled_at`, for the same reason.
+		 * A picture: the digest of its bytes (which also names the file, see
+		 * storage.ts#avatarPath, and versions its URL) and the image type sniffed
+		 * from those bytes. Both null together means initials. An agent's is set
+		 * by its owner's household; a human's is copied from the sign-in add-on
+		 * at every sign-in, so that service stays the authority on it.
 		 */
 		avatarSha256: text('avatar_sha256'),
 		avatarType: text('avatar_type'),

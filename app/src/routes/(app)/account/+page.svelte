@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
 	import SettingsTabs from '$lib/components/SettingsTabs.svelte';
-	import { initials } from '$lib/format';
+	import Principal from '$lib/components/Principal.svelte';
 	import { currentTheme, setTheme, type Theme } from '$lib/theme';
 	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
@@ -31,12 +31,9 @@
 	<div class="panel">
 		<div class="rows">
 			<div class="row" style="cursor:default">
-				<span
-					class="pr pr--lg"
-					class:pr--agent={data.me?.kind === 'agent'}
-					class:pr--human={data.me?.kind === 'human'}>{initials(data.me?.displayName ?? '')}</span
-				>
+				{#if data.me}<Principal principal={data.me} large />{/if}
 				<span class="nm">{data.me?.displayName}</span>
+				{#if data.meUsername}<span class="handle">@{data.meUsername}</span>{/if}
 			</div>
 			<div class="row" style="cursor:default">
 				<span class="nm">Theme</span>
@@ -61,6 +58,10 @@
 </div>
 
 <style>
+	.handle {
+		font-size: var(--text-sm);
+		color: var(--ink-3);
+	}
 	.seg {
 		margin-left: auto;
 	}

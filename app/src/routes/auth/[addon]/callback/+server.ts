@@ -76,7 +76,9 @@ export const GET: RequestHandler = async ({ params, url, cookies }) => {
 
 	const human = ensureHumanFromExternal(db, {
 		externalId: identity.id,
-		displayName: identity.displayName
+		displayName: identity.displayName,
+		username: identity.username,
+		picture: identity.picture
 	});
 	const { raw } = createSession(db, human);
 	setSessionCookie(cookies, raw);

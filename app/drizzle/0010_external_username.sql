@@ -1,0 +1,1 @@
+ALTER TABLE `principals` ADD `external_username` text;
