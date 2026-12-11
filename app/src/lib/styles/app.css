@@ -712,6 +712,10 @@ div.addcol { display: block; cursor: default; }
 .prose td.num { white-space: nowrap; }
 .prose th + th, .prose td + td { border-left: 1px solid var(--line-strong); }
 .prose .task { list-style: none; display: flex; gap: var(--space-2); align-items: flex-start; }
+/* The text beside the box may shrink below its longest word: a flex item will
+   not by default, so one long code span pushed the whole page sideways on a
+   phone. The word then wraps inside the column instead. */
+.prose .task > :last-child { min-width: 0; overflow-wrap: anywhere; }
 .prose ul.tasks { padding-left: 0; }
 .prose .box {
   width: 16px; height: 16px; margin-top: 5px; flex: 0 0 auto;
