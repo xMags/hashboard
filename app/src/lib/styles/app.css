@@ -481,9 +481,24 @@ main:has(> .board) { display: flex; flex-direction: column; min-height: 100vh; }
   color: inherit;
   font: inherit;
   box-shadow: var(--elevation);
+  position: relative;
   transition: border-color var(--motion-ui) var(--ease), transform var(--motion-ui) var(--ease);
 }
+/* The hover shadow lives on a pseudo-element and only its opacity animates:
+   transitioning box-shadow itself would repaint the card on every frame. */
+.card::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit;
+  box-shadow: var(--shadow-float);
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--motion-ui) var(--ease);
+}
 .card:hover { border-color: var(--line-strong); }
+/* Touch screens have no hover, only a sticky imitation of it after a tap. */
+@media (hover: hover) {
+  .card:hover { transform: translateY(-1px); }
+  .card:hover::after { opacity: .5; }
+}
+.card:active { transform: scale(.985); transition-duration: var(--motion-press); }
 .card .ttl {
   font: 500 var(--text-base)/1.4 var(--font-ui);
   color: var(--ink); text-wrap: pretty;
@@ -551,6 +566,29 @@ div.addcol { display: block; cursor: default; }
 @keyframes scrim-in { from { opacity: 0; } }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(8px) scale(.99); } }
 @media (prefers-reduced-motion: reduce) { .scrim, .sheet { animation: none; } }
+
+/* A card opening from its board tile (lib/motion.ts#morph). The box grows from
+   the tile to the overlay while the content stays at its own size, anchored
+   top-left and clipped, so text never stretches; the tile fades out quickly
+   and the overlay fades in over the whole growth. During the morph the sheet's
+   own entrance animation is off: the transition is its entrance. */
+:root[data-morph] .sheet--card { animation: none; }
+::view-transition-group(card-morph) {
+  animation-duration: var(--motion-page);
+  animation-timing-function: var(--ease-emph);
+  overflow: clip;
+  border-radius: var(--radius-lg);
+}
+::view-transition-old(card-morph),
+::view-transition-new(card-morph) {
+  width: 100%; height: 100%;
+  object-fit: none; object-position: left top;
+  animation-timing-function: var(--ease);
+}
+::view-transition-old(card-morph) { animation-duration: 120ms; }
+::view-transition-new(card-morph) { animation-duration: var(--motion-page); }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: var(--motion-page); }
 .sheet-hd {
   display: flex; align-items: flex-start; gap: var(--space-2);
   padding: var(--space-5) var(--space-5) var(--space-4) var(--space-6);
@@ -1145,21 +1183,27 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
    A card being dragged stays in the flow at reduced presence; removing it
    would make every other card jump the moment you pick one up. The clone
    under the pointer is what actually moves.                                 */
-.card--dragging { opacity: .32; }
+.card--dragging { display: none; }
 .card--clone {
   position: fixed; z-index: 70; pointer-events: none;
   width: 268px; margin: 0;
   border-color: var(--line-strong);
-  transform: rotate(1.5deg);
+  transform: rotate(1.5deg) scale(1.02);
   box-shadow: var(--shadow-float);
+  animation: card-lift 160ms var(--ease);
 }
-/* The insertion point. Accented rather than dashed: `.dropzone`'s dashed
-   border means "this container accepts cards", which is a standing property;
-   this bar means "release now and it lands here", which is momentary. */
+.card--clone::after { display: none; }
+@keyframes card-lift { from { transform: none; box-shadow: var(--elevation); } }
+@media (prefers-reduced-motion: reduce) { .card--clone { animation: none; } }
+/* Where the card lands: a card-sized gap the other cards slide aside for.
+   Accented rather than dashed: `.dropzone`'s dashed border means "this
+   container accepts cards", a standing property; this gap means "release now
+   and it lands here", which is momentary. */
 .dropslot {
-  height: 2px; margin: -1px 0;
-  border-radius: 1px; background: var(--accent);
   flex: 0 0 auto;
+  border-radius: var(--radius-md);
+  background: var(--accent-wash);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .col-body--over { background: var(--accent-wash); border-radius: var(--radius-md); }
 

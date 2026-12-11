@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto, invalidateAll, preloadData, pushState, replaceState } from '$app/navigation';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { routes } from '$lib/routes';
 	import { page } from '$app/state';
 	import { api, attempt } from '$lib/api';
@@ -13,6 +13,7 @@
 	import Menu from '$lib/components/Menu.svelte';
 	import PrincipalSet from '$lib/components/PrincipalSet.svelte';
 	import { dismissable } from '$lib/actions/dismiss';
+	import { morph } from '$lib/motion';
 	import ShareMenu from '$lib/components/ShareMenu.svelte';
 	import type { CardView, ColumnView, Visibility } from '$lib/types';
 	import type { PageProps } from './$types';
@@ -108,11 +109,25 @@
 		const href = routes.card(id);
 		const result = await preloadData(href);
 		if (result.type === 'loaded' && result.status === 200) {
-			pushState(href, { card: result.data as App.PageState['card'] });
+			// The tile grows into the overlay. The board stays mounted, so the
+			// same tile is what the overlay shrinks back into on close.
+			await morph(
+				tileFor(id),
+				async () => {
+					pushState(href, { card: result.data as App.PageState['card'] });
+					await tick();
+				},
+				cardSheet
+			);
 		} else {
 			await goto(href);
 		}
 	}
+
+	let boardEl = $state<HTMLElement | null>(null);
+	const tileFor = (id: string) =>
+		boardEl?.querySelector<HTMLElement>(`.card[data-card-id="${CSS.escape(id)}"]`) ?? null;
+	const cardSheet = () => document.querySelector<HTMLElement>('.sheet--card');
 
 	/**
 	 * Re-read the open card WITHOUT navigating.
@@ -160,8 +175,33 @@
 		invalidateAll();
 	});
 
+	/**
+	 * Close by going Back (the overlay lives in history state), shrinking the
+	 * overlay into its tile. The browser's own Back button skips the
+	 * animation: by the time `popstate` arrives the overlay is already gone,
+	 * and a view transition can only start from what is still on screen.
+	 */
 	function close() {
-		history.back();
+		const id = openCard?.card.id;
+		morph(
+			cardSheet(),
+			() =>
+				new Promise<void>((resolve) => {
+					// SvelteKit applies the history state in its own popstate
+					// listener, registered before this one; the render follows
+					// on the next tick. The timeout keeps a missed event from
+					// holding the page frozen inside the transition.
+					const done = () => {
+						removeEventListener('popstate', done);
+						clearTimeout(timer);
+						tick().then(resolve);
+					};
+					const timer = setTimeout(done, 400);
+					addEventListener('popstate', done);
+					history.back();
+				}),
+			() => (id ? tileFor(id) : null)
+		);
 	}
 
 	// --- mutations --------------------------------------------------------
@@ -509,7 +549,11 @@
 	</div>
 {/if}
 
-<div class="board" use:cardDrag={{ onDrop: moveCard, enabled: !openCard && data.canWrite }}>
+<div
+	class="board"
+	bind:this={boardEl}
+	use:cardDrag={{ onDrop: moveCard, enabled: !openCard && data.canWrite }}
+>
 	{#if groups.length === 0 && !addingColumn}
 		<!-- Whole-board emptiness earns the blob: there is nothing to drag,
 		     nothing to drop, and one obvious next step. -->
@@ -687,70 +731,70 @@
 {#if openCard}
 	<div class="scrim">
 		<div
-			class="sheet"
+			class="sheet sheet--card"
 			role="dialog"
 			aria-modal="true"
 			aria-label={openCard.card.title}
 			use:dismissable={close}
 		>
-			<div class="sheet-hd">
-				<div style="min-width:0">
-					<div class="crumbs" style="margin-bottom:var(--space-2)">
-						{#if openCard.board}
-							<a href={routes.board(openCard.board.id)}>{openCard.board.name}</a>
-							{#if openCard.column}<span class="sep">/</span><span>{openCard.column.name}</span
-								>{/if}
-						{:else}
-							<span>Inbox</span>
-						{/if}
+				<div class="sheet-hd">
+					<div style="min-width:0">
+						<div class="crumbs" style="margin-bottom:var(--space-2)">
+							{#if openCard.board}
+								<a href={routes.board(openCard.board.id)}>{openCard.board.name}</a>
+								{#if openCard.column}<span class="sep">/</span><span>{openCard.column.name}</span
+									>{/if}
+							{:else}
+								<span>Inbox</span>
+							{/if}
+						</div>
+						<h2>{openCard.card.title}</h2>
 					</div>
-					<h2>{openCard.card.title}</h2>
+					<span class="sp"></span>
+					<a
+						class="btn btn--sm btn--ghost btn--icon"
+						href={routes.card(openCard.card.id)}
+						title="Open as a page"
+					>
+						<Icon name="arrow" label="Open as a page" />
+					</a>
+					<button class="btn btn--sm btn--ghost btn--icon" onclick={close}>
+						<Icon name="x" label="Close" />
+					</button>
 				</div>
-				<span class="sp"></span>
-				<a
-					class="btn btn--sm btn--ghost btn--icon"
-					href={routes.card(openCard.card.id)}
-					title="Open as a page"
-				>
-					<Icon name="arrow" label="Open as a page" />
-				</a>
-				<button class="btn btn--sm btn--ghost btn--icon" onclick={close}>
-					<Icon name="x" label="Close" />
-				</button>
-			</div>
 
-			<div class="sheet-body">
-				<div class="sheet-main">
-					<CardBody
-						cardId={openCard.card.id}
-						doc={openCard.doc}
-						attachments={openCard.attachments}
-						comments={openCard.comments}
-						feed={openCard.feed}
-						feedHasMore={openCard.feedHasMore}
-						feedLimit={openCard.feedLimit}
-						principals={openCard.principals}
-						me={data.me}
-						editable={openCard.canWrite}
-						refresh={refreshOpenCard}
-					/>
+				<div class="sheet-body">
+					<div class="sheet-main">
+						<CardBody
+							cardId={openCard.card.id}
+							doc={openCard.doc}
+							attachments={openCard.attachments}
+							comments={openCard.comments}
+							feed={openCard.feed}
+							feedHasMore={openCard.feedHasMore}
+							feedLimit={openCard.feedLimit}
+							principals={openCard.principals}
+							me={data.me}
+							editable={openCard.canWrite}
+							refresh={refreshOpenCard}
+						/>
+					</div>
+					<aside class="sheet-side">
+						<CardMeta
+							card={openCard.card}
+							labels={openCard.labels}
+							principals={openCard.principals}
+							me={data.me}
+							canWrite={openCard.canWrite}
+							canAdminister={openCard.canAdminister}
+							linkedDocs={openCard.linkedDocs}
+							linkableDocs={openCard.linkableDocs}
+							compact
+							refresh={refreshOpenCard}
+							onleave={close}
+						/>
+					</aside>
 				</div>
-				<aside class="sheet-side">
-					<CardMeta
-						card={openCard.card}
-						labels={openCard.labels}
-						principals={openCard.principals}
-						me={data.me}
-						canWrite={openCard.canWrite}
-						canAdminister={openCard.canAdminister}
-						linkedDocs={openCard.linkedDocs}
-						linkableDocs={openCard.linkableDocs}
-						compact
-						refresh={refreshOpenCard}
-						onleave={close}
-					/>
-				</aside>
-			</div>
 		</div>
 	</div>
 {/if}
