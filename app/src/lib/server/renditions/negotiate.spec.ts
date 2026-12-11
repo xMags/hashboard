@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchResource, wantedRendition } from './negotiate';
+import { matchResource, variesByAccept, wantedRendition } from './negotiate';
 
 describe('wantedRendition', () => {
 	it('forces markdown for a .md suffix regardless of Accept', () => {
@@ -33,5 +33,23 @@ describe('matchResource', () => {
 		expect(matchResource('/inbox')).toBeNull();
 		expect(matchResource('/cards/c1/comments')).toBeNull();
 		expect(matchResource('/api/v1/cards/c1')).toBeNull();
+	});
+});
+
+describe('variesByAccept', () => {
+	it('varies on every GET of a resource URL, the HTML page included', () => {
+		expect(variesByAccept('GET', '/boards/b1')).toBe(true);
+		expect(variesByAccept('GET', '/cards/c1')).toBe(true);
+		expect(variesByAccept('GET', '/docs/d1')).toBe(true);
+	});
+
+	it('does not vary for a .md URL, which always serves markdown', () => {
+		expect(variesByAccept('GET', '/boards/b1.md')).toBe(false);
+	});
+
+	it('does not vary for other paths or methods', () => {
+		expect(variesByAccept('GET', '/boards')).toBe(false);
+		expect(variesByAccept('GET', '/api/v1/boards/b1')).toBe(false);
+		expect(variesByAccept('POST', '/boards/b1')).toBe(false);
 	});
 });

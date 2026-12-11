@@ -2,7 +2,12 @@ import { GUEST_PRINCIPAL_ID } from '$lib/constants';
 import { anonymousAllowed } from '$lib/server/anonymous';
 import { db } from '$lib/server/db';
 import { NotFoundError } from '$lib/server/errors';
-import { matchResource, renderRendition, wantedRendition } from '$lib/server/renditions/negotiate';
+import {
+	matchResource,
+	renderRendition,
+	variesByAccept,
+	wantedRendition
+} from '$lib/server/renditions/negotiate';
 import { authenticate } from '$lib/server/services/auth';
 import { getPrincipal } from '$lib/server/services/principals';
 import { SESSION_COOKIE } from '$lib/server/services/sessions';
@@ -42,11 +47,34 @@ function isMachine(path: string): boolean {
 	return path.startsWith('/api/') || path === '/mcp' || path.startsWith('/mcp/');
 }
 
+/**
+ * Mark a response as depending on `Accept`. Responses SvelteKit hands back
+ * can carry immutable headers (a fetched or redirected one), so those are
+ * copied rather than edited.
+ */
+function varyByAccept(response: Response): Response {
+	try {
+		response.headers.append('vary', 'Accept');
+		return response;
+	} catch {
+		const copy = new Response(response.body, response);
+		copy.headers.append('vary', 'Accept');
+		return copy;
+	}
+}
+
 // Central seam: authentication, then content negotiation. Resource URLs
 // (/boards/:id, /cards/:id, /docs/:id) serve markdown for a `.md` suffix or
 // `Accept: text/markdown`, and JSON for `Accept: application/json`; plain
 // browser requests fall through to normal (HTML) routing. See CLAUDE.md.
-export const handle: Handle = async ({ event, resolve }) => {
+// Every answer at such a URL says it varies by Accept (`variesByAccept`).
+export const handle: Handle = async (input) => {
+	const response = await negotiateAndGate(input);
+	const { request, url } = input.event;
+	return variesByAccept(request.method, url.pathname) ? varyByAccept(response) : response;
+};
+
+const negotiateAndGate: Handle = async ({ event, resolve }) => {
 	const authorization = event.request.headers.get('authorization');
 	const bearer = authorization?.match(/^Bearer\s+(.+)$/i)?.[1] ?? null;
 	event.locals.actor = authenticate(db, {
