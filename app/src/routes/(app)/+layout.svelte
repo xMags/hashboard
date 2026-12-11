@@ -7,6 +7,7 @@
 	import Menu from '$lib/components/Menu.svelte';
 	import Palette from '$lib/components/Palette.svelte';
 	import Principal from '$lib/components/Principal.svelte';
+	import Skeleton, { type PageWidth, type SkeletonKind } from '$lib/components/Skeleton.svelte';
 	import TabBar from '$lib/components/TabBar.svelte';
 	import { boardHue } from '$lib/labels';
 	import { createSearcher, type SearchResults } from '$lib/search-client';
@@ -15,6 +16,51 @@
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+
+	// --- loading skeleton -------------------------------------------------
+	/**
+	 * While a navigation to another page is in flight, the page being left is
+	 * replaced by the shape of the one being opened. Only after a short
+	 * delay: most navigations finish well inside it, and a skeleton that
+	 * flashes for a frame on every click reads as a glitch, not as speed.
+	 */
+	const SKELETON_DELAY_MS = 150;
+	const SKELETONS: Record<string, SkeletonKind> = {
+		'/(app)/boards/[id]': 'board',
+		'/(app)/docs/[id]': 'doc',
+		'/(app)/cards/[id]': 'card'
+	};
+
+	/** List pages that are not the narrow settings width most of them use. */
+	const LIST_WIDTHS: Record<string, PageWidth> = {
+		'/(app)/overview': 'wide',
+		'/(app)/search': 'default',
+		'/(app)/boards/[id]/activity': 'default'
+	};
+
+	type Pending = { kind: SkeletonKind; width: PageWidth };
+
+	/** The skeleton for a navigation, or null when the page should stay put. */
+	function skeletonFor(to: NonNullable<typeof navigating.to>): Pending | null {
+		// Same address with a new query (a search, a longer feed): the page
+		// itself stays, and the progress bar is enough.
+		if (to.url.pathname === page.url.pathname) return null;
+		const id = to.route.id;
+		if (!id?.startsWith('/(app)/')) return null;
+		return { kind: SKELETONS[id] ?? 'list', width: LIST_WIDTHS[id] ?? 'settings' };
+	}
+
+	let skeleton = $state<Pending | null>(null);
+	$effect(() => {
+		const to = navigating.to;
+		const next = to ? skeletonFor(to) : null;
+		if (!next) {
+			skeleton = null;
+			return;
+		}
+		const timer = setTimeout(() => (skeleton = next), SKELETON_DELAY_MS);
+		return () => clearTimeout(timer);
+	});
 
 	let searchInput = $state<HTMLInputElement | null>(null);
 	let identityOpen = $state(false);
@@ -326,8 +372,12 @@
 		<TabBar inboxCount={data.rail.inboxCount} settingsCurrent={inSettings} />
 	{/if}
 
-	<main>
-		{@render children()}
+	<main aria-busy={skeleton !== null}>
+		{#if skeleton}
+			<Skeleton kind={skeleton.kind} width={skeleton.width} />
+		{:else}
+			{@render children()}
+		{/if}
 	</main>
 </div>
 
