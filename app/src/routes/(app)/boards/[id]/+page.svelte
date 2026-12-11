@@ -26,7 +26,15 @@
 			column,
 			cards: cards
 				.filter((card) => card.columnId === column.id)
-				.sort((a, b) => (a.pos ?? '').localeCompare(b.pos ?? ''))
+				// Plain code-unit order, the order SQLite and `posBetween` use.
+				// `localeCompare` folds case, so it put mixed-case keys in a
+				// different order from the server, and a drop between two such
+				// cards sent neighbours the server then rejected.
+				.sort((a, b) => {
+					const x = a.pos ?? '';
+					const y = b.pos ?? '';
+					return x < y ? -1 : x > y ? 1 : 0;
+				})
 		}));
 	}
 
