@@ -35,6 +35,7 @@ export const routes = {
 
 	docs: (): ResolvedPathname => resolve('/(app)/docs'),
 	doc: (id: string): ResolvedPathname => resolve('/(app)/docs/[id]', { id }),
+	boards: (): ResolvedPathname => resolve('/(app)/boards'),
 	board: (id: string): ResolvedPathname => resolve('/(app)/boards/[id]', { id }),
 	boardActivity: (id: string): ResolvedPathname => resolve('/(app)/boards/[id]/activity', { id }),
 	card: (id: string): ResolvedPathname => resolve('/(app)/cards/[id]', { id }),

@@ -8,6 +8,7 @@
 	import Feed from '$lib/components/Feed.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import LabelChip from '$lib/components/LabelChip.svelte';
+	import NewBoardDialog from '$lib/components/NewBoardDialog.svelte';
 	import PlaceCardDialog from '$lib/components/PlaceCardDialog.svelte';
 	import PrincipalSet from '$lib/components/PrincipalSet.svelte';
 	import { compactAge, dueLabel, dueState, isoInstant, type DueState } from '$lib/format';
@@ -19,8 +20,6 @@
 	let newBoardOpen = $state(false);
 	let newDocOpen = $state(false);
 	let newCardOpen = $state(false);
-	let boardName = $state('');
-	let boardDescription = $state('');
 	let docTitle = $state('');
 	let docVisibility = $state<Visibility>('private');
 
@@ -62,27 +61,6 @@
 	}
 
 	/** Bar heights for the four-column board preview, normalised to the tallest. */
-	async function createBoard() {
-		if (!boardName.trim() || busy) return;
-		busy = true;
-		let created: { id: string } | null = null;
-		await attempt(async () => {
-			created = await api.post<{ id: string }>('/boards', {
-				name: boardName.trim(),
-				description: boardDescription.trim() || undefined
-			});
-		}, 'Could not create the board');
-		busy = false;
-		if (!created) return;
-		newBoardOpen = false;
-		boardName = '';
-		boardDescription = '';
-		// `invalidateAll`, because a plain goto re-runs the PAGE's load and not
-		// the LAYOUT's, and the rail is layout data. Without it you land on the
-		// board you just made while the sidebar still reads "No boards yet".
-		await goto(routes.board((created as { id: string }).id), { invalidateAll: true });
-	}
-
 	async function createDoc() {
 		if (!docTitle.trim() || busy) return;
 		busy = true;
@@ -325,38 +303,7 @@
 </div>
 
 <!-- dialogs ------------------------------------------------------------- -->
-<Dialog bind:open={newBoardOpen} title="New board" onsubmit={createBoard}>
-	<div class="field">
-		<label for="board-name">Name</label>
-		<input
-			class="input"
-			id="board-name"
-			bind:value={boardName}
-			data-autofocus
-			placeholder="hashboard v1"
-		/>
-	</div>
-	<div class="field">
-		<label for="board-desc">Description</label>
-		<input
-			class="input"
-			id="board-desc"
-			bind:value={boardDescription}
-			placeholder="What has to be true before this ships"
-		/>
-		<span class="hint">Optional. Shown on the board card and in the markdown rendition.</span>
-	</div>
-	{#snippet footer()}
-		<button class="btn btn--sm" onclick={() => (newBoardOpen = false)}>Cancel</button>
-		<button
-			class="btn btn--sm btn--primary"
-			disabled={!boardName.trim() || busy}
-			onclick={createBoard}
-		>
-			Create board
-		</button>
-	{/snippet}
-</Dialog>
+<NewBoardDialog bind:open={newBoardOpen} />
 
 <Dialog bind:open={newDocOpen} title="New document" onsubmit={createDoc}>
 	<div class="field">
