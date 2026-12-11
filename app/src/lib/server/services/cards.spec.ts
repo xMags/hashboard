@@ -85,6 +85,16 @@ describe('moveCard', () => {
 			moveCard(db, alice, a.id, { columnId: other.id, prevId: a.id, nextId: b.id })
 		).toThrowError(ValidationError);
 	});
+
+	it('rejects neighbors given in the wrong order as a validation error', () => {
+		const { db, alice, column } = setup();
+		const a = createCard(db, alice, { title: 'a', columnId: column.id });
+		const b = createCard(db, alice, { title: 'b', columnId: column.id });
+		const c = createCard(db, alice, { title: 'c', columnId: column.id });
+		expect(() =>
+			moveCard(db, alice, c.id, { columnId: column.id, prevId: b.id, nextId: a.id })
+		).toThrowError(ValidationError);
+	});
 });
 
 describe('detachCard', () => {
