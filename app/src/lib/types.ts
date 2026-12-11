@@ -20,6 +20,8 @@ export type PrincipalView = {
 	 * cannot authenticate and must not be offered for assignment.
 	 */
 	disabled: boolean;
+	/** The picture to draw instead of initials; agents only, null for initials. */
+	avatarUrl: string | null;
 };
 
 export type LabelView = {

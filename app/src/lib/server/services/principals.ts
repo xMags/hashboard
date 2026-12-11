@@ -3,6 +3,8 @@ import { GUEST_PRINCIPAL_ID } from '../../constants';
 import type { Db } from '../db/client';
 import { cardAssignees, cards, localCredentials, principals } from '../db/schema';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors';
+import { removeAvatar, sha256Of, writeAvatar } from '../storage';
+import { MAX_AVATAR_BYTES, sniffAvatarType } from '../uploads';
 import { household, type Actor } from './access';
 import { record } from './activity';
 
@@ -125,10 +127,10 @@ export function createAgent(db: Db, actor: Actor, args: { displayName: string })
  * owner). Instance admins are deliberately NOT given a way in here: an agent
  * acts with its owner's credentials, so its lifecycle is the owner's business.
  */
-function ownedAgent(db: Db, actor: Actor, id: string) {
+function ownedAgent(db: Db, actor: Actor, id: string, change = 'deactivated') {
 	const agent = db.select().from(principals).where(eq(principals.id, id)).get();
 	if (!agent) throw new NotFoundError('agent');
-	if (agent.kind !== 'agent') throw new ValidationError('only agents can be deactivated');
+	if (agent.kind !== 'agent') throw new ValidationError(`only agents can be ${change}`);
 	if (!household(db, actor).includes(agent.id)) {
 		throw new ForbiddenError('cannot change an agent outside your household');
 	}
@@ -204,6 +206,87 @@ export function enableAgent(db: Db, actor: Actor, id: string): Actor {
 			.returning()
 			.get()!;
 	});
+}
+
+/**
+ * Give an agent a picture, replacing any it had. Same authority as the rest
+ * of an agent's lifecycle: its owner's household.
+ *
+ * The bytes must be a PNG, JPEG or WebP (sniffed, see `sniffAvatarType`)
+ * under `MAX_AVATAR_BYTES`. File first, row second, previous file last; see
+ * storage.ts#avatarPath. The previous digest is read inside the transaction,
+ * so two racing uploads each remove the file the other one replaced, and the
+ * picture the row ends up naming is always on disk.
+ *
+ * Not recorded in activity: a picture changes how a name is drawn, not
+ * anything the agent did or anything done to a board, card or document.
+ */
+export function setAgentAvatar(db: Db, actor: Actor, id: string, bytes: Uint8Array): Actor {
+	ownedAgent(db, actor, id, 'given a picture');
+	if (bytes.byteLength === 0) throw new ValidationError('the image is empty');
+	if (bytes.byteLength > MAX_AVATAR_BYTES) {
+		throw new ValidationError(`the image is larger than ${MAX_AVATAR_BYTES / 1024} KB`);
+	}
+	const type = sniffAvatarType(bytes);
+	if (!type) throw new ValidationError('the picture must be a PNG, JPEG or WebP image');
+
+	const sha256 = sha256Of(bytes);
+	writeAvatar(id, sha256, bytes);
+
+	const { agent, previous } = db.transaction((tx) => {
+		const before = tx
+			.select({ sha: principals.avatarSha256 })
+			.from(principals)
+			.where(eq(principals.id, id))
+			.get();
+		const updated = tx
+			.update(principals)
+			.set({ avatarSha256: sha256, avatarType: type })
+			.where(eq(principals.id, id))
+			.returning()
+			.get()!;
+		return { agent: updated, previous: before?.sha ?? null };
+	});
+	if (previous && previous !== sha256) removeAvatar(id, previous);
+	return agent;
+}
+
+/** Back to initials. Idempotent: an agent without a picture is returned as is. */
+export function removeAgentAvatar(db: Db, actor: Actor, id: string): Actor {
+	ownedAgent(db, actor, id, 'given a picture');
+	const { agent, previous } = db.transaction((tx) => {
+		const before = tx
+			.select({ sha: principals.avatarSha256 })
+			.from(principals)
+			.where(eq(principals.id, id))
+			.get();
+		const updated = tx
+			.update(principals)
+			.set({ avatarSha256: null, avatarType: null })
+			.where(eq(principals.id, id))
+			.returning()
+			.get()!;
+		return { agent: updated, previous: before?.sha ?? null };
+	});
+	// Row first, file second: an interrupted removal leaves an orphan file.
+	if (previous) removeAvatar(id, previous);
+	return agent;
+}
+
+/**
+ * A principal's picture, for the public avatar route: who it is drawn for is
+ * not checked, because a picture says no more than the name it is drawn
+ * beside, and every surface that shows that name has already decided the
+ * viewer may see it. Null when the principal does not exist or has none.
+ */
+export function getAvatar(db: Db, id: string): { sha256: string; type: string } | null {
+	const row = db
+		.select({ sha256: principals.avatarSha256, type: principals.avatarType })
+		.from(principals)
+		.where(eq(principals.id, id))
+		.get();
+	if (!row?.sha256 || !row.type) return null;
+	return { sha256: row.sha256, type: row.type };
 }
 
 export function getPrincipal(db: Db, id: string): Actor {

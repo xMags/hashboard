@@ -41,6 +41,15 @@ export function isImageContentType(contentType: string): boolean {
 	return INLINE_IMAGE_TYPES.includes(contentType);
 }
 
+/**
+ * Where a principal's picture lives. The digest rides in the query so a new
+ * picture is a new URL: the bytes behind one URL never change, which is what
+ * lets the route mark them immutable.
+ */
+export function avatarUrl(principalId: string, sha256: string): string {
+	return `/avatars/${principalId}?v=${sha256.slice(0, 16)}`;
+}
+
 /** Where an attachment's bytes live. The one place this path is spelled out. */
 export function attachmentUrl(id: string): string {
 	return `/attachments/${id}`;

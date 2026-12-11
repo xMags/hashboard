@@ -4,6 +4,7 @@ import { actorOrRedirect } from '$lib/server/guard';
 import { listCardsAssignedTo } from '$lib/server/services/cards';
 import { listPrincipals } from '$lib/server/services/principals';
 import { listTokens } from '$lib/server/services/tokens';
+import { principalView } from '$lib/server/views';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals }) => {
@@ -23,6 +24,7 @@ export const load: PageServerLoad = ({ locals }) => {
 			.map((agent) => ({
 				id: agent.id,
 				displayName: agent.displayName,
+				avatarUrl: principalView(agent).avatarUrl,
 				createdAt: agent.createdAt.toISOString(),
 				disabledAt: agent.disabledAt?.toISOString() ?? null,
 				assigned: listCardsAssignedTo(db, actor, agent.id).map((card) => ({

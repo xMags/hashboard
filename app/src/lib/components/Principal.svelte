@@ -25,7 +25,8 @@
 		 * to know about ownership or deactivation, and demanding the full view
 		 * would make every one of them carry fields this component ignores.
 		 */
-		principal: Pick<PrincipalView, 'kind' | 'displayName'>;
+		principal: Pick<PrincipalView, 'kind' | 'displayName'> &
+			Partial<Pick<PrincipalView, 'avatarUrl'>>;
 		large?: boolean;
 		me?: boolean;
 		identity?: boolean;
@@ -46,5 +47,22 @@
 	title={label}
 	aria-label={label}
 >
-	{initials(principal.displayName)}
+	{#if principal.avatarUrl}
+		<!-- Decorative: the span already carries the name for assistive tech. -->
+		<img src={principal.avatarUrl} alt="" loading="lazy" decoding="async" />
+	{:else}
+		{initials(principal.displayName)}
+	{/if}
 </span>
+
+<style>
+	/* The picture fills the avatar's own box and takes its shape (circle for
+	   humans, rounded square for agents) from the span's radius. */
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		border-radius: inherit;
+	}
+</style>

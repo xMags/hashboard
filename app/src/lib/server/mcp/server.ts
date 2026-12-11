@@ -5,7 +5,7 @@ import { ConflictError, ServiceError, ValidationError } from '../errors';
 import { parseDate } from '../api';
 import { fileSize } from '../../format';
 import { renderRendition } from '../renditions/negotiate';
-import { MCP_MAX_UPLOAD_BYTES } from '../uploads';
+import { MAX_AVATAR_BYTES, MCP_MAX_UPLOAD_BYTES } from '../uploads';
 import { assertInstanceAdmin, type Actor } from '../services/access';
 import { boardFeed, cardFeed, docFeed } from '../services/activity';
 import {
@@ -61,7 +61,7 @@ import {
 import { createInvite, deleteInvite, listInvites } from '../services/invites';
 import { createLabel, deleteLabel, listLabels, updateLabel } from '../services/labels';
 import { linkDoc, unlinkDoc } from '../services/links';
-import { listPrincipals } from '../services/principals';
+import { listPrincipals, removeAgentAvatar, setAgentAvatar } from '../services/principals';
 import { search, type SearchHit } from '../services/search';
 import { getInstanceSettings, updateInstanceSettings } from '../services/settings';
 
@@ -78,6 +78,18 @@ function jsonText(value: unknown): ToolResult {
 }
 
 /** Service errors become MCP tool errors the model can read and react to. */
+/**
+ * Decode a tool's base64 payload. `Buffer.from` never throws on malformed
+ * base64 (it silently decodes garbage), so the shape is checked first.
+ */
+function decodeBase64(contentBase64: string): Buffer {
+	const normalized = contentBase64.replace(/\s+/g, '');
+	if (!/^[A-Za-z0-9+/]*={0,2}$/.test(normalized) || normalized.length % 4 !== 0) {
+		throw new ValidationError('contentBase64 is not valid base64');
+	}
+	return Buffer.from(normalized, 'base64');
+}
+
 function guard<A extends unknown[]>(fn: (...args: A) => ToolResult | Promise<ToolResult>) {
 	return async (...args: A): Promise<ToolResult> => {
 		try {
@@ -547,13 +559,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 			}
 		},
 		guard(({ cardId, docId, filename, contentBase64 }) => {
-			// Buffer.from never throws on malformed base64 (it silently decodes
-			// garbage), so the shape is checked explicitly before decoding.
-			const normalized = contentBase64.replace(/\s+/g, '');
-			if (!/^[A-Za-z0-9+/]*={0,2}$/.test(normalized) || normalized.length % 4 !== 0) {
-				throw new ValidationError('contentBase64 is not valid base64');
-			}
-			const bytes = Buffer.from(normalized, 'base64');
+			const bytes = decodeBase64(contentBase64);
 			// Checked before the service's own ceiling so the message names the
 			// MCP limit, which is the one this caller actually hit.
 			if (bytes.byteLength > MCP_MAX_UPLOAD_BYTES) {
@@ -717,6 +723,30 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 					.join('\n')
 			)
 		)
+	);
+
+	server.registerTool(
+		'set_agent_avatar',
+		{
+			description: `Give one of your household's agents a picture, drawn instead of its initials wherever its name appears. A PNG, JPEG or WebP image, base64-encoded, up to ${MAX_AVATAR_BYTES / 1024} KB decoded; the format is read from the bytes. Replaces any picture it had.`,
+			inputSchema: { agentId: z.string(), contentBase64: z.string() }
+		},
+		guard(({ agentId, contentBase64 }) => {
+			const agent = setAgentAvatar(db, actor, agentId, new Uint8Array(decodeBase64(contentBase64)));
+			return text(`picture set for ${agent.displayName}`);
+		})
+	);
+
+	server.registerTool(
+		'remove_agent_avatar',
+		{
+			description: "Remove an agent's picture; it is drawn with its initials again.",
+			inputSchema: { agentId: z.string() }
+		},
+		guard(({ agentId }) => {
+			const agent = removeAgentAvatar(db, actor, agentId);
+			return text(`picture removed for ${agent.displayName}`);
+		})
 	);
 
 	server.registerTool(

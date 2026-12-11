@@ -48,7 +48,53 @@
 		busy = false;
 		if (ok) await invalidateAll();
 	}
+
+	/** The agent whose picture the shared file input is choosing. */
+	let pictureFor = $state<string | null>(null);
+	let pictureInput = $state<HTMLInputElement>();
+
+	function choosePicture(id: string) {
+		pictureFor = id;
+		pictureInput?.click();
+	}
+
+	async function setPicture(file: File) {
+		const id = pictureFor;
+		if (!id || busy) return;
+		busy = true;
+		const ok = await attempt(
+			() => api.upload(`/agents/${id}/avatar`, file, 'PUT'),
+			'Could not set the picture'
+		);
+		busy = false;
+		if (ok) await invalidateAll();
+	}
+
+	async function removePicture(id: string) {
+		if (busy) return;
+		busy = true;
+		const ok = await attempt(
+			() => api.delete(`/agents/${id}/avatar`),
+			'Could not remove the picture'
+		);
+		busy = false;
+		if (ok) await invalidateAll();
+	}
 </script>
+
+<!-- One input for every row: which agent it is for is `pictureFor`. -->
+<input
+	bind:this={pictureInput}
+	type="file"
+	accept="image/png,image/jpeg,image/webp"
+	hidden
+	onchange={(event) => {
+		const file = event.currentTarget.files?.[0];
+		if (file) setPicture(file);
+		// Cleared so choosing the SAME file again still fires `change`.
+		event.currentTarget.value = '';
+	}}
+/>
 
 <svelte:head><title>Agents · hashboard</title></svelte:head>
 
@@ -72,7 +118,14 @@
 			<div class="rows">
 				{#each data.agents as agent (agent.id)}
 					<div class="row" style="cursor:default;align-items:flex-start">
-						<Principal principal={{ kind: 'agent', displayName: agent.displayName }} large />
+						<Principal
+							principal={{
+								kind: 'agent',
+								displayName: agent.displayName,
+								avatarUrl: agent.avatarUrl
+							}}
+							large
+						/>
 						<span style="min-width:0;flex:1">
 							<span class="nm" style="display:block">
 								{agent.displayName}
@@ -98,6 +151,19 @@
 								</span>
 							{/if}
 						</span>
+						{#if agent.avatarUrl}
+							<button
+								class="btn btn--sm btn--danger-ghost"
+								disabled={busy}
+								onclick={() => removePicture(agent.id)}
+							>
+								Remove picture
+							</button>
+						{/if}
+						<button class="btn btn--sm" disabled={busy} onclick={() => choosePicture(agent.id)}>
+							<Icon name="image" />
+							{agent.avatarUrl ? 'Change picture' : 'Add picture'}
+						</button>
 						<a class="btn btn--sm" href={routes.tokens()}><Icon name="key" /> Tokens</a>
 						{#if agent.disabledAt}
 							<button

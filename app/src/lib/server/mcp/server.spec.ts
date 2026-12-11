@@ -42,7 +42,7 @@ describe('mcp server', () => {
 
 		expect(new Set(names).size).toBe(names.length);
 		// CLAUDE.md states this number; a tool added or removed must change both.
-		expect(names.length).toBe(54);
+		expect(names.length).toBe(56);
 		// The visibility setter is named for what it does; the old generic name
 		// invited content edits whose extra arguments would be silently dropped.
 		expect(names).toContain('set_doc_visibility');

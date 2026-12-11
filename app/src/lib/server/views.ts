@@ -10,7 +10,7 @@ import type {
 	LinkedDocView,
 	PrincipalView
 } from '$lib/types';
-import { attachmentUrl } from '$lib/constants';
+import { attachmentUrl, avatarUrl } from '$lib/constants';
 import { isImageType } from './uploads';
 import type { Attachment } from './services/attachments';
 import type { Column } from './services/columns';
@@ -39,7 +39,8 @@ export function principalView(principal: Actor): PrincipalView {
 		kind: principal.kind,
 		displayName: principal.displayName,
 		ownerId: principal.ownerId,
-		disabled: principal.disabledAt !== null
+		disabled: principal.disabledAt !== null,
+		avatarUrl: principal.avatarSha256 ? avatarUrl(principal.id, principal.avatarSha256) : null
 	};
 }
 
