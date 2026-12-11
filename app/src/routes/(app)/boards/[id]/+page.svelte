@@ -173,8 +173,17 @@
 		if (!from || !to) return;
 		const index = from.cards.findIndex((c) => c.id === drop.cardId);
 		if (index === -1) return;
-		const [card] = from.cards.splice(index, 1);
-		to.cards.splice(drop.index, 0, { ...card, columnId: to.column.id, boardId: to.column.boardId });
+		const card = from.cards[index];
+		const moved = { ...card, columnId: to.column.id, boardId: to.column.boardId };
+		// Reassigned, not spliced in place: a derived value is not deeply
+		// reactive, so mutating its arrays changed nothing on screen and the
+		// card sat in its old place until the server answered.
+		groups = groups.map((g) => {
+			let cards = g.cards;
+			if (g === from) cards = cards.filter((c) => c.id !== drop.cardId);
+			if (g === to) cards = [...cards.slice(0, drop.index), moved, ...cards.slice(drop.index)];
+			return cards === g.cards ? g : { ...g, cards };
+		});
 
 		const ok = await attempt(
 			() =>
