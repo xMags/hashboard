@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { codeCopy } from '$lib/code-copy';
 	import { renderMarkdown } from '$lib/markdown/render';
 
 	/**
@@ -16,7 +17,7 @@
 	const html = $derived(renderMarkdown(content ?? '').html);
 </script>
 
-<div class="prose" class:prose--compact={compact}>
+<div class="prose" class:prose--compact={compact} use:codeCopy>
 	<!-- The escaping happens at the PARSER, not here: renderMarkdown runs
 	     markdown-it with `html: false`, so raw HTML in a document is escaped into
 	     text before it ever reaches this string. Asserted in markdown.spec.ts:

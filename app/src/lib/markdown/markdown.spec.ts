@@ -163,10 +163,43 @@ describe('renderMarkdown', () => {
 		expect(html).not.toContain('href="/cards/9f3a2b" target');
 	});
 
-	it('renders a GFM table', () => {
-		const { html } = renderMarkdown('| a | b |\n| --- | --- |\n| 1 | 2 |');
-		expect(html).toContain('<table>');
+	it('renders a GFM table inside a scrolling frame', () => {
+		const { html } = renderMarkdown('| a | b |\n| --- | --- |\n| x | y |');
+		expect(html).toContain('<div class="tablewrap"><table>');
+		expect(html).toContain('</table></div>');
 		expect(html).toContain('<th>a</th>');
+	});
+
+	it('marks a column of figures, header included, and leaves text columns alone', () => {
+		const { html } = renderMarkdown(
+			[
+				'| File | Open | Peak |',
+				'| --- | --- | --- |',
+				'| `a.mp4` | 13.7 ms (1) | 160 MB |',
+				'| HLS, TS | -2.5 ms | n/a |'
+			].join('\n')
+		);
+		expect(html).toContain('<th>File</th>');
+		expect(html).toContain('<th class="num">Open</th>');
+		expect(html).toContain('<th class="num">Peak</th>');
+		expect(html).toContain('<td class="num">13.7 ms (1)</td>');
+		// "n/a" neither makes nor breaks a figure column.
+		expect(html).toContain('<td class="num">n/a</td>');
+		expect(html).toContain('<td><code>a.mp4</code></td>');
+	});
+
+	it('does not mark a column with any non-figure cell, or one the author aligned', () => {
+		const { html } = renderMarkdown(
+			['| Mixed | Aligned |', '| --- | :-: |', '| 10 | 1 |', '| Windows 10 | 2 |'].join('\n')
+		);
+		expect(html).not.toContain('class="num"');
+	});
+
+	it('gives a fenced code block a copy button outside the code', () => {
+		const { html } = renderMarkdown('```\nnpm test\n```');
+		expect(html).toMatch(
+			/^<div class="codeblock"><pre><code>npm test\n<\/code><\/pre><button[^>]*class="[^"]*codecopy/
+		);
 	});
 });
 

@@ -604,8 +604,14 @@ div.addcol { display: block; cursor: default; }
 .prose a:hover { text-decoration-color: var(--accent); }
 .prose code {
   font: 400 .87em/1 var(--font-mono);
-  background: var(--surface-2); color: var(--ink);
-  padding: 2px 5px; border-radius: var(--radius-xs);
+  /* Quiet on purpose: specs and agent notes carry dozens of these per screen,
+     and a full chip in the heading ink turned paragraphs into rows of pills.
+     The mono face already marks the span; the tint only has to hint. The text
+     takes the paragraph's own colour (so it also fades in a done task). */
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent); color: inherit;
+  padding: 1px 4px; border-radius: var(--radius-xs);
+  /* A span that wraps gets two complete chips, not one chip cut open. */
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 .prose pre {
   font: 400 13px/1.65 var(--font-mono);
@@ -616,6 +622,21 @@ div.addcol { display: block; cursor: default; }
   overflow-x: auto;
 }
 .prose pre code { background: none; padding: 0; font-size: inherit; }
+
+/* A code block's copy button: top right, shown on hover or focus where there
+   is a pointer to hover with, always shown on touch screens. The markup comes
+   from lib/code-copy.ts for both the editor and the read view. */
+.prose .codeblock { position: relative; }
+.prose .codeblock > pre { padding-right: calc(var(--space-4) + var(--control-h-sm)); }
+.prose .codecopy {
+  position: absolute; top: 6px; right: 6px;
+  background: var(--raised);
+  opacity: 0; transition: opacity var(--motion-ui) var(--ease);
+}
+.prose .codecopy svg { width: 14px; height: 14px; }
+.prose .codeblock:hover .codecopy, .prose .codecopy:focus-visible, .prose .codecopy.is-copied { opacity: 1; }
+.prose .codecopy.is-copied { color: var(--ok); }
+@media (hover: none) { .prose .codecopy { opacity: 1; } }
 
 /* --- syntax colours -------------------------------------------------------
    The SECOND quarantined block of literal colour (the first is the label
@@ -660,23 +681,35 @@ div.addcol { display: block; cursor: default; }
 .prose li + li { margin-top: var(--space-2); }
 .prose li::marker { color: var(--ink-3); }
 .prose blockquote {
-  border-left: 2px solid var(--line-strong);
+  /* The bar is the only thing marking a quote, so it needs to be seen: the
+     12% hairline all but vanished on the dark ground. */
+  border-left: 2px solid var(--line-control);
   padding-left: var(--space-4);
   color: var(--ink-2);
 }
 .prose hr { border: none; border-top: 1px solid var(--line); margin: var(--space-6) 0; }
 /* Tables are boxed with visible column rules: a table is read across AND
-   down, and faint hairlines lose the column you were following. */
+   down, and faint hairlines lose the column you were following. The box is
+   the wrapper render.ts puts around every table, because it is also the
+   scroller: a table wider than the page scrolls inside its own frame instead
+   of being squeezed until its numbers break across lines. */
+.prose .tablewrap {
+  overflow-x: auto;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-md);
+}
 .prose table {
   width: 100%; border-collapse: separate; border-spacing: 0;
   font-size: 14px; line-height: 1.5;
-  border: 1px solid var(--line-strong); border-radius: var(--radius-md);
-  overflow: hidden;
   font-variant-numeric: tabular-nums;
 }
 .prose th { text-align: left; font-weight: 600; color: var(--ink); background: var(--raised); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line-strong); }
 .prose td { padding: var(--space-2) var(--space-3); border-top: 1px solid var(--line); vertical-align: top; }
 .prose tr:first-child td { border-top: none; }
+/* Columns whose every cell is a figure (render.ts decides, and never over an
+   alignment the author wrote): right-aligned so the digits line up, and kept
+   on one line so "13.7 ms" never splits into "13.7" over "ms". */
+.prose th.num, .prose td.num { text-align: right; }
+.prose td.num { white-space: nowrap; }
 .prose th + th, .prose td + td { border-left: 1px solid var(--line-strong); }
 .prose .task { list-style: none; display: flex; gap: var(--space-2); align-items: flex-start; }
 .prose ul.tasks { padding-left: 0; }
@@ -686,7 +719,10 @@ div.addcol { display: block; cursor: default; }
 }
 .prose .box--on { background: var(--accent-fill); border-color: transparent; display: grid; place-items: center; }
 .prose .box--on svg { width: 10px; height: 10px; color: var(--accent-ink); }
-.prose .done { color: var(--ink-3); text-decoration: line-through; }
+/* A finished task fades rather than being struck through: items here run to
+   several lines of instructions, and a struck paragraph is unreadable while
+   the tick beside it already says it is done. */
+.prose .done, .prose .done strong { color: var(--ink-3); }
 
 /* ---------------------------------------------------------------------------
    9. LABELS: QUARANTINED LITERAL COLOUR (with the syntax palette in §8)
@@ -855,7 +891,24 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
 .docwrap { display: grid; grid-template-columns: minmax(0, 1fr) 232px; gap: var(--space-12); padding: var(--space-10) var(--space-8) var(--space-16); align-items: start; max-width: 1180px; margin-inline: auto; }
 /* The prose is capped for line length; centring the capped column in the
    space that's left keeps the dead air off one side. */
-.editor { min-width: 0; max-width: 760px; margin: 0 auto; width: 100%; }
+/* The editor fills its column so a wide table has somewhere to go; the
+   reading measure is applied to each block instead (below). Everything else
+   on the page keeps the 760px it had. */
+.editor { min-width: 0; width: 100%; }
+.editor > .alert { max-width: 760px; }
+.editor .mdsource { max-width: 760px; }
+/* The prose measure, resolved ONCE at the prose's own font size. Registered
+   as a length so it inherits as pixels: an unregistered `72ch` would be
+   re-evaluated in every child's font, and a code block's 13px mono `ch` is
+   half the width of the body's. */
+@property --measure { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.docwrap .prose { --measure: 72ch; max-width: none; }
+.docwrap .prose > * { max-width: var(--measure); }
+/* Tables alone may run past the measure, out to the column's edge, and
+   scroll inside their frame beyond that. In the editor a table sits inside a
+   read-only raw block, which therefore spans the column too. */
+.docwrap .prose > [data-raw-block] { max-width: none; }
+.docwrap .prose .tablewrap { width: max-content; min-width: min(100%, var(--measure)); max-width: 100%; }
 /* An outline link is a fragment jump, and a fragment jump puts the heading at
    the very top of the scrollport, which on this page is behind the topbar and
    the docbar, both sticky. Scoped to the document body rather than every

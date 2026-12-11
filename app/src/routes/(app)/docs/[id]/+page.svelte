@@ -92,6 +92,16 @@
 	// would cost more than sending them did.
 	const shownRevisions = $derived(allRevisions ? data.revisions : data.revisions.slice(0, 3));
 
+	// The same reasoning for linked cards, at a higher count because a row here
+	// does lead somewhere. A planning document can collect dozens of them, and
+	// the rail gives that space up by squeezing the outline, the list a long
+	// document needs most, down to a few entries.
+	const LINKED_PREVIEW = 8;
+	let allLinked = $state(false);
+	const shownLinked = $derived(
+		allLinked ? data.linkedCards : data.linkedCards.slice(0, LINKED_PREVIEW)
+	);
+
 	/**
 	 * The title saves through the same versioned endpoint as the body, at the
 	 * version the editor currently holds. Doing it any other way would give the
@@ -183,6 +193,32 @@
 			if (el) observer.observe(el);
 		}
 		return () => observer.disconnect();
+	});
+
+	/**
+	 * Keep the current entry in sight when the outline scrolls inside the rail.
+	 *
+	 * Moves the outline's own scroll position only, never the page's: an
+	 * `scrollIntoView` would also scroll every ancestor, fighting the reader's
+	 * own scrolling. Only when the entry is out of view, so an outline the reader
+	 * is browsing stays where they put it until the document moves on. Below
+	 * the two-column width the outline is not a scroller and this does nothing.
+	 */
+	let outlineNav = $state<HTMLElement | null>(null);
+	$effect(() => {
+		const nav = outlineNav;
+		if (!activeHeading || !nav || nav.scrollHeight <= nav.clientHeight) return;
+		const link = nav.querySelector<HTMLElement>('a[aria-current="true"]');
+		if (!link) return;
+		const navBox = nav.getBoundingClientRect();
+		const linkBox = link.getBoundingClientRect();
+		if (linkBox.top >= navBox.top && linkBox.bottom <= navBox.bottom) return;
+		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		nav.scrollTo({
+			// A third of the way down, so the entries after it are visible too.
+			top: nav.scrollTop + (linkBox.top - navBox.top) - nav.clientHeight / 3,
+			behavior: reduced ? 'auto' : 'smooth'
+		});
 	});
 </script>
 
@@ -381,7 +417,7 @@
 		     the source view is up, so it hides rather than dangles. -->
 		{#if outline.length && mode === 'rich'}
 			<h2 class="sectlabel">On this page</h2>
-			<nav class="outline" aria-label="On this page">
+			<nav class="outline" aria-label="On this page" bind:this={outlineNav}>
 				{#each outline as entry (entry.id)}
 					<a
 						href="#{entry.id}"
@@ -396,7 +432,7 @@
 
 		<h2 class="sectlabel" class:spaced={outline.length && mode === 'rich'}>Linked cards</h2>
 		<nav class="backlinks" aria-label="Linked cards">
-			{#each data.linkedCards as linked (linked.id)}
+			{#each shownLinked as linked (linked.id)}
 				<div class="bl">
 					<a href={routes.card(linked.id)}>
 						<i class="dot" aria-hidden="true"></i>
@@ -416,6 +452,11 @@
 				<p class="quiet">No cards link here yet.</p>
 			{/each}
 		</nav>
+		{#if data.linkedCards.length > shownLinked.length}
+			<button class="btn btn--sm btn--ghost more" onclick={() => (allLinked = true)}>
+				Show all {data.linkedCards.length}
+			</button>
+		{/if}
 		{#if data.canWrite && data.me}
 			<!-- Same relation as CardMeta's "Documents" row, driven from this side:
 			     search-picked because there is no lean list-all-cards read.
@@ -475,6 +516,13 @@
 		font: 500 var(--text-xs) / 1.2 var(--font-ui);
 		color: var(--ink-3);
 		margin-bottom: 10px;
+	}
+	/* The editor column is wide enough for a table to spread into; the page's
+	   own furniture keeps the width it was drawn at. */
+	.doctitle-h,
+	.edited,
+	.extra {
+		max-width: 760px;
 	}
 	.doctitle-h {
 		margin: 0;
