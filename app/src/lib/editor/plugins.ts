@@ -1,4 +1,5 @@
 import { schema } from '$lib/markdown/schema';
+import { progressLabel } from '$lib/markdown/task-progress';
 import type { Node as PMNode } from 'prosemirror-model';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
@@ -129,12 +130,34 @@ export function headingAnchors(): Plugin<DecorationSet> {
 }
 
 function buildAnchors(doc: PMNode): DecorationSet {
-	return DecorationSet.create(
-		doc,
-		documentOutline(doc).map((anchor) =>
-			Decoration.node(anchor.pos, anchor.pos + anchor.size, { id: anchor.id })
-		)
-	);
+	const decorations: Decoration[] = [];
+	for (const anchor of documentOutline(doc)) {
+		decorations.push(Decoration.node(anchor.pos, anchor.pos + anchor.size, { id: anchor.id }));
+		// Checklist progress rides on the same walk: a quiet "12 of 15 done" at
+		// the end of any heading whose section holds tasks. A widget, so it is
+		// never document content: not saved, not in the `.md` rendition, not in
+		// the heading's slug, and the caret steps over it.
+		if (!anchor.tasks) continue;
+		const label = progressLabel(anchor.tasks);
+		decorations.push(
+			Decoration.widget(anchor.pos + anchor.size - 1, () => taskBadge(label), {
+				side: 1,
+				ignoreSelection: true,
+				// Same key, same DOM: ProseMirror reuses the node instead of
+				// redrawing every badge on every keystroke.
+				key: `progress:${label}`
+			})
+		);
+	}
+	return DecorationSet.create(doc, decorations);
+}
+
+function taskBadge(label: string): HTMLElement {
+	const badge = document.createElement('span');
+	badge.className = 'taskprogress';
+	badge.contentEditable = 'false';
+	badge.textContent = label;
+	return badge;
 }
 
 /**

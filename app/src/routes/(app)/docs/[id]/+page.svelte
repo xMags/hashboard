@@ -17,7 +17,7 @@
 	import { initialSaveState } from '$lib/save-state';
 	import type { OutlineEntry } from '$lib/markdown/render';
 	import { createSearcher, type SearchHit } from '$lib/search-client';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import type { Visibility } from '$lib/types';
 	import type { PageProps } from './$types';
 
@@ -50,7 +50,63 @@
 	 */
 	let liveOutline = $state<OutlineEntry[] | null>(null);
 	const outline = $derived(liveOutline ?? data.outline);
+	/**
+	 * How far to indent an entry: steps below the document's shallowest
+	 * heading, capped at two. Relative, not the raw level, because a document
+	 * whose top headings are `##` should not start every entry one step in.
+	 */
+	const outlineTop = $derived(Math.min(...outline.map((entry) => entry.level)));
+	const outlineDepth = (level: number) => Math.min(level - outlineTop, 2);
 	let menuOpen = $state(false);
+
+	// --- the panels under the document -------------------------------------
+	type Panel = 'files' | 'comments' | 'history';
+	let filesSection = $state<HTMLElement | null>(null);
+	let commentsSection = $state<HTMLElement | null>(null);
+	let historySection = $state<HTMLElement | null>(null);
+
+	/** The phone menu's entries, in the order the wide bar shows them. */
+	const PANELS: {
+		key: Panel;
+		label: string;
+		icon: 'history' | 'clip' | 'comment';
+		count: (d: typeof data) => number;
+	}[] = [
+		{ key: 'history', label: 'History', icon: 'history', count: () => 0 },
+		{ key: 'files', label: 'Files', icon: 'clip', count: (d) => d.attachments.length },
+		{ key: 'comments', label: 'Comments', icon: 'comment', count: (d) => d.comments.length }
+	];
+
+	function isOpen(panel: Panel): boolean {
+		if (panel === 'files') return showFiles;
+		if (panel === 'comments') return showComments;
+		return showHistory;
+	}
+
+	/**
+	 * Open or close a panel, and bring an opened one into view.
+	 *
+	 * The panels live under the document, so on anything longer than a screen
+	 * the button used to look dead: the panel opened thousands of pixels below.
+	 * Only on opening, and only from the buttons: a file pasted into the text
+	 * also opens Files, and that must not yank the writer away from the caret.
+	 */
+	async function toggle(panel: Panel) {
+		const next = !isOpen(panel);
+		if (panel === 'files') showFiles = next;
+		else if (panel === 'comments') showComments = next;
+		else showHistory = next;
+		if (!next) return;
+		await tick();
+		const section =
+			panel === 'files' ? filesSection : panel === 'comments' ? commentsSection : historySection;
+		const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		section?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+	}
+
+	function toggleMarkdown() {
+		mode = mode === 'markdown' ? 'rich' : 'markdown';
+	}
 	let allRevisions = $state(false);
 
 	// --- linking, from the doc's side ------------------------------------
@@ -256,35 +312,37 @@
 
 	<SaveState state={save} />
 
+	<!-- On phones these four move into the ⋯ menu (below), so the bar stays one
+	     row: the toggles are the least used things in it. -->
 	<button
-		class="btn btn--sm btn--ghost"
+		class="btn btn--sm btn--ghost wideonly"
 		aria-pressed={mode === 'markdown'}
 		title="Edit as markdown"
-		onclick={() => (mode = mode === 'markdown' ? 'rich' : 'markdown')}
+		onclick={toggleMarkdown}
 	>
 		<Icon name="code" /> <span class="lbl">Markdown</span>
 	</button>
 	<button
-		class="btn btn--sm btn--ghost"
+		class="btn btn--sm btn--ghost wideonly"
 		aria-pressed={showHistory}
-		onclick={() => (showHistory = !showHistory)}
+		onclick={() => toggle('history')}
 	>
 		<Icon name="history" /> <span class="lbl">History</span>
 	</button>
 	<button
-		class="btn btn--sm btn--ghost"
+		class="btn btn--sm btn--ghost wideonly"
 		aria-pressed={showFiles}
 		title="Files"
-		onclick={() => (showFiles = !showFiles)}
+		onclick={() => toggle('files')}
 	>
 		<Icon name="clip" label="Files" />
 		{#if data.attachments.length}{data.attachments.length}{/if}
 	</button>
 	<button
-		class="btn btn--sm btn--ghost"
+		class="btn btn--sm btn--ghost wideonly"
 		aria-pressed={showComments}
 		title="Comments"
-		onclick={() => (showComments = !showComments)}
+		onclick={() => toggle('comments')}
 	>
 		<Icon name="comment" label="Comments" />
 		{#if data.comments.length}{data.comments.length}{/if}
@@ -298,26 +356,59 @@
 		note="Cards that link this document share it with everyone who can see them."
 	/>
 
-	{#if data.canAdminister}
+	<!-- Always there on phones, where it carries the panel toggles; on wider
+	     screens only for someone who can delete the document. -->
+	<span class="docmenu" class:phoneonly={!data.canAdminister}>
 		<Menu bind:open={menuOpen} align="right">
-			{#snippet trigger({ toggle })}
-				<button class="btn btn--sm btn--ghost btn--icon" onclick={toggle}>
+			{#snippet trigger({ toggle: toggleMenu })}
+				<button class="btn btn--sm btn--ghost btn--icon" onclick={toggleMenu}>
 					<Icon name="more" label="Document actions" />
 				</button>
 			{/snippet}
 			{#snippet children({ close })}
-				<button
-					class="danger"
-					onclick={() => {
-						close();
-						confirmDeleteOpen = true;
-					}}
-				>
-					<Icon name="trash" /> Delete document
-				</button>
+				<div class="phoneonly">
+					{#each PANELS as panel (panel.key)}
+						<button
+							role="menuitemcheckbox"
+							aria-checked={isOpen(panel.key)}
+							onclick={() => {
+								close();
+								toggle(panel.key);
+							}}
+						>
+							<Icon name={panel.icon} />
+							{panel.label}{#if panel.count(data)}
+								<span class="n">{panel.count(data)}</span>{/if}
+							{#if isOpen(panel.key)}<Icon name="check" />{/if}
+						</button>
+					{/each}
+					<button
+						role="menuitemcheckbox"
+						aria-checked={mode === 'markdown'}
+						onclick={() => {
+							close();
+							toggleMarkdown();
+						}}
+					>
+						<Icon name="code" /> Edit as markdown
+						{#if mode === 'markdown'}<Icon name="check" />{/if}
+					</button>
+					{#if data.canAdminister}<hr />{/if}
+				</div>
+				{#if data.canAdminister}
+					<button
+						class="danger"
+						onclick={() => {
+							close();
+							confirmDeleteOpen = true;
+						}}
+					>
+						<Icon name="trash" /> Delete document
+					</button>
+				{/if}
 			{/snippet}
 		</Menu>
-	{/if}
+	</span>
 </div>
 
 <div class="docwrap">
@@ -357,7 +448,7 @@
 		/>
 
 		{#if showFiles}
-			<section class="extra">
+			<section class="extra" bind:this={filesSection}>
 				<h2 class="sectlabel">Files</h2>
 				<Attachments
 					attachments={data.attachments}
@@ -371,7 +462,7 @@
 		{/if}
 
 		{#if showComments}
-			<section class="extra">
+			<section class="extra" bind:this={commentsSection}>
 				<h2 class="sectlabel">Comments</h2>
 				<Comments
 					comments={data.comments}
@@ -385,7 +476,7 @@
 		{/if}
 
 		{#if showHistory}
-			<section class="extra history">
+			<section class="extra history" bind:this={historySection}>
 				<div>
 					<h2 class="sectlabel">Versions</h2>
 					<div class="revs">
@@ -440,10 +531,18 @@
 				{#each outline as entry (entry.id)}
 					<a
 						href="#{entry.id}"
-						class:lv2={entry.level >= 2}
+						class="d{outlineDepth(entry.level)}"
 						aria-current={activeHeading === entry.id ? 'true' : undefined}
 					>
-						{entry.text}
+						<span class="t">{entry.text}</span>
+						{#if entry.tasks}
+							<span
+								class="count"
+								title="{entry.tasks.done} of {entry.tasks.total} tasks done"
+								aria-label="{entry.tasks.done} of {entry.tasks.total} tasks done"
+								>{entry.tasks.done}/{entry.tasks.total}</span
+							>
+						{/if}
 					</a>
 				{/each}
 			</nav>
@@ -552,6 +651,8 @@
 		color: var(--ink-3);
 	}
 	.extra {
+		/* Opened panels are scrolled to; land below the sticky bars. */
+		scroll-margin-top: calc(var(--topbar-h) + var(--docbar-h) + var(--space-4));
 		margin-top: var(--space-12);
 		padding-top: var(--space-6);
 		border-top: 1px solid var(--line);
@@ -587,6 +688,28 @@
 	}
 	.addlink {
 		margin: var(--space-2) 0 0 -8px;
+	}
+	.phoneonly {
+		display: none;
+	}
+	/* The phone layout's width (the tab bar's). One row: no breadcrumb (the
+	   tab bar is the way back and the title is right below), and the panel
+	   toggles move into the ⋯ menu. */
+	@media (max-width: 800px) {
+		.docbar .crumbs,
+		.docbar .wideonly {
+			display: none;
+		}
+		.phoneonly {
+			display: revert;
+		}
+		.docmenu.phoneonly {
+			display: inline-flex;
+		}
+		.n {
+			margin-left: auto;
+			color: var(--ink-3);
+		}
 	}
 	@media (max-width: 720px) {
 		.docbar .lbl {

@@ -2,8 +2,15 @@ import type { RendererRule, Token } from 'markdown-it';
 import { COPY_BUTTON_HTML } from '$lib/code-copy';
 import { createMarkdownIt, isTaskChecked, isTaskItem, isTaskList } from './dialect';
 import { createSlugger } from './slug';
+import { sectionProgress, type ProgressStep, type TaskProgress } from './task-progress';
 
-export type OutlineEntry = { id: string; text: string; level: number };
+export type OutlineEntry = {
+	id: string;
+	text: string;
+	level: number;
+	/** Checklist progress of the heading's section; absent when it has no tasks. */
+	tasks?: TaskProgress;
+};
 export type RenderedMarkdown = { html: string; outline: OutlineEntry[] };
 
 /**
@@ -23,6 +30,9 @@ export function renderMarkdown(source: string): RenderedMarkdown {
 	const md = createMarkdownIt();
 	const outline: OutlineEntry[] = [];
 	const slug = createSlugger();
+	// Headings and tasks in document order, for the checklist progress. The
+	// renderer visits tokens in order, so collecting here needs no second walk.
+	const steps: ProgressStep[] = [];
 
 	// --- task lists ---------------------------------------------------------
 	const bulletListOpen: RendererRule = (tokens, idx, options, _env, self) => {
@@ -34,6 +44,7 @@ export function renderMarkdown(source: string): RenderedMarkdown {
 		const token = tokens[idx];
 		if (!isTaskItem(token)) return self.renderToken(tokens, idx, options);
 		const checked = isTaskChecked(token);
+		steps.push({ kind: 'task', checked });
 		token.attrJoin('class', 'task');
 		const box = checked
 			? '<span class="box box--on"><svg><use href="#i-check"/></svg></span>'
@@ -54,7 +65,9 @@ export function renderMarkdown(source: string): RenderedMarkdown {
 		const text = headingText(tokens[idx + 1]);
 		const id = slug(text);
 		token.attrSet('id', id);
-		outline.push({ id, text, level: Number(token.tag.slice(1)) });
+		const level = Number(token.tag.slice(1));
+		outline.push({ id, text, level });
+		steps.push({ kind: 'heading', level });
 		return self.renderToken(tokens, idx, options);
 	};
 
@@ -102,6 +115,9 @@ export function renderMarkdown(source: string): RenderedMarkdown {
 	const tokens = md.parse(source ?? '', env);
 	markFigureColumns(tokens);
 	const html = md.renderer.render(tokens, md.options, env);
+	sectionProgress(steps).forEach((tasks, index) => {
+		if (tasks) outline[index].tasks = tasks;
+	});
 	return { html, outline };
 }
 

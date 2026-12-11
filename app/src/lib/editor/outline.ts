@@ -1,6 +1,7 @@
 import type { OutlineEntry } from '$lib/markdown/render';
 import { schema } from '$lib/markdown/schema';
 import { createSlugger } from '$lib/markdown/slug';
+import { sectionProgress, type ProgressStep } from '$lib/markdown/task-progress';
 import type { Node as PMNode } from 'prosemirror-model';
 
 /** An outline entry plus where its heading sits, for the anchor decoration. */
@@ -25,11 +26,19 @@ export type HeadingAnchor = OutlineEntry & { pos: number; size: number };
 export function documentOutline(doc: PMNode): HeadingAnchor[] {
 	const slug = createSlugger();
 	const anchors: HeadingAnchor[] = [];
+	const steps: ProgressStep[] = [];
 	// `descendants`, not `forEach`: markdown allows a heading inside a blockquote
 	// or a list item, and the renderer lists those too; missing one here would
 	// shift every later duplicate suffix out of step with the stored outline.
 	doc.descendants((node, pos) => {
+		// A task is a list item with a checkbox; keep descending, since its
+		// content can hold nested tasks of its own.
+		if (node.type === schema.nodes.list_item && node.attrs.checked !== null) {
+			steps.push({ kind: 'task', checked: node.attrs.checked === true });
+			return true;
+		}
 		if (node.type !== schema.nodes.heading) return true;
+		steps.push({ kind: 'heading', level: node.attrs.level as number });
 		const text = node.textContent;
 		anchors.push({
 			pos,
@@ -39,6 +48,9 @@ export function documentOutline(doc: PMNode): HeadingAnchor[] {
 			level: node.attrs.level as number
 		});
 		return false;
+	});
+	sectionProgress(steps).forEach((tasks, index) => {
+		if (tasks) anchors[index].tasks = tasks;
 	});
 	return anchors;
 }
