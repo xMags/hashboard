@@ -94,3 +94,37 @@ export function readBlob(id: string): Uint8Array<ArrayBuffer> {
 export function removeBlob(id: string): void {
 	rmSync(blobPath(id), { force: true });
 }
+
+/**
+ * The file holding an agent's picture: `avatars/<principal id>-<sha256>`.
+ *
+ * Named by the digest as well as the principal so a replacement is a NEW file:
+ * written first, the row switched to it second, the old one removed last. A
+ * crash anywhere in that sequence leaves either the old picture or an orphan,
+ * never a row whose digest describes bytes that are not on disk.
+ */
+function avatarPath(principalId: string, sha256: string): string {
+	if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(principalId)) {
+		throw new Error(`refusing to build an avatar path for a non-uuid id: ${principalId}`);
+	}
+	if (!/^[0-9a-f]{64}$/.test(sha256)) {
+		throw new Error(`refusing to build an avatar path for a non-digest: ${sha256}`);
+	}
+	return join(attachmentRoot(), 'avatars', `${principalId}-${sha256}`);
+}
+
+export function writeAvatar(principalId: string, sha256: string, bytes: Uint8Array): void {
+	const path = avatarPath(principalId, sha256);
+	mkdirSync(dirname(path), { recursive: true });
+	writeFileSync(path, bytes);
+}
+
+/** As `readBlob`: a plain `Uint8Array` so it can be handed to `new Response()`. */
+export function readAvatar(principalId: string, sha256: string): Uint8Array<ArrayBuffer> {
+	return new Uint8Array(readFileSync(avatarPath(principalId, sha256)));
+}
+
+/** A missing file is success, as in `removeBlob`. */
+export function removeAvatar(principalId: string, sha256: string): void {
+	rmSync(avatarPath(principalId, sha256), { force: true });
+}

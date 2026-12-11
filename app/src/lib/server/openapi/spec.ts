@@ -189,6 +189,27 @@ export const operations: Operation[] = [
 		success: { status: '200', description: 'The reactivated agent principal' }
 	},
 	{
+		method: 'put',
+		path: '/api/v1/agents/{id}/avatar',
+		tag: 'identity',
+		summary: "Set an agent's picture",
+		note: "Your household's agents only. Replaces any picture it had.",
+		description:
+			'The raw image as the request body, with a binary content type such as application/octet-stream (form content types are rejected before routing; see the attachment upload). PNG, JPEG or WebP, up to 256 KB; the format is read from the bytes, so no filename is needed. The picture is served at the avatarUrl in the principal directory, open to anyone who can see the name.',
+		upload: true,
+		response: 'Principal',
+		success: { status: '200', description: 'The agent principal with its new picture' }
+	},
+	{
+		method: 'delete',
+		path: '/api/v1/agents/{id}/avatar',
+		tag: 'identity',
+		summary: "Remove an agent's picture",
+		note: 'It is drawn with its initials again.',
+		response: 'Principal',
+		success: { status: '200', description: 'The agent principal without a picture' }
+	},
+	{
 		method: 'get',
 		path: '/api/v1/tokens',
 		tag: 'identity',

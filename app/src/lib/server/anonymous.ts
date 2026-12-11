@@ -35,6 +35,13 @@ const PAGE = /^\/(boards|cards|docs)\/[^/]+(\/__data\.json)?$/;
  */
 const ATTACHMENT = /^\/attachments\/[^/]+$/;
 
+/**
+ * Principal pictures. Shared pages draw their agents with them, and the
+ * picture says no more than the name beside it, which those pages already
+ * show; the route has no per-viewer check to make (routes/avatars).
+ */
+const AVATAR = /^\/avatars\/[^/]+$/;
+
 const API: Array<{ method: string; pattern: RegExp }> = [
 	// composite reads (the JSON renditions of the three resources)
 	{ method: 'GET', pattern: /^\/api\/v1\/(boards|cards|docs)\/[^/]+$/ },
@@ -60,6 +67,10 @@ const API: Array<{ method: string; pattern: RegExp }> = [
 ];
 
 export function anonymousAllowed(method: string, pathname: string): boolean {
-	if (method === 'GET' && (PAGE.test(pathname) || ATTACHMENT.test(pathname))) return true;
+	if (
+		method === 'GET' &&
+		(PAGE.test(pathname) || ATTACHMENT.test(pathname) || AVATAR.test(pathname))
+	)
+		return true;
 	return API.some((rule) => rule.method === method && rule.pattern.test(pathname));
 }

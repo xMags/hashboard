@@ -34,6 +34,13 @@ describe('anonymousAllowed', () => {
 		expect(anonymousAllowed('GET', `/attachments/${id}/report.md`)).toBe(false);
 	});
 
+	it('serves agent pictures, which shared pages draw beside names, and nothing else', () => {
+		expect(anonymousAllowed('GET', `/avatars/${id}`)).toBe(true);
+		// Changing one stays authenticated.
+		expect(anonymousAllowed('PUT', `/api/v1/agents/${id}/avatar`)).toBe(false);
+		expect(anonymousAllowed('DELETE', `/api/v1/agents/${id}/avatar`)).toBe(false);
+	});
+
 	it('refuses everything deliberately left out', () => {
 		// subpaths of the pages (activity stays authenticated)
 		expect(anonymousAllowed('GET', `/boards/${id}/activity`)).toBe(false);

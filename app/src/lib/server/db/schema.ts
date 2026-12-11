@@ -56,6 +56,14 @@ export const principals = sqliteTable(
 		 * assigned, still named everywhere it already appears.
 		 */
 		disabledAt: integer('disabled_at', { mode: 'timestamp_ms' }),
+		/**
+		 * An agent's picture: the digest of its bytes (which also names the file,
+		 * see storage.ts#avatarPath, and versions its URL) and the image type
+		 * sniffed from those bytes. Both null together means initials. Agents
+		 * only, enforced in the service like `disabled_at`, for the same reason.
+		 */
+		avatarSha256: text('avatar_sha256'),
+		avatarType: text('avatar_type'),
 		createdAt: createdAt()
 	},
 	(t) => [

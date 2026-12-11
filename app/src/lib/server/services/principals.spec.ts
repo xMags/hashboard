@@ -1,8 +1,11 @@
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { principals } from '../db/schema';
 import { testDb } from '../db/testing';
-import { ConflictError, ForbiddenError, ValidationError } from '../errors';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import { assignCard, createCard, listAssignees } from './cards';
 import { recentFeed } from './feed';
 import { registerLocal } from './local-auth';
@@ -13,9 +16,12 @@ import {
 	enableAgent,
 	ensureHumanFromExternal,
 	ensureHumanFromOidc,
+	getAvatar,
 	getPrincipal,
 	linkOidcSubject,
 	listPrincipals,
+	removeAgentAvatar,
+	setAgentAvatar,
 	unlinkOidcSubject
 } from './principals';
 import { updateInstanceSettings } from './settings';
@@ -267,5 +273,86 @@ describe('agent deactivation', () => {
 		// No second event for a no-op.
 		const disables = recentFeed(db, local, 50).filter((i) => i.entry.type === 'agent.disabled');
 		expect(disables).toHaveLength(1);
+	});
+});
+
+describe('agent pictures', () => {
+	let root: string;
+	beforeEach(() => {
+		root = mkdtempSync(join(tmpdir(), 'hb-avatars-'));
+		process.env.ATTACHMENTS_DIR = root;
+	});
+	afterEach(() => {
+		rmSync(root, { recursive: true, force: true });
+		delete process.env.ATTACHMENTS_DIR;
+	});
+
+	const png = (tail: number) =>
+		new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, tail]);
+	const webp = new Uint8Array([
+		0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50
+	]);
+	const files = () => (existsSync(join(root, 'avatars')) ? readdirSync(join(root, 'avatars')) : []);
+
+	it('stores a sniffed image and exposes it through the directory view', () => {
+		const { db, local } = setup();
+		const agent = createAgent(db, local, { displayName: 'claude' });
+		expect(principalView(agent).avatarUrl).toBeNull();
+
+		const updated = setAgentAvatar(db, local, agent.id, png(1));
+		expect(updated.avatarType).toBe('image/png');
+		expect(principalView(updated).avatarUrl).toMatch(
+			new RegExp(`^/avatars/${agent.id}\\?v=[0-9a-f]{16}$`)
+		);
+		expect(getAvatar(db, agent.id)).toEqual({ sha256: updated.avatarSha256, type: 'image/png' });
+		expect(files()).toEqual([`${agent.id}-${updated.avatarSha256}`]);
+
+		expect(setAgentAvatar(db, local, agent.id, webp).avatarType).toBe('image/webp');
+	});
+
+	it('replacing a picture removes the old file, and removing it leaves none', () => {
+		const { db, local } = setup();
+		const agent = createAgent(db, local, { displayName: 'claude' });
+		setAgentAvatar(db, local, agent.id, png(1));
+		const second = setAgentAvatar(db, local, agent.id, png(2));
+		expect(files()).toEqual([`${agent.id}-${second.avatarSha256}`]);
+		// The same bytes again keep their file rather than deleting it.
+		setAgentAvatar(db, local, agent.id, png(2));
+		expect(files()).toHaveLength(1);
+
+		const cleared = removeAgentAvatar(db, local, agent.id);
+		expect(cleared.avatarSha256).toBeNull();
+		expect(cleared.avatarType).toBeNull();
+		expect(files()).toEqual([]);
+		expect(getAvatar(db, agent.id)).toBeNull();
+		// Idempotent.
+		expect(removeAgentAvatar(db, local, agent.id).avatarSha256).toBeNull();
+	});
+
+	it('refuses anything that is not a small PNG, JPEG or WebP', () => {
+		const { db, local } = setup();
+		const agent = createAgent(db, local, { displayName: 'claude' });
+		const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>');
+		expect(() => setAgentAvatar(db, local, agent.id, svg)).toThrow(ValidationError);
+		expect(() => setAgentAvatar(db, local, agent.id, new Uint8Array())).toThrow(ValidationError);
+		const huge = new Uint8Array(256 * 1024 + 1);
+		huge.set(png(0));
+		expect(() => setAgentAvatar(db, local, agent.id, huge)).toThrow(ValidationError);
+		expect(files()).toEqual([]);
+	});
+
+	it("is the owner household's to change, and only for agents", () => {
+		const { db, local } = setup();
+		const agent = createAgent(db, local, { displayName: 'claude' });
+		updateInstanceSettings(db, local, { registrationEnabled: true });
+		const other = registerLocal(db, { username: 'other', password: PW });
+
+		expect(() => setAgentAvatar(db, other, agent.id, png(1))).toThrow(ForbiddenError);
+		expect(() => removeAgentAvatar(db, other, agent.id)).toThrow(ForbiddenError);
+		expect(() => setAgentAvatar(db, local, local.id, png(1))).toThrow(ValidationError);
+		expect(() => setAgentAvatar(db, local, crypto.randomUUID(), png(1))).toThrow(NotFoundError);
+		// The agent itself acts for its owner, so it may set its own picture.
+		expect(setAgentAvatar(db, agent, agent.id, png(1)).avatarType).toBe('image/png');
+		expect(files()).toHaveLength(1);
 	});
 });

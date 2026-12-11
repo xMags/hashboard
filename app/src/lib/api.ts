@@ -57,10 +57,10 @@ async function request<T>(method: string, path: string, body?: Body): Promise<T>
  * went through, since the check is disabled in dev. Overriding the header makes
  * every file take the same path.
  */
-async function upload<T>(path: string, file: File): Promise<T> {
+async function upload<T>(path: string, file: File, method: 'POST' | 'PUT' = 'POST'): Promise<T> {
 	const response = await fetch(
 		`/api/v1${path}?filename=${encodeURIComponent(file.name || 'file')}`,
-		{ method: 'POST', body: file, headers: { 'content-type': 'application/octet-stream' } }
+		{ method, body: file, headers: { 'content-type': 'application/octet-stream' } }
 	);
 	const payload = await response.json().catch(() => null);
 	if (!response.ok) {

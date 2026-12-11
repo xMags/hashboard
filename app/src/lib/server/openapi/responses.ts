@@ -68,6 +68,8 @@ export const Principal = pinned<Actor>()(
 		ownerId: z.string().nullable(),
 		role: z.enum(['user', 'admin', 'super']),
 		disabledAt: isoDate.nullable(),
+		avatarSha256: z.string().nullable(),
+		avatarType: z.string().nullable(),
 		createdAt: isoDate
 	})
 );
@@ -79,7 +81,8 @@ export const PrincipalSummary = pinned<PrincipalView>()(
 		kind: z.enum(['human', 'agent']),
 		displayName: z.string(),
 		ownerId: z.string().nullable(),
-		disabled: z.boolean()
+		disabled: z.boolean(),
+		avatarUrl: z.string().nullable()
 	})
 );
 
