@@ -12,6 +12,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import Menu from '$lib/components/Menu.svelte';
 	import PrincipalSet from '$lib/components/PrincipalSet.svelte';
+	import Skeleton from '$lib/components/Skeleton.svelte';
 	import { dismissable } from '$lib/actions/dismiss';
 	import { morph } from '$lib/motion';
 	import ShareMenu from '$lib/components/ShareMenu.svelte';
@@ -105,21 +106,56 @@
 	 * this is not a client-side navigation, fall through to a real navigation
 	 * so the card still opens.
 	 */
+	/** How long a card may take to load before the overlay opens empty. */
+	const PENDING_DELAY_MS = 120;
+	/**
+	 * The card whose overlay is open but still loading, drawn as a skeleton.
+	 * Cleared when its data arrives, or when it is closed first.
+	 */
+	let pendingCard = $state<string | null>(null);
+	/** Bumped per open, so a slow load that was overtaken lands nowhere. */
+	let opening = 0;
+
 	async function open(id: string) {
 		const href = routes.card(id);
-		const result = await preloadData(href);
-		if (result.type === 'loaded' && result.status === 200) {
-			// The tile grows into the overlay. The board stays mounted, so the
-			// same tile is what the overlay shrinks back into on close.
+		const ticket = ++opening;
+		const load = preloadData(href);
+
+		// Fast loads (most of them) open straight into the finished card. A
+		// slow one opens the overlay at once, empty, so the click is answered
+		// before the data is.
+		const slow = await Promise.race([
+			load.then(() => false),
+			new Promise<boolean>((resolve) => setTimeout(() => resolve(true), PENDING_DELAY_MS))
+		]);
+		if (ticket !== opening) return;
+		if (slow) {
 			await morph(
 				tileFor(id),
 				async () => {
-					pushState(href, { card: result.data as App.PageState['card'] });
+					pendingCard = id;
 					await tick();
 				},
 				cardSheet
 			);
+		}
+
+		const result = await load;
+		// Overtaken by another open, or closed while it was still loading.
+		if (ticket !== opening || (slow && pendingCard !== id)) return;
+		if (result.type === 'loaded' && result.status === 200) {
+			const show = async () => {
+				pendingCard = null;
+				pushState(href, { card: result.data as App.PageState['card'] });
+				await tick();
+			};
+			// The tile grows into the overlay. The board stays mounted, so the
+			// same tile is what the overlay shrinks back into on close. Already
+			// open as a skeleton, the content simply fills it in.
+			if (slow) await show();
+			else await morph(tileFor(id), show, cardSheet);
 		} else {
+			pendingCard = null;
 			await goto(href);
 		}
 	}
@@ -182,6 +218,21 @@
 	 * and a view transition can only start from what is still on screen.
 	 */
 	function close() {
+		// Still loading: nothing was pushed to history, so there is nothing
+		// to go Back from. Dropping the pending card cancels the open.
+		if (pendingCard && !openCard) {
+			const id = pendingCard;
+			opening++;
+			morph(
+				cardSheet(),
+				async () => {
+					pendingCard = null;
+					await tick();
+				},
+				() => tileFor(id)
+			);
+			return;
+		}
 		const id = openCard?.card.id;
 		morph(
 			cardSheet(),
@@ -552,7 +603,7 @@
 <div
 	class="board"
 	bind:this={boardEl}
-	use:cardDrag={{ onDrop: moveCard, enabled: !openCard && data.canWrite }}
+	use:cardDrag={{ onDrop: moveCard, enabled: !openCard && !pendingCard && data.canWrite }}
 >
 	{#if groups.length === 0 && !addingColumn}
 		<!-- Whole-board emptiness earns the blob: there is nothing to drag,
@@ -728,15 +779,16 @@
      The URL is already /cards/:id; the board stays mounted behind. A deep
      link to the same URL server-renders the full card page instead.
      ==================================================================== -->
-{#if openCard}
+{#if openCard || pendingCard}
 	<div class="scrim">
 		<div
 			class="sheet sheet--card"
 			role="dialog"
 			aria-modal="true"
-			aria-label={openCard.card.title}
+			aria-label={openCard?.card.title ?? 'Loading the card'}
 			use:dismissable={close}
 		>
+			{#if openCard}
 				<div class="sheet-hd">
 					<div style="min-width:0">
 						<div class="crumbs" style="margin-bottom:var(--space-2)">
@@ -795,6 +847,11 @@
 						/>
 					</aside>
 				</div>
+			{:else}
+				<!-- The card is still loading: the overlay is already open, so the
+				     click is answered; the content fills in where this sits. -->
+				<Skeleton kind="sheet" />
+			{/if}
 		</div>
 	</div>
 {/if}
