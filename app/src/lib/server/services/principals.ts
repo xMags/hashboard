@@ -75,21 +75,35 @@ export function ensureHumanFromOidc(
  */
 export function ensureHumanFromExternal(
 	db: Db,
-	args: { externalId: string; displayName: string }
+	args: {
+		externalId: string;
+		displayName: string;
+		/** Undefined when the service does not share one; null when the account has none. */
+		username?: string | null;
+		/** As `username`: undefined leaves the current picture alone, null removes it. */
+		picture?: Uint8Array | null;
+	}
 ): Actor {
 	if (!args.externalId) throw new ValidationError('external account id must not be empty');
 	const displayName = args.displayName.trim() || args.externalId;
-	return db.transaction((tx) => {
+	const profile: { displayName: string; externalUsername?: string | null } = { displayName };
+	if (args.username !== undefined) profile.externalUsername = args.username?.trim() || null;
+
+	const human = db.transaction((tx) => {
 		const existing = tx
 			.select()
 			.from(principals)
 			.where(eq(principals.externalUserId, args.externalId))
 			.get();
 		if (existing) {
-			if (existing.displayName === displayName) return existing;
+			const unchanged =
+				existing.displayName === profile.displayName &&
+				(profile.externalUsername === undefined ||
+					existing.externalUsername === profile.externalUsername);
+			if (unchanged) return existing;
 			return tx
 				.update(principals)
-				.set({ displayName })
+				.set(profile)
 				.where(eq(principals.id, existing.id))
 				.returning()
 				.get()!;
@@ -99,13 +113,35 @@ export function ensureHumanFromExternal(
 			.insert(principals)
 			.values({
 				kind: 'human',
-				displayName,
+				...profile,
 				externalUserId: args.externalId,
 				role: bootstrap ? 'super' : 'user'
 			})
 			.returning()
 			.get();
 	});
+
+	return syncExternalPicture(db, human, args.picture);
+}
+
+/**
+ * Mirror the sign-in service's picture after the account itself is settled
+ * (a new account needs its id before its file can be named).
+ *
+ * The picture is cosmetic, so it never fails a sign-in: one this instance
+ * cannot draw (too large, an unknown format) is skipped with a warning and the
+ * previous picture, if any, stays. Unchanged bytes touch nothing.
+ */
+function syncExternalPicture(db: Db, human: Actor, picture: Uint8Array | null | undefined): Actor {
+	if (picture === undefined) return human;
+	if (picture === null) return human.avatarSha256 ? replaceAvatar(db, human.id, null) : human;
+	const checked = checkAvatar(picture);
+	if (!checked.ok) {
+		console.warn(`sign-in picture for ${human.id} skipped: ${checked.reason}`);
+		return human;
+	}
+	if (human.avatarSha256 === sha256Of(picture)) return human;
+	return replaceAvatar(db, human.id, { bytes: picture, type: checked.type });
 }
 
 /** Agents always belong to the actor's household owner, never to another agent. */
@@ -208,32 +244,40 @@ export function enableAgent(db: Db, actor: Actor, id: string): Actor {
 	});
 }
 
-/**
- * Give an agent a picture, replacing any it had. Same authority as the rest
- * of an agent's lifecycle: its owner's household.
- *
- * The bytes must be a PNG, JPEG or WebP (sniffed, see `sniffAvatarType`)
- * under `MAX_AVATAR_BYTES`. File first, row second, previous file last; see
- * storage.ts#avatarPath. The previous digest is read inside the transaction,
- * so two racing uploads each remove the file the other one replaced, and the
- * picture the row ends up naming is always on disk.
- *
- * Not recorded in activity: a picture changes how a name is drawn, not
- * anything the agent did or anything done to a board, card or document.
- */
-export function setAgentAvatar(db: Db, actor: Actor, id: string, bytes: Uint8Array): Actor {
-	ownedAgent(db, actor, id, 'given a picture');
-	if (bytes.byteLength === 0) throw new ValidationError('the image is empty');
+/** Why a picture was refused, or its sniffed type when it is usable. */
+function checkAvatar(
+	bytes: Uint8Array
+): { ok: true; type: string } | { ok: false; reason: string } {
+	if (bytes.byteLength === 0) return { ok: false, reason: 'the image is empty' };
 	if (bytes.byteLength > MAX_AVATAR_BYTES) {
-		throw new ValidationError(`the image is larger than ${MAX_AVATAR_BYTES / 1024} KB`);
+		return { ok: false, reason: `the image is larger than ${MAX_AVATAR_BYTES / 1024} KB` };
 	}
 	const type = sniffAvatarType(bytes);
-	if (!type) throw new ValidationError('the picture must be a PNG, JPEG or WebP image');
+	if (!type) return { ok: false, reason: 'the picture must be a PNG, JPEG, WebP or GIF image' };
+	return { ok: true, type };
+}
 
-	const sha256 = sha256Of(bytes);
-	writeAvatar(id, sha256, bytes);
+/**
+ * Point a principal at new picture bytes (already checked), or at none.
+ *
+ * File first, row second, previous file last; see storage.ts#avatarPath. The
+ * previous digest is read inside the transaction, so two racing writers each
+ * remove the file the other one replaced, and the picture the row ends up
+ * naming is always on disk. Removal is row first, file second, for the same
+ * reason: an interruption can only ever leave an orphan file.
+ *
+ * Not recorded in activity: a picture changes how a name is drawn, not
+ * anything anyone did to a board, card or document.
+ */
+function replaceAvatar(
+	db: Db,
+	id: string,
+	next: { bytes: Uint8Array; type: string } | null
+): Actor {
+	const sha256 = next ? sha256Of(next.bytes) : null;
+	if (next && sha256) writeAvatar(id, sha256, next.bytes);
 
-	const { agent, previous } = db.transaction((tx) => {
+	const { principal, previous } = db.transaction((tx) => {
 		const before = tx
 			.select({ sha: principals.avatarSha256 })
 			.from(principals)
@@ -241,36 +285,32 @@ export function setAgentAvatar(db: Db, actor: Actor, id: string, bytes: Uint8Arr
 			.get();
 		const updated = tx
 			.update(principals)
-			.set({ avatarSha256: sha256, avatarType: type })
+			.set({ avatarSha256: sha256, avatarType: next?.type ?? null })
 			.where(eq(principals.id, id))
 			.returning()
 			.get()!;
-		return { agent: updated, previous: before?.sha ?? null };
+		return { principal: updated, previous: before?.sha ?? null };
 	});
 	if (previous && previous !== sha256) removeAvatar(id, previous);
-	return agent;
+	return principal;
+}
+
+/**
+ * Give an agent a picture, replacing any it had. Same authority as the rest
+ * of an agent's lifecycle: its owner's household. The bytes must be a PNG,
+ * JPEG, WebP or GIF (sniffed, see `sniffAvatarType`) under `MAX_AVATAR_BYTES`.
+ */
+export function setAgentAvatar(db: Db, actor: Actor, id: string, bytes: Uint8Array): Actor {
+	ownedAgent(db, actor, id, 'given a picture');
+	const checked = checkAvatar(bytes);
+	if (!checked.ok) throw new ValidationError(checked.reason);
+	return replaceAvatar(db, id, { bytes, type: checked.type });
 }
 
 /** Back to initials. Idempotent: an agent without a picture is returned as is. */
 export function removeAgentAvatar(db: Db, actor: Actor, id: string): Actor {
 	ownedAgent(db, actor, id, 'given a picture');
-	const { agent, previous } = db.transaction((tx) => {
-		const before = tx
-			.select({ sha: principals.avatarSha256 })
-			.from(principals)
-			.where(eq(principals.id, id))
-			.get();
-		const updated = tx
-			.update(principals)
-			.set({ avatarSha256: null, avatarType: null })
-			.where(eq(principals.id, id))
-			.returning()
-			.get()!;
-		return { agent: updated, previous: before?.sha ?? null };
-	});
-	// Row first, file second: an interrupted removal leaves an orphan file.
-	if (previous) removeAvatar(id, previous);
-	return agent;
+	return replaceAvatar(db, id, null);
 }
 
 /**

@@ -21,13 +21,17 @@ export const load: LayoutServerLoad = ({ locals }) => {
 	// then renders signed-out chrome (no rail, no identity), and the page's
 	// own load decides whether the resource answers or bounces to sign-in.
 	const actor = locals.actor;
-	if (!actor) return { me: null, isAdmin: false, rail: null };
+	if (!actor) return { me: null, meUsername: null, isAdmin: false, rail: null };
 
 	const boards = listBoards(db, actor);
 	const looseCards = listLooseCards(db, actor);
 
 	return {
 		me: principalView(actor),
+		// The sign-in service's username, for the account's own pages only: it
+		// stays out of PrincipalView so the directory every viewer (and every
+		// shared page) receives does not carry it.
+		meUsername: actor.externalUsername,
 		// Gates only what the RAIL renders; the admin page re-asserts on load.
 		isAdmin: isInstanceAdmin(db, actor),
 		rail: {

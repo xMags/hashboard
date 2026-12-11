@@ -156,18 +156,19 @@ export function contentDisposition(filename: string, inline: boolean): string {
 
 /**
  * An avatar is drawn small in every list, feed and timeline, so it is capped
- * far below attachments: a picture larger than this is a photo nobody resized.
+ * far below attachments. Sized to admit what a sign-in service hands over for
+ * its accounts (a profile picture is rarely resized for us).
  */
-export const MAX_AVATAR_BYTES = 256 * 1024;
+export const MAX_AVATAR_BYTES = 512 * 1024;
 
 /**
  * The image type of an avatar, read from its leading bytes, or null for
- * anything that is not a PNG, JPEG or WebP.
+ * anything that is not a PNG, JPEG, WebP or GIF.
  *
  * Sniffed rather than taken from a filename because an avatar has no name to
  * believe: the bytes are all there is. SVG is refused by construction (it can
  * carry script, and avatars are served from this origin) and so is everything
- * else outside the three formats every browser draws.
+ * else outside the four formats every browser draws.
  */
 export function sniffAvatarType(bytes: Uint8Array): string | null {
 	const starts = (sig: number[], at = 0) => sig.every((b, i) => bytes[at + i] === b);
@@ -175,5 +176,12 @@ export function sniffAvatarType(bytes: Uint8Array): string | null {
 	if (starts([0xff, 0xd8, 0xff])) return 'image/jpeg';
 	// RIFF....WEBP
 	if (starts([0x52, 0x49, 0x46, 0x46]) && starts([0x57, 0x45, 0x42, 0x50], 8)) return 'image/webp';
+	// GIF87a / GIF89a
+	if (
+		starts([0x47, 0x49, 0x46, 0x38]) &&
+		(bytes[4] === 0x37 || bytes[4] === 0x39) &&
+		bytes[5] === 0x61
+	)
+		return 'image/gif';
 	return null;
 }

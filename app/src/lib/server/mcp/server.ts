@@ -728,7 +728,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 	server.registerTool(
 		'set_agent_avatar',
 		{
-			description: `Give one of your household's agents a picture, drawn instead of its initials wherever its name appears. A PNG, JPEG or WebP image, base64-encoded, up to ${MAX_AVATAR_BYTES / 1024} KB decoded; the format is read from the bytes. Replaces any picture it had.`,
+			description: `Give one of your household's agents a picture, drawn instead of its initials wherever its name appears. A PNG, JPEG, WebP or GIF image, base64-encoded, up to ${MAX_AVATAR_BYTES / 1024} KB decoded; the format is read from the bytes. Replaces any picture it had.`,
 			inputSchema: { agentId: z.string(), contentBase64: z.string() }
 		},
 		guard(({ agentId, contentBase64 }) => {

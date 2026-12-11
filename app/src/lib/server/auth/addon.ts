@@ -47,10 +47,20 @@ export class AddonSignInError extends Error {
 	}
 }
 
-/** The account the service vouched for. `id` is its stable key there. */
+/**
+ * The account the service vouched for. `id` is its stable key there.
+ *
+ * The profile fields are copied at every sign-in, so the service stays their
+ * authority. Each optional one distinguishes "not shared" (undefined: leave
+ * what hashboard has) from "the account has none" (null: clear it).
+ */
 export interface ExternalIdentity {
 	id: string;
 	displayName: string;
+	/** The account's username there, shown as @username on the account's own pages. */
+	username?: string | null;
+	/** Raw image bytes; hashboard sniffs and size-checks them (see uploads.ts). */
+	picture?: Uint8Array | null;
 }
 
 export interface FailureText {

@@ -329,13 +329,13 @@ describe('agent pictures', () => {
 		expect(removeAgentAvatar(db, local, agent.id).avatarSha256).toBeNull();
 	});
 
-	it('refuses anything that is not a small PNG, JPEG or WebP', () => {
+	it('refuses anything that is not a small PNG, JPEG, WebP or GIF', () => {
 		const { db, local } = setup();
 		const agent = createAgent(db, local, { displayName: 'claude' });
 		const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>');
 		expect(() => setAgentAvatar(db, local, agent.id, svg)).toThrow(ValidationError);
 		expect(() => setAgentAvatar(db, local, agent.id, new Uint8Array())).toThrow(ValidationError);
-		const huge = new Uint8Array(256 * 1024 + 1);
+		const huge = new Uint8Array(512 * 1024 + 1);
 		huge.set(png(0));
 		expect(() => setAgentAvatar(db, local, agent.id, huge)).toThrow(ValidationError);
 		expect(files()).toEqual([]);
@@ -354,5 +354,65 @@ describe('agent pictures', () => {
 		// The agent itself acts for its owner, so it may set its own picture.
 		expect(setAgentAvatar(db, agent, agent.id, png(1)).avatarType).toBe('image/png');
 		expect(files()).toHaveLength(1);
+	});
+});
+
+describe('profile from the sign-in add-on', () => {
+	let root: string;
+	beforeEach(() => {
+		root = mkdtempSync(join(tmpdir(), 'hb-avatars-'));
+		process.env.ATTACHMENTS_DIR = root;
+	});
+	afterEach(() => {
+		rmSync(root, { recursive: true, force: true });
+		delete process.env.ATTACHMENTS_DIR;
+	});
+
+	const png = (tail: number) =>
+		new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, tail]);
+	const gif = new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 1, 0]);
+	const files = () => (existsSync(join(root, 'avatars')) ? readdirSync(join(root, 'avatars')) : []);
+	const signIn = (db: ReturnType<typeof testDb>, extra: Record<string, unknown> = {}) =>
+		ensureHumanFromExternal(db, { externalId: 'ext-1', displayName: 'Dev', ...extra });
+
+	it('copies the username and picture on first sign-in, and follows them after', () => {
+		const db = testDb();
+		const first = signIn(db, { username: 'dev', picture: png(1) });
+		expect(first.externalUsername).toBe('dev');
+		expect(first.avatarType).toBe('image/png');
+		expect(principalView(first).avatarUrl).toMatch(/^\/avatars\//);
+
+		const changed = signIn(db, { username: 'dev2', picture: gif });
+		expect(changed.id).toBe(first.id);
+		expect(changed.externalUsername).toBe('dev2');
+		expect(changed.avatarType).toBe('image/gif');
+		expect(files()).toEqual([`${first.id}-${changed.avatarSha256}`]);
+	});
+
+	it('leaves what it has when the service shares nothing, and clears on an explicit none', () => {
+		const db = testDb();
+		const first = signIn(db, { username: 'dev', picture: png(1) });
+		const quiet = signIn(db);
+		expect(quiet.externalUsername).toBe('dev');
+		expect(quiet.avatarSha256).toBe(first.avatarSha256);
+
+		const cleared = signIn(db, { username: null, picture: null });
+		expect(cleared.externalUsername).toBeNull();
+		expect(cleared.avatarSha256).toBeNull();
+		expect(files()).toEqual([]);
+	});
+
+	it('never fails a sign-in over a picture it cannot draw', () => {
+		const db = testDb();
+		const first = signIn(db, { picture: png(1) });
+		const svg = new TextEncoder().encode('<svg/>');
+		const after = signIn(db, { picture: svg });
+		expect(after.avatarSha256).toBe(first.avatarSha256);
+		const fresh = ensureHumanFromExternal(db, {
+			externalId: 'ext-2',
+			displayName: 'New',
+			picture: new Uint8Array(512 * 1024 + 1)
+		});
+		expect(fresh.avatarSha256).toBeNull();
 	});
 });
