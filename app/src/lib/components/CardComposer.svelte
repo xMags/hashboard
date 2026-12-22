@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { dismissable } from '$lib/actions/dismiss';
+	import { autofocus, dismissable } from '$lib/actions/dismiss';
 
 	/** The small form that adds a card to a column, by title only. */
 	let { onadd, oncancel }: { onadd: (title: string) => void; oncancel: () => void } = $props();
@@ -11,12 +11,10 @@
 	}
 </script>
 
-<div class="cardform" use:dismissable={oncancel}>
-	<!-- svelte-ignore a11y_autofocus -->
+<div class="cardform" use:autofocus use:dismissable={oncancel}>
 	<input
 		class="input"
 		bind:value={title}
-		autofocus
 		placeholder="Card title"
 		aria-label="Card title"
 		onkeydown={(e) => {

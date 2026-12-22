@@ -79,7 +79,8 @@
 	let iconDialogOpen = $state(false);
 	// Phones show one column at a time, picked from a row of tabs. Falls back
 	// to the first column when the chosen one is gone (archived, filtered out
-	// by a reload), so a tab is always selected.
+	// by a reload), so a tab is always selected. "New card" adds to this column
+	// too: on a phone the one on screen, elsewhere the first.
 	let phoneColumn = $state<string | null>(null);
 	const phoneColumnId = $derived(
 		groups.find((g) => g.column.id === phoneColumn)?.column.id ?? groups[0]?.column.id ?? null
@@ -581,7 +582,7 @@
 	{#if data.canWrite}
 		<button
 			class="btn btn--sm btn--primary"
-			onclick={() => (addingTo = groups[0]?.column.id ?? null)}
+			onclick={() => (addingTo = phoneColumnId)}
 			disabled={groups.length === 0}
 		>
 			<Icon name="plus" /> New card
