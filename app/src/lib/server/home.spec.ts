@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { testDb } from './db/testing';
 import { homeFeed } from './home-feed';
 import { projectSummaries } from './project-summary';
@@ -75,15 +75,24 @@ describe('projectSummaries', () => {
 });
 
 describe('homeFeed', () => {
+	afterEach(() => vi.useRealTimers());
+
 	it('reads past a burst of like events until the rows are filled', () => {
+		// Each step a second later: events of one moment have no fixed order.
+		vi.useFakeTimers();
+		const nextSecond = () => vi.advanceTimersByTime(1000);
+
 		const { db, alice } = setup();
 		for (const name of ['One', 'Two', 'Three', 'Four']) createBoard(db, alice, { name });
 		const { id: boardId } = createBoard(db, alice, { name: 'Five' });
+		nextSecond();
 		const column = createColumn(db, alice, { boardId, name: 'To do' });
 		const label = createLabel(db, { name: 'Audio', color: 'green' });
+		nextSecond();
 		const cards = Array.from({ length: 40 }, (_, n) =>
 			createCard(db, alice, { title: `Card ${n}`, columnId: column.id })
 		);
+		nextSecond();
 		for (const card of cards) addLabelToCard(db, alice, card.id, label.id);
 
 		// Rows: 40 labels, 40 cards, then one column and five boards.
