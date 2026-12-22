@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dueLabel, longDate, timeAgo } from './format';
+import { clockTime, dayPeriod, dueLabel, longDate, timeAgo } from './format';
 
 // Local-time constructors throughout: these helpers compare calendar days in
 // the viewer's own time zone, so the fixtures must be built the same way.
@@ -35,5 +35,25 @@ describe('timeAgo', () => {
 		expect(timeAgo(new Date(2026, 11, 10, 23, 0), now)).toBe('yesterday');
 		expect(timeAgo(new Date(2026, 7, 2), now)).toBe('on Aug 2');
 		expect(timeAgo(new Date(2025, 7, 2), now)).toBe('on Aug 2, 2025');
+	});
+});
+
+describe('dayPeriod', () => {
+	it('goes by calendar days, not by 24-hour spans', () => {
+		expect(dayPeriod(new Date(2026, 11, 11, 0, 1), now)).toBe('Today');
+		expect(dayPeriod(new Date(2026, 11, 10, 23, 59), now)).toBe('Yesterday');
+		expect(dayPeriod(new Date(2026, 11, 10, 0, 1), now)).toBe('Yesterday');
+	});
+
+	it('separates the last seven days from everything before them', () => {
+		expect(dayPeriod(new Date(2026, 11, 9, 23), now)).toBe('Last 7 days');
+		expect(dayPeriod(new Date(2026, 11, 4, 16), now)).toBe('Last 7 days');
+		expect(dayPeriod(new Date(2026, 11, 4, 14), now)).toBe('Earlier');
+	});
+});
+
+describe('clockTime', () => {
+	it('pads to a fixed width, so a column of times lines up', () => {
+		expect(clockTime(new Date(2026, 11, 11, 1, 4))).toBe('01:04');
 	});
 });

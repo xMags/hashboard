@@ -314,6 +314,8 @@ main { min-width: 0; }
 .page--wide { max-width: 1440px; }
 /* Settings-shaped pages: one column of sections read top to bottom. */
 .page--settings { max-width: 880px; }
+/* One long list whose rows end in several columns of figures. */
+.page--list { max-width: 960px; }
 
 /* ---------------------------------------------------------------------------
    WIDE LAYOUTS

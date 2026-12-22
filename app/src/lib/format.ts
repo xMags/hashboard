@@ -31,10 +31,28 @@ function sameDay(a: Date, b: Date): boolean {
  */
 export function eventTime(value: Date | string, now = new Date()): string {
 	const date = toDate(value);
-	if (sameDay(date, now)) return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+	if (sameDay(date, now)) return clockTime(date);
 	if (date.getFullYear() === now.getFullYear())
 		return `${MONTHS[date.getMonth()]} ${date.getDate()}`;
 	return `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+}
+
+/** Time of day: `14:02`. */
+export function clockTime(value: Date | string): string {
+	const date = toDate(value);
+	return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Newest first, the order a list shows them in. */
+export const DAY_PERIODS = ['Today', 'Yesterday', 'Last 7 days', 'Earlier'] as const;
+export type DayPeriod = (typeof DAY_PERIODS)[number];
+
+/** The heading a list ordered by time files something under. */
+export function dayPeriod(value: Date | string, now = new Date()): DayPeriod {
+	const date = toDate(value);
+	if (sameDay(date, now)) return 'Today';
+	if (sameDay(date, new Date(now.getTime() - DAY))) return 'Yesterday';
+	return now.getTime() - date.getTime() < 7 * DAY ? 'Last 7 days' : 'Earlier';
 }
 
 /**

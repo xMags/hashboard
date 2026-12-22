@@ -34,6 +34,7 @@
 	/** List pages that are not the narrow settings width most of them use. */
 	const LIST_WIDTHS: Record<string, PageWidth> = {
 		'/(app)/overview': 'wide',
+		'/(app)/docs': 'list',
 		'/(app)/search': 'default',
 		'/(app)/boards/[id]/activity': 'default'
 	};

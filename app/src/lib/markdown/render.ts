@@ -169,18 +169,6 @@ export function markdownOutline(source: string): OutlineEntry[] {
 	return renderMarkdown(source).outline;
 }
 
-/** First paragraph-ish line, for list rows and search results. */
-export function markdownExcerpt(source: string, max = 160): string {
-	const text = (source ?? '')
-		.replace(/^---\n[\s\S]*?\n---\n/, '') // frontmatter, if any leaked in
-		.replace(/^#{1,6}\s+.*$/gm, '') // headings
-		.replace(/```[\s\S]*?```/g, '') // fenced code
-		.replace(/[*_`>#|-]/g, '')
-		.replace(/\s+/g, ' ')
-		.trim();
-	return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text;
-}
-
 /**
  * A heading as READ, not as written.
  *

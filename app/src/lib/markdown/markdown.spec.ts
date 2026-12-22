@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseMarkdown } from './from-markdown';
-import { renderMarkdown, markdownExcerpt } from './render';
+import { renderMarkdown } from './render';
 import { schema } from './schema';
 import { serializeMarkdown } from './to-markdown';
 
@@ -200,16 +200,5 @@ describe('renderMarkdown', () => {
 		expect(html).toMatch(
 			/^<div class="codeblock"><pre><code>npm test\n<\/code><\/pre><button[^>]*class="[^"]*codecopy/
 		);
-	});
-});
-
-describe('markdownExcerpt', () => {
-	it('strips markdown furniture and truncates', () => {
-		const text = markdownExcerpt('# Heading\n\nSome **bold** body text about renditions.');
-		expect(text).toBe('Some bold body text about renditions.');
-	});
-
-	it('drops fenced code rather than quoting it', () => {
-		expect(markdownExcerpt('```\nconst x = 1;\n```\n\nReal prose.')).toBe('Real prose.');
 	});
 });
