@@ -768,7 +768,7 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'search',
 		{
 			description:
-				'Substring search over boards (name/description), cards (title/description) and standalone documents (title/content). Visibility-filtered; min 2 characters.',
+				'Search over boards (name/description), cards (title/description) and standalone documents (title/content). Every word has to appear, in any order; title matches come first. Visibility-filtered; min 2 characters.',
 			inputSchema: { query: z.string() }
 		},
 		guard(({ query }) => {

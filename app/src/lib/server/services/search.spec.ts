@@ -153,4 +153,33 @@ describe('search', () => {
 		archiveCard(db, alice, card.id);
 		expect(search(db, alice, 'atlas').total).toBe(0);
 	});
+
+	it('finds words in any order, split between the title and the body', () => {
+		const { db, alice } = setup();
+		createDoc(db, alice, { title: 'Garden: watering checklist' });
+		createDoc(db, alice, {
+			title: 'Garden notes',
+			content: `Garden notes. ${'Water the roses. '.repeat(20)}See the checklist for spring.`
+		});
+		createDoc(db, alice, { title: 'Garden tools' });
+
+		const results = search(db, alice, 'checklist garden');
+		expect(results.docs.map((doc) => [doc.title, doc.inTitle])).toEqual([
+			['Garden: watering checklist', true],
+			['Garden notes', false]
+		]);
+		expect(results.docs[1].snippet).toContain('checklist');
+	});
+
+	it('keeps a title match when more than a page of bodies match too', () => {
+		const { db, alice } = setup();
+		createDoc(db, alice, { title: 'The harvest' });
+		for (let n = 0; n < 25; n++) {
+			createDoc(db, alice, { title: `Note ${n}`, content: 'after the harvest' });
+		}
+		const results = search(db, alice, 'harvest');
+		expect(results.docs).toHaveLength(20);
+		expect(results.docs[0].title).toBe('The harvest');
+		expect(results.total).toBe(26);
+	});
 });

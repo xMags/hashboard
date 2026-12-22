@@ -247,7 +247,9 @@ export const SearchHit = z.object({
 	id: z.string(),
 	title: z.string(),
 	snippet: z.string().nullable(),
-	boardId: z.string().nullable()
+	boardId: z.string().nullable(),
+	inTitle: z.boolean(),
+	updatedAt: z.string()
 });
 
 export const SearchResults = pinned<SearchResultsShape>()(

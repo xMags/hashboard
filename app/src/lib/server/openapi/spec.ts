@@ -802,9 +802,9 @@ export const operations: Operation[] = [
 		path: '/api/v1/search',
 		tag: 'search',
 		summary: 'Search',
-		note: 'Boards, cards and documents, by substring.',
+		note: 'Boards, cards and documents, by the words in them.',
 		description:
-			'Case-insensitive substring match over board names/descriptions, card titles, and document titles/content (card descriptions surface as their card). Results are visibility-filtered; queries under 2 characters return empty groups.',
+			'Case-insensitive match over board names/descriptions, card titles, and document titles/content (card descriptions surface as their card). Every word of the query has to appear, in any order. Each group lists title matches first (`inTitle`), then the most recently changed, 20 at most; `total` counts every match. Results are visibility-filtered; queries under 2 characters return empty groups.',
 		query: [{ name: 'q', description: 'The query string (min 2 characters)' }],
 		response: 'SearchResults'
 	},

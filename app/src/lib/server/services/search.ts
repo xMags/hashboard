@@ -1,5 +1,6 @@
-import { and, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, isNull, or, sql, type SQL } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
+import { searchWords } from '$lib/search-words';
 import type { Db } from '../db/client';
 import { boards, cards, docs } from '../db/schema';
 import { boardListedWhere, cardListedWhere, docListedWhere, household, type Actor } from './access';
@@ -10,8 +11,11 @@ export type SearchHit = {
 	title: string;
 	/** Where the match was found, for the result row's second line. */
 	snippet: string | null;
-	/** Set on cards that sit on a board, so the row can name it. */
+	/** The board a card sits on or a document is filed under. */
 	boardId: string | null;
+	/** Every word is in the title, so this is probably the thing looked for. */
+	inTitle: boolean;
+	updatedAt: Date;
 };
 
 export type SearchResults = {
@@ -19,11 +23,17 @@ export type SearchResults = {
 	boards: SearchHit[];
 	cards: SearchHit[];
 	docs: SearchHit[];
+	/** Everything that matched, which can be more than the hits returned. */
 	total: number;
 };
 
+type Match = Omit<SearchHit, 'snippet' | 'inTitle'> & { body: string | null };
+
 const PER_TYPE = 20;
-const SNIPPET_RADIUS = 60;
+/** Short before the match, so it is still on screen where a row is narrow. */
+const SNIPPET_BEFORE = 28;
+const SNIPPET_AFTER = 92;
+const SNIPPET_LENGTH = SNIPPET_BEFORE + SNIPPET_AFTER;
 
 /**
  * `%` and `_` are wildcards in LIKE, so a user searching for "100%" would
@@ -36,6 +46,11 @@ function escapeLike(term: string): string {
 
 function contains(column: SQLiteColumn, term: string): SQL {
 	return sql`${column} LIKE ${`%${escapeLike(term)}%`} ESCAPE '\\'`;
+}
+
+/** Each word appears in at least one of the columns. */
+function containsEveryWord(columns: SQLiteColumn[], words: string[]): SQL | undefined {
+	return and(...words.map((word) => or(...columns.map((column) => contains(column, word)))));
 }
 
 /**
@@ -64,20 +79,19 @@ function plain(content: string): string {
 }
 
 /** A window of the content around the first match, so the row shows why it hit. */
-function snippet(content: string | null, term: string): string | null {
+function snippet(content: string | null, query: string, words: string[]): string | null {
 	if (!content) return null;
 	const text = plain(content);
 	if (!text) return null;
 
-	const at = text.toLowerCase().indexOf(term.toLowerCase());
+	const { term, at } = firstMatch(text, query, words);
 	// The SQL matched the RAW content, so a term split by markup (`**st**able`)
 	// can be absent here. The opening of the document is still better context
 	// than an empty second line.
-	if (at === -1)
-		return text.length > SNIPPET_RADIUS * 2 ? `${text.slice(0, SNIPPET_RADIUS * 2)}…` : text;
+	if (at === -1) return text.length > SNIPPET_LENGTH ? `${text.slice(0, SNIPPET_LENGTH)}…` : text;
 
-	let start = Math.max(0, at - SNIPPET_RADIUS);
-	let end = Math.min(text.length, at + term.length + SNIPPET_RADIUS);
+	let start = Math.max(0, at - SNIPPET_BEFORE);
+	let end = Math.min(text.length, at + term.length + SNIPPET_AFTER);
 	// Snap to whole words, inwards, so a preview never opens or closes on half
 	// of one. Never past the match itself: the term is why the row is here.
 	if (start > 0) {
@@ -91,14 +105,31 @@ function snippet(content: string | null, term: string): string | null {
 	return `${start > 0 ? '…' : ''}${text.slice(start, end).trim()}${end < text.length ? '…' : ''}`;
 }
 
+/** Where to quote from: the whole phrase if it is there, else the first word. */
+function firstMatch(text: string, query: string, words: string[]): { term: string; at: number } {
+	const haystack = text.toLowerCase();
+	const positionOf = (term: string) => ({ term, at: haystack.indexOf(term.toLowerCase()) });
+
+	const phrase = positionOf(query);
+	if (phrase.at !== -1) return phrase;
+
+	const [first] = words
+		.map(positionOf)
+		.filter(({ at }) => at !== -1)
+		.sort((a, b) => a.at - b.at);
+	return first ?? phrase;
+}
+
 /**
  * Instance-wide search across boards, cards and documents.
  *
- * Substring matching over titles and bodies: no index, no ranking, no FTS.
- * That is a deliberate v1 floor: a self-hosted instance holds thousands of
- * rows, not millions, and SQLite scans that in under a millisecond. If it ever
- * stops being enough, the replacement is an FTS5 virtual table behind this
- * same signature.
+ * Every word has to appear, in any order, in the title or the body. Things
+ * whose title has all of them come first, then whatever changed last.
+ *
+ * Substring matching: no index and no FTS. That is a deliberate v1 floor: a
+ * self-hosted instance holds thousands of rows, not millions, and SQLite scans
+ * that quickly. If it ever stops being enough, the replacement is an FTS5
+ * virtual table behind this same signature.
  *
  * Visibility reuses the existing WHERE fragments, so a search can never surface
  * something the board or card view would hide. Card BODIES are searched too
@@ -107,83 +138,107 @@ function snippet(content: string | null, term: string): string | null {
  */
 export function search(db: Db, actor: Actor, rawQuery: string): SearchResults {
 	const query = rawQuery.trim();
-	const empty: SearchResults = { query, boards: [], cards: [], docs: [], total: 0 };
-	if (query.length < 2) return empty;
+	if (query.length < 2) return { query, boards: [], cards: [], docs: [], total: 0 };
 
+	const words = searchWords(query);
 	const unit = household(db, actor);
+	const boardMatches = matchingBoards(db, unit, words);
+	const cardMatches = matchingCards(db, unit, words);
+	const docMatches = matchingDocs(db, unit, words);
 
-	const boardHits: SearchHit[] = db
+	return {
+		query,
+		boards: bestHits(boardMatches, query, words),
+		cards: bestHits(cardMatches, query, words),
+		docs: bestHits(docMatches, query, words),
+		total: boardMatches.length + cardMatches.length + docMatches.length
+	};
+}
+
+function matchingBoards(db: Db, unit: string[], words: string[]): Match[] {
+	return db
 		.select()
 		.from(boards)
 		.where(
 			and(
 				isNull(boards.archivedAt),
 				boardListedWhere(db, unit),
-				or(contains(boards.name, query), contains(boards.description, query))
+				containsEveryWord([boards.name, boards.description], words)
 			)
 		)
-		.limit(PER_TYPE)
 		.all()
-		.map((b) => ({
+		.map((board) => ({
 			type: 'board' as const,
-			id: b.id,
-			title: b.name,
-			snippet: b.description,
-			boardId: null
+			id: board.id,
+			title: board.name,
+			body: board.description,
+			boardId: null,
+			updatedAt: board.updatedAt
 		}));
+}
 
-	// Cards match on their own title or on their description document. The doc
-	// subquery is a separate read so the snippet has the content to quote.
-	const bodyMatchDocIds = db
-		.select({ id: docs.id, content: docs.content })
-		.from(docs)
-		.where(and(eq(docs.kind, 'card'), contains(docs.content, query)))
-		.all();
-	const bodyById = new Map(bodyMatchDocIds.map((d) => [d.id, d.content]));
-
-	const cardHits: SearchHit[] = db
-		.select()
+function matchingCards(db: Db, unit: string[], words: string[]): Match[] {
+	return db
+		.select({
+			id: cards.id,
+			title: cards.title,
+			body: docs.content,
+			boardId: cards.boardId,
+			updatedAt: cards.updatedAt
+		})
 		.from(cards)
+		.leftJoin(docs, eq(docs.id, cards.docId))
 		.where(
 			and(
 				isNull(cards.archivedAt),
 				cardListedWhere(db, unit),
-				bodyById.size
-					? or(contains(cards.title, query), inArray(cards.docId, [...bodyById.keys()]))
-					: contains(cards.title, query)
+				containsEveryWord([cards.title, docs.content], words)
 			)
 		)
-		.limit(PER_TYPE)
 		.all()
-		.map((c) => ({
-			type: 'card' as const,
-			id: c.id,
-			title: c.title,
-			snippet: snippet(bodyById.get(c.docId) ?? null, query),
-			boardId: c.boardId
-		}));
+		.map((card) => ({ type: 'card' as const, ...card }));
+}
 
-	const docHits: SearchHit[] = db
+function matchingDocs(db: Db, unit: string[], words: string[]): Match[] {
+	return db
 		.select()
 		.from(docs)
-		.where(
-			and(docListedWhere(db, unit), or(contains(docs.title, query), contains(docs.content, query)))
-		)
-		.limit(PER_TYPE)
+		.where(and(docListedWhere(db, unit), containsEveryWord([docs.title, docs.content], words)))
 		.all()
-		.map((d) => ({
+		.map((doc) => ({
 			type: 'doc' as const,
-			id: d.id,
-			title: d.title ?? 'Untitled',
-			snippet: snippet(d.content, query),
-			boardId: d.boardId
+			id: doc.id,
+			title: doc.title ?? 'Untitled',
+			body: doc.content,
+			boardId: doc.boardId,
+			updatedAt: doc.updatedAt
 		}));
+}
 
-	return {
-		query,
-		boards: boardHits,
-		cards: cardHits,
-		docs: docHits,
-		total: boardHits.length + cardHits.length + docHits.length
-	};
+function bestHits(matches: Match[], query: string, words: string[]): SearchHit[] {
+	return matches
+		.map((match) => {
+			const missing = wordsNotIn(match.title, words);
+			return { ...match, missing, inTitle: missing.length === 0 };
+		})
+		.sort(byTitleThenRecent)
+		.slice(0, PER_TYPE)
+		.map(({ body, missing, ...hit }) => ({
+			...hit,
+			// The title speaks for the words it has; quote one it does not.
+			snippet: snippet(body, query, missing.length ? missing : words)
+		}));
+}
+
+function wordsNotIn(title: string, words: string[]): string[] {
+	const lowerTitle = title.toLowerCase();
+	return words.filter((word) => !lowerTitle.includes(word.toLowerCase()));
+}
+
+function byTitleThenRecent(
+	a: Pick<SearchHit, 'inTitle' | 'updatedAt'>,
+	b: Pick<SearchHit, 'inTitle' | 'updatedAt'>
+): number {
+	const byTitle = Number(b.inTitle) - Number(a.inTitle);
+	return byTitle || b.updatedAt.getTime() - a.updatedAt.getTime();
 }
