@@ -88,6 +88,16 @@ describe('groupFeed', () => {
 		});
 	});
 
+	it('folds a run of labels, naming the label only when it is the same one', () => {
+		const labelled = (labelId: string) => ev('card.labeled', { data: { labelId } });
+		const phraseOf = (...ids: string[]) => {
+			const [row] = groupFeed(ids.map(labelled), 'global');
+			return row.kind === 'group' ? row.phrase : null;
+		};
+		expect(phraseOf('d1', 'd1', 'd1')).toMatchObject({ count: '3 cards', tail: 'Spec' });
+		expect(phraseOf('d1', 'col', 'd1')).toMatchObject({ lead: 'labelled', tail: null });
+	});
+
 	it('sums edits to one document with their version range', () => {
 		const doc = { type: 'doc' as const, id: 'd1', title: 'Spec' };
 		const edit = (version: number) => ev('doc.edited', { subject: doc, data: { version } });

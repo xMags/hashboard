@@ -262,6 +262,8 @@ function groupKey(item: FeedItemView, context: FeedContext): string | null {
 		case 'card.created':
 		case 'card.archived':
 		case 'card.unarchived':
+		case 'card.labeled':
+		case 'card.unlabeled':
 			return context === 'card' ? null : base;
 		case 'card.moved':
 			return context === 'card' ? null : `${base}|${data.to?.columnId ?? 'off'}`;
@@ -304,6 +306,14 @@ function groupPhrase(items: FeedItemView[], context: FeedContext): GroupPhrase {
 			return { lead: 'archived', count: cards, subject: null, tail: null };
 		case 'card.unarchived':
 			return { lead: 'restored', count: cards, subject: null, tail: null };
+		case 'card.labeled':
+		case 'card.unlabeled': {
+			const lead = first.type === 'card.labeled' ? 'labelled' : 'unlabelled';
+			// One label for the whole run is worth naming; a mix is not one thing.
+			const labelIds = new Set(items.map((item) => (item.data as ActivityData | null)?.labelId));
+			const label = labelIds.size === 1 ? nameOf(data.labelId) : null;
+			return { lead, count: cards, subject: null, tail: label };
+		}
 		case 'card.moved': {
 			if (!data.to) return { lead: 'took', count: cards, subject: null, tail: 'off the board' };
 			const to = nameOf(data.to.columnId);
