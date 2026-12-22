@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { PrincipalView } from '$lib/types';
-import { Visibility } from '../api-schemas';
+import { BoardColor, BoardIcon, Visibility } from '../api-schemas';
 import type { activity } from '../db/schema';
 import type { Actor, Board as BoardRow, Card as CardRow, Doc as DocRow } from '../services/access';
 import type { AdminUserView } from '../services/admin';
@@ -101,6 +101,8 @@ export const Board = pinned<BoardRow>()(
 		id: z.string(),
 		name: z.string(),
 		description: z.string().nullable(),
+		icon: BoardIcon.nullable(),
+		color: BoardColor.nullable(),
 		visibility: Visibility,
 		createdBy: z.string(),
 		createdAt: isoDate,

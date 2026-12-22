@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Db } from '../db/client';
 import { ConflictError, ServiceError, ValidationError } from '../errors';
 import { parseDate } from '../api';
+import { BoardColor, BoardIcon } from '../api-schemas';
 import { fileSize } from '../../format';
 import { renderRendition } from '../renditions/negotiate';
 import { MAX_AVATAR_BYTES, MCP_MAX_UPLOAD_BYTES } from '../uploads';
@@ -66,6 +67,13 @@ import { search, type SearchHit } from '../services/search';
 import { getInstanceSettings, updateInstanceSettings } from '../services/settings';
 
 const VISIBILITY = z.enum(['public', 'link-read', 'link-write', 'private']);
+
+const BOARD_ICON = BoardIcon.nullable()
+	.optional()
+	.describe('The picture beside the board in lists; null shows its first letter.');
+const BOARD_COLOR = BoardColor.nullable()
+	.optional()
+	.describe("The icon's colour; null picks one automatically.");
 
 type ToolResult = { content: Array<{ type: 'text'; text: string }>; isError?: boolean };
 
@@ -150,13 +158,16 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'list_boards',
 		{
 			description:
-				'List boards visible to you (name, id, visibility). archived=true lists your archived boards instead: the ids unarchive_board needs.',
+				'List boards visible to you (name, id, visibility, icon and colour). archived=true lists your archived boards instead: the ids unarchive_board needs.',
 			inputSchema: { archived: z.boolean().optional() }
 		},
 		guard(({ archived }) =>
 			text(
 				(archived ? listArchivedBoards(db, actor) : listBoards(db, actor))
-					.map((b) => `- ${b.name} (id: ${b.id}, ${b.visibility}) → /boards/${b.id}`)
+					.map(
+						(b) =>
+							`- ${b.name} (id: ${b.id}, ${b.visibility}, icon: ${b.icon ?? 'none'}, color: ${b.color ?? 'auto'}) → /boards/${b.id}`
+					)
 					.join('\n') || (archived ? '(no archived boards)' : '(no boards)')
 			)
 		)
@@ -176,10 +187,12 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'create_board',
 		{
 			description:
-				'Create a board. Visibility defaults to private (you and assignees); link-read/link-write open it to anyone with the URL, public additionally lists it for every account (read-only for outsiders). Board grants cascade to its cards and their docs.',
+				'Create a board. Visibility defaults to private (you and assignees); link-read/link-write open it to anyone with the URL, public additionally lists it for every account (read-only for outsiders). Board grants cascade to its cards and their docs. Always choose an icon and color yourself: the icon that best says what the project or repository you are working on is, and a color your other boards do not use yet (list_boards shows them).',
 			inputSchema: {
 				name: z.string(),
 				description: z.string().optional(),
+				icon: BOARD_ICON,
+				color: BOARD_COLOR,
 				visibility: VISIBILITY.optional()
 			}
 		},
@@ -190,11 +203,13 @@ export function buildMcpServer(db: Db, actor: Actor): McpServer {
 		'update_board',
 		{
 			description:
-				'Update board fields (description null clears it). Visibility changes are creator-only; other fields need write (household or link-write).',
+				'Update board fields (description null clears it). Visibility changes are creator-only; other fields need write (household or link-write). When the board of the project you are working on has no icon, set one that suits the project; leave an icon that is already there unless asked.',
 			inputSchema: {
 				boardId: z.string(),
 				name: z.string().optional(),
 				description: z.string().nullable().optional(),
+				icon: BOARD_ICON,
+				color: BOARD_COLOR,
 				visibility: VISIBILITY.optional()
 			}
 		},

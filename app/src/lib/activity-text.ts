@@ -24,6 +24,8 @@ type ActivityData = {
 	columnId?: string;
 	docId?: string;
 	name?: string;
+	icon?: string | null;
+	color?: string | null;
 	title?: string;
 	filename?: string;
 	version?: number;
@@ -97,6 +99,9 @@ export function describeActivity(
 				return phrase(v.lead, v.tail);
 			}
 			if (data.name !== undefined) return phrase('renamed');
+			if (data.icon !== undefined || data.color !== undefined) {
+				return phrase('changed the icon of');
+			}
 			return phrase('updated');
 		}
 		case 'board.archived':

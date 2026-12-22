@@ -283,9 +283,9 @@ button { font: inherit; }
 .rail > a[aria-current="page"] { background: var(--accent-wash); color: var(--ink); font-weight: 500; }
 .rail > a[aria-current="page"] > svg { color: var(--accent); }
 .rail > a > svg { width: 16px; height: 16px; flex: 0 0 auto; }
-.rail > a .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The row's line height of 1 would clip descenders inside this box. */
+.rail > a .nm { min-width: 0; line-height: var(--leading-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rail > a .n { margin-left: auto; font-size: var(--text-xs); color: var(--ink-3); }
-.rail .dot { width: 8px; height: 8px; border-radius: 2px; flex: 0 0 auto; margin: 0 4px; }
 /* The wordmark is a link in the rail but not a nav row: it must outrank
    `.rail > a`, which would otherwise give it the rows' size, weight and grey. */
 .rail > a.rail-mark {
@@ -822,6 +822,26 @@ div.addcol { display: block; cursor: default; }
   font: 400 var(--text-xs)/1 var(--font-ui);
   color: var(--ink-2);
   white-space: nowrap;
+}
+/* A board's tile (BoardMark.svelte): its icon or first letter on a soft tint
+   of its colour. The glyph is the hue pulled towards the ink, because the raw
+   palette is too light to read on a light ground. */
+.boardmark {
+  --glyph-hue: 88%;
+  display: grid; place-items: center; flex: 0 0 auto;
+  width: 20px; height: 20px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--label-c) 18%, transparent);
+  color: color-mix(in srgb, var(--label-c) var(--glyph-hue), var(--ink));
+  font: 650 11px/1 var(--font-ui);
+}
+[data-theme="light"] .boardmark { --glyph-hue: 55%; }
+/* Centred on the 16px icons above it, so the names line up too. */
+.rail .boardmark { margin: 0 -2px; }
+.boardmark svg {
+  width: 13px; height: 13px;
+  fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round;
 }
 .label i { width: 6px; height: 6px; border-radius: 50%; background: var(--label-c); flex: 0 0 auto; }
 

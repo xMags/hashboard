@@ -9,7 +9,7 @@
 	import Principal from '$lib/components/Principal.svelte';
 	import Skeleton, { type PageWidth, type SkeletonKind } from '$lib/components/Skeleton.svelte';
 	import TabBar from '$lib/components/TabBar.svelte';
-	import { boardHue } from '$lib/labels';
+	import BoardMark from '$lib/components/BoardMark.svelte';
 	import { createSearcher, type SearchResults } from '$lib/search-client';
 	import { currentTheme, setTheme } from '$lib/theme';
 	import { onMount } from 'svelte';
@@ -330,7 +330,7 @@
 					href={routes.board(board.id)}
 					aria-current={page.url.pathname === `/boards/${board.id}` ? 'page' : undefined}
 				>
-					<span class="dot" style="background:var(--label-{boardHue(board.id)})"></span>
+					<BoardMark {board} />
 					<span class="nm">{board.name}</span>
 					{#if board.visibility === 'public'}
 						<span class="n">Public</span>

@@ -53,6 +53,8 @@ export function boardView(board: Board): BoardView {
 		id: board.id,
 		name: board.name,
 		description: board.description,
+		icon: board.icon,
+		color: board.color,
 		visibility: board.visibility,
 		createdBy: board.createdBy,
 		updatedAt: board.updatedAt.toISOString()

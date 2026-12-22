@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import { api, attempt } from '$lib/api';
 	import { cardDrag, type CardDrop } from '$lib/actions/card-drag';
+	import BoardIconDialog from '$lib/components/BoardIconDialog.svelte';
 	import CardBody from '$lib/components/CardBody.svelte';
 	import CardMeta from '$lib/components/CardMeta.svelte';
 	import CardTile from '$lib/components/CardTile.svelte';
@@ -67,6 +68,7 @@
 		replaceState(url, page.state);
 	}
 	let boardMenuOpen = $state(false);
+	let iconDialogOpen = $state(false);
 	// Phones show one column at a time, picked from a row of tabs. Falls back
 	// to the first column when the chosen one is gone (archived, filtered out
 	// by a reload), so a tab is always selected.
@@ -512,6 +514,16 @@
 				<a href={routes.boardActivity(data.board.id)}>
 					<Icon name="history" /> Board activity
 				</a>
+				{#if data.canWrite}
+					<button
+						onclick={() => {
+							closeMenu();
+							iconDialogOpen = true;
+						}}
+					>
+						<Icon name="image" /> Icon and colour
+					</button>
+				{/if}
 				<button
 					onclick={() => {
 						closeMenu();
@@ -548,6 +560,8 @@
 		</button>
 	{/if}
 </div>
+
+<BoardIconDialog board={data.board} bind:open={iconDialogOpen} />
 
 {#if archived}
 	<div class="archpanel">

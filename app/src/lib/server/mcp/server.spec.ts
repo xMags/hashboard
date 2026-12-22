@@ -129,6 +129,26 @@ describe('mcp server', () => {
 		}
 	});
 
+	it('lets an agent choose a board icon and refuses one outside the set', async () => {
+		const { db, actor } = setup();
+		const client = await connect(db, actor);
+		const created = (await client.callTool({
+			name: 'create_board',
+			arguments: { name: 'Media server', icon: 'server', color: 'blue' }
+		})) as TextResult;
+		const board = JSON.parse(created.content[0].text);
+		expect(board).toMatchObject({ icon: 'server', color: 'blue' });
+
+		const refused = (await client.callTool({
+			name: 'update_board',
+			arguments: { boardId: board.id, icon: '<svg onload=alert(1)>' }
+		})) as TextResult;
+		expect(refused.isError).toBe(true);
+
+		const list = (await client.callTool({ name: 'list_boards', arguments: {} })) as TextResult;
+		expect(list.content[0].text).toContain('icon: server, color: blue');
+	});
+
 	it('keeps a second actor from seeing a private board through any read tool', async () => {
 		const { db, actor } = setup();
 		const board = createBoard(db, actor, { name: 'secret' });

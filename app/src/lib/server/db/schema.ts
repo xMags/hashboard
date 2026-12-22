@@ -9,6 +9,8 @@ import {
 	uniqueIndex,
 	type AnySQLiteColumn
 } from 'drizzle-orm/sqlite-core';
+import { BOARD_ICON_NAMES } from '../../board-icons';
+import { LABEL_COLORS } from '../../labels';
 
 const id = () =>
 	text('id')
@@ -164,6 +166,10 @@ export const boards = sqliteTable('boards', {
 	id: id(),
 	name: text('name').notNull(),
 	description: text('description'),
+	// How the board looks in lists. Null means automatic: the name's first
+	// letter, and a colour derived from the id.
+	icon: text('icon', { enum: BOARD_ICON_NAMES }),
+	color: text('color', { enum: LABEL_COLORS }),
 	visibility: text('visibility', { enum: ['public', 'link-read', 'link-write', 'private'] })
 		.notNull()
 		.default('public'),

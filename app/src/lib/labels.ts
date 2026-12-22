@@ -46,13 +46,11 @@ export function labelClass(color: string | null | undefined): string {
 }
 
 /**
- * The rail's board dot.
+ * The colour of a board nobody has chosen one for.
  *
- * `boards` has no colour column, and adding one would be a migration for pure
- * decoration; the dot exists so a board is findable in a list by shape, not
- * to carry meaning. Deriving it from the id gives every board a stable,
- * distinct-enough hue for free, and it never has to be chosen, stored or
- * migrated. Same palette as labels, so nothing new enters the design.
+ * Derived from the id, so every board has a stable, distinct-enough hue from
+ * the moment it exists. Same palette as labels, so nothing new enters the
+ * design. A chosen colour wins over it (`boardColor` in board-icons.ts).
  */
 export function boardHue(id: string): LabelColor {
 	// FNV-1a. Any stable hash works; this one is four lines and has no

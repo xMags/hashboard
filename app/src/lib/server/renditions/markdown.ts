@@ -124,6 +124,8 @@ export function renderBoardMarkdown(args: {
 		id: board.id,
 		type: 'board',
 		name: board.name,
+		icon: board.icon,
+		color: board.color,
 		visibility: board.visibility,
 		updated: board.updatedAt
 	});

@@ -2,6 +2,8 @@ import { and, desc, eq, isNotNull, isNull } from 'drizzle-orm';
 import type { Db } from '../db/client';
 import { boards } from '../db/schema';
 import { ForbiddenError, NotFoundError, ValidationError } from '../errors';
+import type { BoardIcon } from '../../board-icons';
+import type { LabelColor } from '../../labels';
 import type { Visibility } from '../../types';
 import {
 	boardListedWhere,
@@ -14,10 +16,13 @@ import {
 } from './access';
 import { record } from './activity';
 
+/** How a board looks in lists; null puts either one back to automatic. */
+type BoardLook = { icon?: BoardIcon | null; color?: LabelColor | null };
+
 export function createBoard(
 	db: Db,
 	actor: Actor,
-	args: { name: string; description?: string; visibility?: Visibility }
+	args: { name: string; description?: string; visibility?: Visibility } & BoardLook
 ): Board {
 	if (!args.name.trim()) throw new ValidationError('board name must not be empty');
 	return db.transaction((tx) => {
@@ -26,6 +31,8 @@ export function createBoard(
 			.values({
 				name: args.name,
 				description: args.description ?? null,
+				icon: args.icon ?? null,
+				color: args.color ?? null,
 				// The SQL DEFAULT still says 'public' (changing it would rebuild
 				// the table); the real default lives here.
 				visibility: args.visibility ?? 'private',
@@ -79,7 +86,7 @@ export function updateBoard(
 	db: Db,
 	actor: Actor,
 	id: string,
-	patch: { name?: string; description?: string | null; visibility?: Visibility }
+	patch: { name?: string; description?: string | null; visibility?: Visibility } & BoardLook
 ): Board {
 	const board = getBoardForWrite(db, actor, id);
 	if (patch.name !== undefined && !patch.name.trim()) {

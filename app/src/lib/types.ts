@@ -7,6 +7,8 @@
  * projection functions live in `$lib/server/views.ts`; the types live here so
  * components can import them without reaching into `$lib/server`.
  */
+import type { BoardIcon } from './board-icons';
+import type { LabelColor } from './labels';
 
 export type PrincipalView = {
 	id: string;
@@ -62,6 +64,10 @@ export type BoardView = {
 	id: string;
 	name: string;
 	description: string | null;
+	/** Null shows the name's first letter. */
+	icon: BoardIcon | null;
+	/** Null derives a colour from the id. */
+	color: LabelColor | null;
 	visibility: Visibility;
 	createdBy: string;
 	updatedAt: string;

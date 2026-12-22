@@ -1,9 +1,14 @@
 import { z } from 'zod';
+import { BOARD_ICON_NAMES } from '../board-icons';
+import { LABEL_COLORS } from '../labels';
 
 // Request-body schemas, shared by the route handlers (validation) and the
 // OpenAPI spec builder (documentation): one source of truth, no drift.
 
 export const Visibility = z.enum(['public', 'link-read', 'link-write', 'private']);
+
+export const BoardIcon = z.enum(BOARD_ICON_NAMES);
+export const BoardColor = z.enum(LABEL_COLORS);
 
 export const Register = z.object({
 	username: z.string(),
@@ -48,12 +53,16 @@ export const PatchLabel = z.object({ name: z.string().optional(), color: z.strin
 export const CreateBoard = z.object({
 	name: z.string(),
 	description: z.string().optional(),
+	icon: BoardIcon.nullable().optional(),
+	color: BoardColor.nullable().optional(),
 	visibility: Visibility.optional()
 });
 
 export const PatchBoard = z.object({
 	name: z.string().optional(),
 	description: z.string().nullable().optional(),
+	icon: BoardIcon.nullable().optional(),
+	color: BoardColor.nullable().optional(),
 	visibility: Visibility.optional()
 });
 

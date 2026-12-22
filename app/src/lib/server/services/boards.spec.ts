@@ -99,6 +99,21 @@ describe('board gates and listing', () => {
 		expect(listArchivedBoards(db, bob).map((b) => b.id)).not.toContain(secret.id);
 	});
 
+	it('stores the icon and colour, and null puts them back to automatic', () => {
+		const { db, alice } = setup();
+		const plain = createBoard(db, alice, { name: 'plain' });
+		expect(plain).toMatchObject({ icon: null, color: null });
+
+		const board = createBoard(db, alice, { name: 'player', icon: 'play', color: 'orange' });
+		expect(board).toMatchObject({ icon: 'play', color: 'orange' });
+
+		const recolored = updateBoard(db, alice, board.id, { color: 'green' });
+		expect(recolored).toMatchObject({ icon: 'play', color: 'green' });
+
+		const cleared = updateBoard(db, alice, board.id, { icon: null, color: null });
+		expect(cleared).toMatchObject({ icon: null, color: null });
+	});
+
 	it('records activity for board mutations', () => {
 		const { db, alice } = setup();
 		const board = createBoard(db, alice, { name: 'audited' });

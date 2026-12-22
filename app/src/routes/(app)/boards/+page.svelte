@@ -1,9 +1,9 @@
 <script lang="ts">
+	import BoardMark from '$lib/components/BoardMark.svelte';
 	import Empty from '$lib/components/Empty.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import NewBoardDialog from '$lib/components/NewBoardDialog.svelte';
 	import { compactAge, isoInstant } from '$lib/format';
-	import { boardHue } from '$lib/labels';
 	import { routes } from '$lib/routes';
 	import type { PageProps } from './$types';
 
@@ -32,7 +32,7 @@
 			<div class="rows">
 				{#each boards as board (board.id)}
 					<a class="row" href={routes.board(board.id)}>
-						<span class="dot" style="background:var(--label-{boardHue(board.id)})"></span>
+						<BoardMark {board} />
 						<span class="info">
 							<span class="nm" style="display:block">{board.name}</span>
 							{#if board.description}<span class="sub">{board.description}</span>{/if}
@@ -64,13 +64,6 @@
 <NewBoardDialog bind:open={newOpen} />
 
 <style>
-	/* The sidebar's board marker, so a board looks the same in both lists. */
-	.dot {
-		width: 8px;
-		height: 8px;
-		border-radius: 2px;
-		flex: 0 0 auto;
-	}
 	/* A board list row stays one line: name and description on the left,
 	   badge and age on the right, at every width. */
 	.row {

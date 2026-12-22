@@ -55,6 +55,7 @@ A fast, self-hosted board app where every card is a full markdown document, stan
 - Cards without a board live in your inbox until you place them.
 - Labels from one shared palette, so a card keeps its labels wherever it moves.
 - Assignees, comments and an activity timeline on every card, oldest first.
+- An icon and colour for each board, picked by you or by the agent working on it.
 - Archive and restore boards, columns and cards.
 
 ### Documents
