@@ -9,11 +9,28 @@
 /** Finished cards shown before "Show all". */
 export const LATEST_COUNT = 20;
 
-const DONE_NAMES = new Set(['done', 'complete', 'completed', 'finished', 'shipped', 'closed']);
+export type ColumnStage = 'todo' | 'doing' | 'done';
 
-/** Whether a column holds finished work, judged by the name people give it. */
+const STAGE_NAMES: Record<ColumnStage, readonly string[]> = {
+	todo: ['to do', 'todo', 'next', 'up next'],
+	doing: ['doing', 'in progress', 'working on'],
+	done: ['done', 'complete', 'completed', 'finished', 'shipped', 'closed']
+};
+
+const STAGE_BY_NAME = new Map(
+	Object.entries(STAGE_NAMES).flatMap(([stage, names]) =>
+		names.map((name) => [name, stage as ColumnStage] as const)
+	)
+);
+
+/** How far along a column's cards are, by the name people give it; null when it doesn't say. */
+export function columnStage(name: string): ColumnStage | null {
+	return STAGE_BY_NAME.get(name.trim().toLowerCase()) ?? null;
+}
+
+/** Whether a column holds finished work. */
 export function isDoneColumn(name: string): boolean {
-	return DONE_NAMES.has(name.trim().toLowerCase());
+	return columnStage(name) === 'done';
 }
 
 /** The newest `limit` cards of a column in stored order, newest first. */

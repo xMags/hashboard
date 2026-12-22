@@ -1,29 +1,31 @@
 import { cardViews } from '$lib/server/card-summary';
 import type { Crumb } from '$lib/routes';
 import { db } from '$lib/server/db';
+import { homeFeed } from '$lib/server/home-feed';
+import { projectSummaries } from '$lib/server/project-summary';
 import { listArchivedBoards, listBoards } from '$lib/server/services/boards';
 import { listArchivedCards, listCardsAssignedTo, listLooseCards } from '$lib/server/services/cards';
 import { listDocs } from '$lib/server/services/docs';
-import { recentFeed } from '$lib/server/services/feed';
 import { listLabels } from '$lib/server/services/labels';
 import { listPrincipals } from '$lib/server/services/principals';
-import { docView, feedItemView, labelView, principalDirectory } from '$lib/server/views';
+import { labelView, principalDirectory } from '$lib/server/views';
 import { actorOrRedirect } from '$lib/server/guard';
 import type { PageServerLoad } from './$types';
 
-const FEED_LIMIT = 20;
-const FEED_MAX = 200;
-const DOC_PREVIEW = 5;
+/** Activity rows, not events: a run of like events is one row. */
+const FEED_ROWS = 14;
+const FEED_ROWS_MAX = 200;
+const DOC_PREVIEW = 6;
 
 export const load: PageServerLoad = ({ locals, url }) => {
 	const actor = actorOrRedirect(locals);
 
-	const boardCount = listBoards(db, actor).length;
+	const boards = listBoards(db, actor);
+	const docs = listDocs(db, actor);
 
 	const inbox = cardViews(db, actor, listLooseCards(db, actor));
 
-	// Cards assigned to the signed-in principal itself; the agents aside
-	// already accounts for the household's other members.
+	// Cards assigned to the signed-in principal itself, not to its agents.
 	const myWork = cardViews(db, actor, listCardsAssignedTo(db, actor, actor.id));
 
 	// The archive's overview corner: boards, plus loose cards (a board's own
@@ -38,43 +40,31 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		title: c.title
 	}));
 
-	const allDocs = listDocs(db, actor);
-	const feedLimit = Math.min(
-		Math.max(Number(url.searchParams.get('activity')) || FEED_LIMIT, FEED_LIMIT),
-		FEED_MAX
+	const feedRows = Math.min(
+		Math.max(Number(url.searchParams.get('activity')) || FEED_ROWS, FEED_ROWS),
+		FEED_ROWS_MAX
 	);
-	const feed = recentFeed(db, actor, feedLimit);
-
-	// Agents in the actor's household, with the prefix of a live token each,
-	// enough to recognise which credential is which without revealing one.
-	const ownerId = actor.kind === 'agent' ? actor.ownerId : actor.id;
-	const principals = listPrincipals(db);
-	// Cards on which one of the viewer's own agents is working: the agents
-	// belong to the same household, so their assignments are the viewer's
-	// to see.
-	const agentCards = new Set<string>();
-	for (const agent of principals) {
-		if (agent.kind !== 'agent' || agent.ownerId !== ownerId) continue;
-		for (const card of listCardsAssignedTo(db, actor, agent.id)) agentCards.add(card.id);
-	}
-	const agentCardCount = agentCards.size;
+	const feed = homeFeed(db, actor, feedRows);
 
 	return {
 		crumbs: [{ label: 'Home' }] satisfies Crumb[],
-		boardCount,
+		projects: projectSummaries(db, boards, docs),
 		inbox,
 		myWork,
 		archivedBoards,
 		archivedLoose,
-		docs: allDocs.slice(0, DOC_PREVIEW).map(docView),
-		docTotal: allDocs.length,
-		feed: feed.map(feedItemView),
-		feedLimit,
-		// A full window means there is probably more; recentFeed pages
-		// internally, so the +1 trick is not available here.
-		feedHasMore: feed.length === feedLimit,
-		agentCardCount,
+		docs: docs.slice(0, DOC_PREVIEW).map((doc) => ({
+			id: doc.id,
+			title: doc.title ?? 'Untitled',
+			boardId: doc.boardId,
+			visibility: doc.visibility,
+			progress: null,
+			updatedAt: doc.updatedAt.toISOString()
+		})),
+		feed: feed.items,
+		feedRows,
+		feedHasMore: feed.hasMore && feedRows < FEED_ROWS_MAX,
 		labels: Object.fromEntries(listLabels(db).map((l) => [l.id, labelView(l)])),
-		principals: principalDirectory(principals)
+		principals: principalDirectory(listPrincipals(db))
 	};
 };

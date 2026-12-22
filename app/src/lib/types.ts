@@ -9,6 +9,7 @@
  */
 import type { BoardIcon } from './board-icons';
 import type { LabelColor } from './labels';
+import type { TaskProgress } from './markdown/task-progress';
 
 export type PrincipalView = {
 	id: string;
@@ -160,6 +161,20 @@ export type CardPageData = {
 };
 
 /** One row of an activity feed, already phrased by the server's enrichment. */
+/** Where one project stands, as its tile on Home shows it. */
+export type ProjectSummary = {
+	boardId: string;
+	/** Unfinished ones, most recently changed first. */
+	checklists: { id: string; title: string; progress: TaskProgress; next: string | null }[];
+	/** Its newest cards and documents, only when it has no unfinished checklist. */
+	latest: { type: 'card' | 'doc'; id: string; title: string }[];
+	doing: number;
+	todo: number;
+	cardCount: number;
+	docCount: number;
+	changedAt: string;
+};
+
 export type FeedItemView = {
 	id: string;
 	type: string;

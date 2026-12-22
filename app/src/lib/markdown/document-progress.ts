@@ -38,3 +38,39 @@ function countedProgress(source: string): TaskProgress | null {
 
 	return { done: tasks.filter(isTaskChecked).length, total: tasks.length };
 }
+
+/** "Next: M2.3 Playlist panel." after a summary line's count. */
+const STATED_NEXT = /^\*\*\d+ of \d+ items done\b[^\n]*?\*\*\s*Next:\s*(.+?)(?:\.(?=\s|$)|$)/m;
+
+const FENCED_CODE = /^(```|~~~)[\s\S]*?^\1/gm;
+const FIRST_OPEN_TASK = /^\s*[-*+] \[ \]\s+(.+)$/m;
+
+/**
+ * What comes next in a checklist, in a few words; null when it doesn't say.
+ *
+ * The document's own "Next:" wins over its first open tick box, because work
+ * is not always done in the order it was written down.
+ */
+export function nextStep(source: string): string | null {
+	const stated = STATED_NEXT.exec(source)?.[1];
+	if (stated) return plainText(stated);
+
+	const task = FIRST_OPEN_TASK.exec(source.replace(FENCED_CODE, ''))?.[1];
+	return task ? itemName(plainText(task)) : null;
+}
+
+/** An item's name without the explanation after it ("Playlist panel: a list of..."). */
+function itemName(text: string): string | null {
+	const name = text
+		.replace(/^\d+[.)]?\s+/, '')
+		.split(/:\s|\s\(|(?<=\D)\.\s/)[0]
+		.trim();
+	return /\p{L}/u.test(name) ? name : null;
+}
+
+function plainText(markdown: string): string {
+	return markdown
+		.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+		.replace(/\*\*|`/g, '')
+		.trim();
+}

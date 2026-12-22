@@ -3,15 +3,18 @@
 	import { fitViewport } from '$lib/actions/fit-viewport';
 	import { routes } from '$lib/routes';
 	import { api, attempt } from '$lib/api';
+	import DocRow from '$lib/components/DocRow.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import Empty from '$lib/components/Empty.svelte';
 	import Feed from '$lib/components/Feed.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import LabelChip from '$lib/components/LabelChip.svelte';
+	import Menu from '$lib/components/Menu.svelte';
 	import NewBoardDialog from '$lib/components/NewBoardDialog.svelte';
 	import PlaceCardDialog from '$lib/components/PlaceCardDialog.svelte';
 	import PrincipalSet from '$lib/components/PrincipalSet.svelte';
 	import { compactAge, dueLabel, dueState, isoInstant, type DueState } from '$lib/format';
+	import ProjectTile from '$lib/components/ProjectTile.svelte';
 	import type { Visibility } from '$lib/types';
 	import type { PageProps } from './$types';
 
@@ -20,6 +23,14 @@
 	let newBoardOpen = $state(false);
 	let newDocOpen = $state(false);
 	let newCardOpen = $state(false);
+	let newMenuOpen = $state(false);
+
+	const NEW_ITEMS = [
+		{ label: 'Card', icon: 'inbox', open: () => (newCardOpen = true) },
+		{ label: 'Document', icon: 'doc', open: () => (newDocOpen = true) },
+		{ label: 'Board', icon: 'board', open: () => (newBoardOpen = true) }
+	] as const;
+
 	let docTitle = $state('');
 	let docVisibility = $state<Visibility>('private');
 
@@ -45,22 +56,18 @@
 
 	let showArchived = $state(false);
 
-	/** Due within the next seven days, or already late: what "this week" means here. */
-	const WEEK = 7 * 24 * 60 * 60 * 1000;
-	const dueThisWeek = $derived(
-		data.myWork.filter((c) => c.dueAt && new Date(c.dueAt).getTime() - Date.now() < WEEK).length
-	);
+	/** Every board the sidebar lists, by id: names and icons for tiles and rows. */
+	const boardsById = $derived(new Map(data.rail?.boards.map((board) => [board.id, board])));
 
 	/** Where a card lives, in words: its board, or the inbox. */
 	const whereLabel = (boardId: string | null) =>
-		boardId ? (data.rail?.boards.find((b) => b.id === boardId)?.name ?? 'Board') : 'Inbox';
+		boardId ? (boardsById.get(boardId)?.name ?? 'Board') : 'Inbox';
 
 	async function restore(kind: 'boards' | 'cards', id: string) {
 		const ok = await attempt(() => api.post(`/${kind}/${id}/unarchive`), 'Could not restore it');
 		if (ok) await invalidateAll();
 	}
 
-	/** Bar heights for the four-column board preview, normalised to the tallest. */
 	async function createDoc() {
 		if (!docTitle.trim() || busy) return;
 		busy = true;
@@ -99,42 +106,48 @@
 
 <svelte:head><title>Home · hashboard</title></svelte:head>
 
-<div class="page page--wide">
+<div class="page page--fill">
 	<div class="page-hd">
-		<div><h1>Home</h1></div>
+		<h1>Home</h1>
 		<span class="sp"></span>
-		<button class="btn" onclick={() => (newDocOpen = true)}>
-			<Icon name="doc" /> New document
-		</button>
-		<button class="btn btn--primary" onclick={() => (newBoardOpen = true)}>
-			<Icon name="plus" /> New board
-		</button>
-	</div>
-
-	{#if data.boardCount === 0}
-		<div class="panel welcome">
-			<Empty heading="Start with a board">
-				A board holds the cards for one project. Make one, then add columns and cards to it.
-				{#snippet action()}
-					<button class="btn btn--primary" onclick={() => (newBoardOpen = true)}>
-						<Icon name="plus" /> New board
+		<Menu bind:open={newMenuOpen} align="right">
+			{#snippet trigger({ toggle, open })}
+				<button class="btn btn--primary" aria-expanded={open} onclick={toggle}>
+					<Icon name="plus" /> New
+				</button>
+			{/snippet}
+			{#snippet children({ close })}
+				{#each NEW_ITEMS as item (item.label)}
+					<button
+						role="menuitem"
+						onclick={() => {
+							close();
+							item.open();
+						}}
+					>
+						<Icon name={item.icon} />
+						{item.label}
 					</button>
-				{/snippet}
-			</Empty>
-		</div>
-	{/if}
-
-	<!-- Every figure here is something this page already loads; nothing is
-	     estimated or invented to fill a slot. -->
-	<div class="summary">
-		<div><span class="k">Assigned to you</span><span class="n">{data.myWork.length}</span></div>
-		<div><span class="k">Due this week</span><span class="n">{dueThisWeek}</span></div>
-		<div><span class="k">In your inbox</span><span class="n">{data.inbox.length}</span></div>
-		<div><span class="k">With agents</span><span class="n">{data.agentCardCount}</span></div>
+				{/each}
+			{/snippet}
+		</Menu>
 	</div>
 
 	<div class="split">
 		<div class="stack">
+			{#if data.projects.length === 0}
+				<div class="panel">
+					<Empty heading="Start with a board">
+						A board holds the cards for one project. Make one, then add columns and cards to it.
+						{#snippet action()}
+							<button class="btn btn--primary" onclick={() => (newBoardOpen = true)}>
+								<Icon name="plus" /> New board
+							</button>
+						{/snippet}
+					</Empty>
+				</div>
+			{/if}
+
 			{#if myWork.length}
 				<section class="panel">
 					<div class="panel-hd"><h2>Assigned to you</h2></div>
@@ -157,15 +170,9 @@
 				</section>
 			{/if}
 
-			<section class="panel">
-				<div class="panel-hd">
-					<h2>Inbox</h2>
-					<span class="sp"></span>
-					<button class="btn btn--sm btn--ghost" onclick={() => (newCardOpen = true)}>
-						<Icon name="plus" /> New card
-					</button>
-				</div>
-				{#if data.inbox.length}
+			{#if data.inbox.length}
+				<section class="panel">
+					<div class="panel-hd"><h2>Inbox</h2></div>
 					<div class="rows">
 						{#each data.inbox as card (card.id)}
 							<!-- A button cannot nest inside an anchor, so the row is a div
@@ -199,42 +206,36 @@
 							</div>
 						{/each}
 					</div>
-				{:else}
-					<p class="quiet">
-						Nothing waiting. Cards created without a board land here until you place them.
-					</p>
-				{/if}
-			</section>
+				</section>
+			{/if}
 
-			<section class="panel">
-				<div class="panel-hd">
-					<h2>Recent documents</h2>
-					<span class="sp"></span>
-					<a class="link" href={routes.docs()}>All documents</a>
+			{#if data.projects.length}
+				<div class="tiles">
+					{#each data.projects as project (project.boardId)}
+						{@const board = boardsById.get(project.boardId)}
+						{#if board}<ProjectTile {board} {project} />{/if}
+					{/each}
 				</div>
-				{#if data.docs.length}
+			{/if}
+
+			{#if data.docs.length}
+				<section class="panel">
+					<div class="panel-hd">
+						<h2>Recent documents</h2>
+						<span class="sp"></span>
+						<a class="link" href={routes.docs()}>All documents</a>
+					</div>
 					<div class="rows">
 						{#each data.docs as doc (doc.id)}
-							<a class="row" href={routes.doc(doc.id)}>
-								<Icon name="doc" />
-								<span class="nm">{doc.title ?? 'Untitled'}</span>
-								{#if doc.visibility === 'public'}
-									<Icon name="globe" label="Public" />
-								{:else if doc.visibility === 'link-read' || doc.visibility === 'link-write'}
-									<Icon name="link" label="Shared by link" />
-								{/if}
-								<time class="when" datetime={isoInstant(doc.updatedAt)}>
-									{compactAge(doc.updatedAt)}
-								</time>
-							</a>
+							<DocRow
+								{doc}
+								board={doc.boardId ? boardsById.get(doc.boardId) : undefined}
+								when={compactAge(doc.updatedAt)}
+							/>
 						{/each}
 					</div>
-				{:else}
-					<p class="quiet">
-						No documents yet. Documents hold what isn't a task: specs, notes, runbooks.
-					</p>
-				{/if}
-			</section>
+				</section>
+			{/if}
 
 			{#if data.archivedBoards.length || data.archivedLoose.length}
 				<section class="panel">
@@ -290,7 +291,7 @@
 				<div class="activity-ft">
 					<a
 						class="btn btn--sm btn--ghost more"
-						href="{routes.overview()}?activity={data.feedLimit + 20}"
+						href="{routes.overview()}?activity={data.feedRows + 20}"
 						data-sveltekit-noscroll
 						data-sveltekit-replacestate
 					>
@@ -381,34 +382,10 @@
 </Dialog>
 
 <style>
-	.welcome {
-		margin-bottom: var(--space-6);
-	}
-	/* One box, four figures, hairline dividers between them. */
-	.summary {
+	.tiles {
 		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		border: 1px solid var(--line);
-		border-radius: var(--radius-lg);
-		background: var(--surface);
-	}
-	.summary > div {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		padding: var(--space-4) var(--space-5);
-	}
-	.summary > div + div {
-		border-left: 1px solid var(--line);
-	}
-	.summary .k {
-		font-size: var(--text-sm);
-		color: var(--ink-3);
-	}
-	.summary .n {
-		font: 600 var(--text-2xl) / 1 var(--font-ui);
-		letter-spacing: -0.02em;
-		color: var(--ink);
+		grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+		gap: 14px;
 	}
 
 	.split {
@@ -416,7 +393,6 @@
 		grid-template-columns: minmax(0, 1fr) 380px;
 		gap: var(--space-5);
 		align-items: start;
-		margin-top: var(--space-5);
 	}
 	.stack {
 		display: flex;
@@ -519,15 +495,6 @@
 		}
 	}
 	@media (max-width: 720px) {
-		.summary {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-		.summary > div:nth-child(3) {
-			border-left: none;
-		}
-		.summary > div:nth-child(n + 3) {
-			border-top: 1px solid var(--line);
-		}
 		.where {
 			display: none;
 		}

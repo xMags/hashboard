@@ -1,6 +1,7 @@
 import { dayPeriod } from '$lib/format';
 import { documentProgress } from '$lib/markdown/document-progress';
 import type { Crumb } from '$lib/routes';
+import { hasOwnChecklist, titleSet } from '$lib/server/checklists';
 import { db } from '$lib/server/db';
 import { actorOrRedirect } from '$lib/server/guard';
 import { listDocs } from '$lib/server/services/docs';
@@ -11,7 +12,7 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = ({ locals }) => {
 	const actor = actorOrRedirect(locals);
 	const docs = listDocs(db, actor);
-	const titles = new Set(docs.map((doc) => doc.title?.toLowerCase()));
+	const titles = titleSet(docs);
 
 	return {
 		crumbs: [{ label: 'Documents' }] satisfies Crumb[],
@@ -32,13 +33,3 @@ export const load: PageServerLoad = ({ locals }) => {
 		principals: principalDirectory(listPrincipals(db))
 	};
 };
-
-/**
- * Whether a plan's progress is kept in a checklist of its own ("Halo: search
- * plan" beside "Halo: search checklist"). Only the checklist then shows a
- * figure: tick boxes left in the plan would be a second, conflicting one.
- */
-function hasOwnChecklist(title: string | null, titles: Set<string | undefined>): boolean {
-	const checklistTitle = title?.toLowerCase().replace(/\bplan$/, 'checklist');
-	return checklistTitle !== title?.toLowerCase() && titles.has(checklistTitle);
-}

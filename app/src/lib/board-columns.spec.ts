@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import {
+	columnStage,
 	insertionIndex,
 	isDoneColumn,
 	latestFirst,
 	splitCardTitle,
 	storedNeighbours
 } from './board-columns';
+
+describe('columnStage', () => {
+	it('knows the usual names and admits when it does not', () => {
+		expect(columnStage('To do')).toBe('todo');
+		expect(columnStage('In progress')).toBe('doing');
+		expect(columnStage('Shipped')).toBe('done');
+		expect(columnStage('Servers, loaded when needed')).toBeNull();
+	});
+});
 
 describe('isDoneColumn', () => {
 	it('goes by the whole name, whatever its case', () => {

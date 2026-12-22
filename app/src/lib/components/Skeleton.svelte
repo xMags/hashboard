@@ -1,7 +1,7 @@
 <script lang="ts" module>
 	export type SkeletonKind = 'board' | 'doc' | 'card' | 'list' | 'sheet';
 	/** The `.page` width of a list page: its modifier class, or none. */
-	export type PageWidth = 'settings' | 'list' | 'wide' | 'default';
+	export type PageWidth = 'settings' | 'list' | 'fill' | 'default';
 </script>
 
 <script lang="ts">
@@ -104,7 +104,7 @@
 		class="page"
 		class:page--settings={width === 'settings'}
 		class:page--list={width === 'list'}
-		class:page--wide={width === 'wide'}
+		class:page--fill={width === 'fill'}
 		aria-hidden="true"
 	>
 		<div class="page-hd"><span class="sk sk--title" style:width="180px"></span></div>
