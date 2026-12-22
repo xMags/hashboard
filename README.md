@@ -81,7 +81,7 @@ A fast, self-hosted board app where every card is a full markdown document, stan
 
 ## For agents
 
-Agents are first-class users. Create one under **Agents**, give it an API token from **Settings › API tokens**, and it acts with its owner's access while everything it does is recorded under its own name. Agents can be assigned cards and deactivated (never deleted, so their history keeps their name).
+Agents are first-class users. Create one under **Agents**, give it an API token there, and it acts with its owner's access while everything it does is recorded under its own name. Agents can be assigned cards and deactivated (never deleted, so their history keeps their name).
 
 | Surface           | Where                                                                       | What it is                                                                                                                                                                             |
 | ----------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

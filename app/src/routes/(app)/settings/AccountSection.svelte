@@ -1,12 +1,13 @@
 <script lang="ts">
 	import Icon from '$lib/components/Icon.svelte';
-	import SettingsTabs from '$lib/components/SettingsTabs.svelte';
 	import Principal from '$lib/components/Principal.svelte';
 	import { currentTheme, setTheme, type Theme } from '$lib/theme';
+	import type { PrincipalView } from '$lib/types';
 	import { onMount } from 'svelte';
-	import type { PageProps } from './$types';
+	import SettingsSection from './SettingsSection.svelte';
 
-	let { data }: PageProps = $props();
+	/** Phones only: the sidebar's account menu, which has no room there. */
+	let { me, username }: { me: PrincipalView; username: string | null } = $props();
 
 	// The <html> attribute is the source of truth; it exists only in the browser.
 	let theme = $state<Theme>('dark');
@@ -20,22 +21,15 @@
 	}
 </script>
 
-<svelte:head><title>Account · hashboard</title></svelte:head>
-
-<!-- On phones the sidebar's account menu has no home, so its items live here,
-     as the first settings tab. Desktop keeps the menu and never shows the tab. -->
-<div class="page page--settings">
-	<div class="page-hd"><h1>Settings</h1></div>
-	<SettingsTabs />
-
+<SettingsSection id="account" title="Account" phoneOnly>
 	<div class="panel">
 		<div class="rows">
-			<div class="row" style="cursor:default">
-				{#if data.me}<Principal principal={data.me} large />{/if}
-				<span class="nm">{data.me?.displayName}</span>
-				{#if data.meUsername}<span class="handle">@{data.meUsername}</span>{/if}
+			<div class="row">
+				<Principal principal={me} large />
+				<span class="nm">{me.displayName}</span>
+				{#if username}<span class="sub">@{username}</span>{/if}
 			</div>
-			<div class="row" style="cursor:default">
+			<div class="row">
 				<span class="nm">Theme</span>
 				<span class="seg" role="group" aria-label="Theme">
 					<button aria-pressed={theme === 'dark'} onclick={() => choose('dark')}>
@@ -52,16 +46,12 @@
 	</div>
 
 	<!-- POST, so a cross-origin link cannot sign the user out. -->
-	<form class="signout" method="POST" action="/auth/logout">
+	<form method="POST" action="/auth/logout">
 		<button type="submit" class="btn btn--danger-ghost"><Icon name="logout" /> Sign out</button>
 	</form>
-</div>
+</SettingsSection>
 
 <style>
-	.handle {
-		font-size: var(--text-sm);
-		color: var(--ink-3);
-	}
 	.seg {
 		margin-left: auto;
 	}
@@ -71,7 +61,6 @@
 		gap: 6px;
 		min-height: 36px;
 	}
-	/* Icon.svelte emits an unsized svg; these containers must size it. */
 	.seg :global(svg) {
 		width: 14px;
 		height: 14px;
@@ -79,15 +68,10 @@
 	a.row {
 		color: var(--ink);
 	}
-	a.row :global(svg) {
-		width: 16px;
-		height: 16px;
-		color: var(--ink-3);
+	form {
+		margin-top: var(--space-3);
 	}
-	.signout {
-		margin-top: var(--space-4);
-	}
-	.signout :global(svg) {
+	form :global(svg) {
 		width: 16px;
 		height: 16px;
 	}

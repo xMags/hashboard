@@ -161,6 +161,24 @@ export type CardPageData = {
 };
 
 /** One row of an activity feed, already phrased by the server's enrichment. */
+/** An API token's details; the token itself is shown once, when it is made. */
+export type TokenView = {
+	id: string;
+	name: string;
+	principalId: string;
+	lastUsedAt: string | null;
+	expiresAt: string | null;
+	revokedAt: string | null;
+};
+
+/** What someone touched on one board; `boardId` is null for items on none. */
+export type BoardWork = {
+	boardId: string | null;
+	cards: number;
+	docs: number;
+	lastAt: string;
+};
+
 /** Where one project stands, as its tile on Home shows it. */
 export type ProjectSummary = {
 	boardId: string;

@@ -8,8 +8,7 @@
 	import type { IconName } from '$lib/icons';
 	import { createSearcher, type SearchHit, type SearchResults } from '$lib/search-client';
 
-	let { open = $bindable(false), isAdmin = false }: { open?: boolean; isAdmin?: boolean } =
-		$props();
+	let { open = $bindable(false) }: { open?: boolean } = $props();
 
 	type CreateMode = 'card' | 'doc' | 'board';
 	type Item =
@@ -28,9 +27,8 @@
 	const NAV: Array<{ icon: IconName; label: string; href: () => ResolvedPathname }> = [
 		{ icon: 'inbox', label: 'Overview', href: routes.overview },
 		{ icon: 'doc', label: 'Documents', href: routes.docs },
-		{ icon: 'tag', label: 'Labels', href: routes.labels },
-		{ icon: 'key', label: 'API tokens', href: routes.tokens },
-		{ icon: 'bot', label: 'Agents', href: routes.agents }
+		{ icon: 'bot', label: 'Agents', href: routes.agents },
+		{ icon: 'settings', label: 'Settings', href: routes.settings }
 	];
 	const ACTIONS: Array<{ icon: IconName; label: string; mode: CreateMode }> = [
 		{ icon: 'plus', label: 'New card', mode: 'card' },
@@ -61,11 +59,7 @@
 				});
 			}
 		}
-		const nav = [
-			...NAV,
-			...(isAdmin ? [{ icon: 'shield' as IconName, label: 'Admin', href: routes.admin }] : [])
-		];
-		for (const target of nav) {
+		for (const target of NAV) {
 			if (!q || target.label.toLowerCase().includes(q)) {
 				out.push({ kind: 'nav', icon: target.icon, label: target.label, href: target.href() });
 			}

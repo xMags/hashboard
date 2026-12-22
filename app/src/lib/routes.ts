@@ -28,10 +28,7 @@ export const routes = {
 	overview: (): ResolvedPathname => resolve('/(app)/overview'),
 	search: (): ResolvedPathname => resolve('/(app)/search'),
 	agents: (): ResolvedPathname => resolve('/(app)/agents'),
-	tokens: (): ResolvedPathname => resolve('/(app)/tokens'),
-	labels: (): ResolvedPathname => resolve('/(app)/labels'),
-	admin: (): ResolvedPathname => resolve('/(app)/admin'),
-	account: (): ResolvedPathname => resolve('/(app)/account'),
+	settings: (): ResolvedPathname => resolve('/(app)/settings'),
 
 	docs: (): ResolvedPathname => resolve('/(app)/docs'),
 	doc: (id: string): ResolvedPathname => resolve('/(app)/docs/[id]', { id }),

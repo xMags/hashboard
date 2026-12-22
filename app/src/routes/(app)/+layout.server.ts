@@ -1,5 +1,4 @@
 import { db } from '$lib/server/db';
-import { isInstanceAdmin } from '$lib/server/services/access';
 import { listBoards } from '$lib/server/services/boards';
 import { listLooseCards } from '$lib/server/services/cards';
 import { boardView, principalView } from '$lib/server/views';
@@ -21,7 +20,7 @@ export const load: LayoutServerLoad = ({ locals }) => {
 	// then renders signed-out chrome (no rail, no identity), and the page's
 	// own load decides whether the resource answers or bounces to sign-in.
 	const actor = locals.actor;
-	if (!actor) return { me: null, meUsername: null, isAdmin: false, rail: null };
+	if (!actor) return { me: null, meUsername: null, rail: null };
 
 	const boards = listBoards(db, actor);
 	const looseCards = listLooseCards(db, actor);
@@ -32,8 +31,6 @@ export const load: LayoutServerLoad = ({ locals }) => {
 		// stays out of PrincipalView so the directory every viewer (and every
 		// shared page) receives does not carry it.
 		meUsername: actor.externalUsername,
-		// Gates only what the RAIL renders; the admin page re-asserts on load.
-		isAdmin: isInstanceAdmin(db, actor),
 		rail: {
 			boards: boards.map(boardView),
 			inboxCount: looseCards.length

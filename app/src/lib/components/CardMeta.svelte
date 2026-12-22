@@ -224,7 +224,7 @@
 							{/if}
 						</button>
 					{:else}
-						<a href={routes.labels()}>Create the first label</a>
+						<a href={routes.settings()}>Create the first label</a>
 					{/each}
 				</Menu>
 			{/if}

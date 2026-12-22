@@ -35,6 +35,8 @@
 	/** List pages that are not the narrow settings width most of them use. */
 	const LIST_WIDTHS: Record<string, PageWidth> = {
 		'/(app)/overview': 'fill',
+		'/(app)/agents': 'fill',
+		'/(app)/settings': 'fill',
 		'/(app)/docs': 'list',
 		'/(app)/search': 'default',
 		'/(app)/boards/[id]/activity': 'default'
@@ -157,10 +159,6 @@
 	function isCurrent(href: string): boolean {
 		return page.url.pathname === href;
 	}
-
-	// The settings pages share one sidebar entry; it is current on any of them.
-	const SETTINGS_PATHS = ['/account', '/labels', '/tokens', '/admin'];
-	const inSettings = $derived(SETTINGS_PATHS.includes(page.url.pathname));
 </script>
 
 <svelte:window onkeydown={onKeyDown} />
@@ -188,8 +186,8 @@
 	</button>
 {/snippet}
 
-<!-- The sidebar's account menu. On phones the same items live on the
-     Account settings tab (routes/(app)/account). -->
+<!-- The sidebar's account menu. On phones the same items open the Settings
+     page (AccountSection). -->
 {#snippet accountItems()}
 	{@render themeControls()}
 	<hr />
@@ -349,7 +347,7 @@
 			<a href={routes.agents()} aria-current={isCurrent('/agents') ? 'page' : undefined}>
 				<Icon name="bot" /> Agents
 			</a>
-			<a href={routes.labels()} aria-current={inSettings ? 'page' : undefined}>
+			<a href={routes.settings()} aria-current={isCurrent('/settings') ? 'page' : undefined}>
 				<Icon name="settings" /> Settings
 			</a>
 
@@ -371,7 +369,7 @@
 			</div>
 		</nav>
 
-		<TabBar inboxCount={data.rail.inboxCount} settingsCurrent={inSettings} />
+		<TabBar inboxCount={data.rail.inboxCount} />
 	{/if}
 
 	<main aria-busy={skeleton !== null}>
@@ -384,7 +382,7 @@
 </div>
 
 {#if data.me}
-	<Palette bind:open={paletteOpen} isAdmin={data.isAdmin} />
+	<Palette bind:open={paletteOpen} />
 {/if}
 
 {#if navigating.to}

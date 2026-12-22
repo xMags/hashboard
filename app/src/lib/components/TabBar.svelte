@@ -7,17 +7,10 @@
 	 * The phone navigation: a bottom tab bar that replaces the sidebar under
 	 * 800px. It carries everything the sidebar does except search, which stays
 	 * in the slim top bar: Home (with the inbox count), Boards (the board list
-	 * page), Documents, Agents and Settings, whose first
-	 * tab on phones is the account (theme, developer links, sign out).
+	 * page), Documents, Agents and Settings, which on
+	 * phones starts with the account (theme, developer links, sign out).
 	 */
-	let {
-		inboxCount,
-		settingsCurrent
-	}: {
-		inboxCount: number;
-		/** Whether the current page is one of the settings pages. */
-		settingsCurrent: boolean;
-	} = $props();
+	let { inboxCount }: { inboxCount: number } = $props();
 
 	const path = $derived(page.url.pathname);
 	const current = (on: boolean) => (on ? 'page' : undefined);
@@ -47,7 +40,7 @@
 		Agents
 	</a>
 
-	<a class="tab" href={routes.account()} aria-current={current(settingsCurrent)}>
+	<a class="tab" href={routes.settings()} aria-current={current(path === '/settings')}>
 		<span class="ic"><Icon name="gear" /></span>
 		Settings
 	</a>

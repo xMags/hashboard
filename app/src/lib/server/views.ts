@@ -8,7 +8,8 @@ import type {
 	FeedItemView,
 	LabelView,
 	LinkedDocView,
-	PrincipalView
+	PrincipalView,
+	TokenView
 } from '$lib/types';
 import { attachmentUrl, avatarUrl } from '$lib/constants';
 import { isImageType } from './uploads';
@@ -19,6 +20,7 @@ import type { Actor, Board, Card, Doc } from './services/access';
 import type { FeedItem } from './services/feed';
 import type { Label } from './services/labels';
 import type { DocLinkRef } from './services/links';
+import type { ApiToken } from './services/tokens';
 
 /**
  * Database row → page payload.
@@ -46,6 +48,17 @@ export function principalView(principal: Actor): PrincipalView {
 
 export function labelView(label: Label): LabelView {
 	return { id: label.id, name: label.name, color: label.color };
+}
+
+export function tokenView(token: ApiToken): TokenView {
+	return {
+		id: token.id,
+		name: token.name,
+		principalId: token.principalId,
+		lastUsedAt: token.lastUsedAt?.toISOString() ?? null,
+		expiresAt: token.expiresAt?.toISOString() ?? null,
+		revokedAt: token.revokedAt?.toISOString() ?? null
+	};
 }
 
 export function boardView(board: Board): BoardView {

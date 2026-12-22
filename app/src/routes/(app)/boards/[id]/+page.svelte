@@ -516,7 +516,7 @@
 				{#if labelFilter.includes(label.id)}<span style="flex:1"></span><Icon name="check" />{/if}
 			</button>
 		{:else}
-			<a href={routes.labels()}>Create the first label</a>
+			<a href={routes.settings()}>Create the first label</a>
 		{/each}
 		{#if labelFilter.length}
 			<hr />
