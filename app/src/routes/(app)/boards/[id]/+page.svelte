@@ -816,21 +816,6 @@
 				</div>
 
 				<div class="sheet-body">
-					<div class="sheet-main">
-						<CardBody
-							cardId={openCard.card.id}
-							doc={openCard.doc}
-							attachments={openCard.attachments}
-							comments={openCard.comments}
-							feed={openCard.feed}
-							feedHasMore={openCard.feedHasMore}
-							feedLimit={openCard.feedLimit}
-							principals={openCard.principals}
-							me={data.me}
-							editable={openCard.canWrite}
-							refresh={refreshOpenCard}
-						/>
-					</div>
 					<aside class="sheet-side">
 						<CardMeta
 							card={openCard.card}
@@ -846,6 +831,21 @@
 							onleave={close}
 						/>
 					</aside>
+					<div class="sheet-main">
+						<CardBody
+							cardId={openCard.card.id}
+							doc={openCard.doc}
+							attachments={openCard.attachments}
+							comments={openCard.comments}
+							feed={openCard.feed}
+							feedHasMore={openCard.feedHasMore}
+							feedLimit={openCard.feedLimit}
+							principals={openCard.principals}
+							me={data.me}
+							editable={openCard.canWrite}
+							refresh={refreshOpenCard}
+						/>
+					</div>
 				</div>
 			{:else}
 				<!-- The card is still loading: the overlay is already open, so the

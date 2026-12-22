@@ -598,9 +598,16 @@ div.addcol { display: block; cursor: default; }
   letter-spacing: var(--tracking-display);
   text-wrap: pretty;
 }
-.sheet-body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--space-6); padding: 0 var(--space-6) var(--space-6); }
+/* One column: the details are a strip under the title and the description
+   takes the whole sheet. Beside it they would hold a column open for the full
+   length of the card while filling only its top, and squeeze every table. */
+.sheet-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); padding: 0 var(--space-6) var(--space-6); }
 .sheet-main { min-width: 0; }
 .sheet-side { min-width: 0; }
+@media (min-width: 801px) {
+  /* The strip takes a row of its own; "Created" and the actions share the next. */
+  .sheet-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+}
 
 /* Section titles inside a card or document: plain, sentence case. */
 .sectlabel {
@@ -953,6 +960,11 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
    as a length so it inherits as pixels: an unregistered `72ch` would be
    re-evaluated in every child's font, and a code block's 13px mono `ch` is
    half the width of the body's. */
+/* The card overlay is already narrow enough to read across, so its text and
+   tables share the sheet's full width. */
+.sheet--card .prose,
+.sheet--card .editor > .alert,
+.sheet--card .editor .mdsource { max-width: none; }
 @property --measure { syntax: '<length>'; inherits: true; initial-value: 0px; }
 .docwrap .prose { --measure: 72ch; max-width: none; }
 .docwrap .prose > * { max-width: var(--measure); }
@@ -1336,7 +1348,10 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
   .board { padding: var(--space-1) var(--space-4) var(--space-6); }
   .docbar { padding: var(--space-2) var(--space-4); }
   .docwrap { padding: var(--space-6) var(--space-4) var(--space-12); }
-  .sheet-body { grid-template-columns: minmax(0, 1fr); }
+  /* The details come after the card's text here; stacked rows above it would
+     push the description off the first screen. */
+  .sheet-body { gap: var(--space-6); }
+  .sheet-side { order: 1; }
 }
 
 @media (max-width: 720px) {

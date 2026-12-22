@@ -97,11 +97,11 @@
 		</div>
 	</div>
 	<div class="sheet-body" aria-hidden="true">
+		<span class="sheet-side sk sk--strip"></span>
 		<div class="skprose">
 			<div class="skpara">{@render lines(4)}</div>
 			<div class="skpara">{@render lines(3, 5)}</div>
 		</div>
-		<div class="skside">{@render lines(5, 2)}</div>
 	</div>
 {:else}
 	<div
@@ -294,6 +294,14 @@
 	}
 	.sheet-hd .skprose {
 		gap: var(--space-3);
+	}
+	.sheet-body .skprose {
+		max-width: none;
+	}
+	/* The details strip, at the height of its one-line form. */
+	.sk--strip {
+		height: 62px;
+		border-radius: var(--radius-lg);
 	}
 	@media (max-width: 900px) {
 		.skcard {

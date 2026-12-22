@@ -12,9 +12,10 @@
 	import type { CardView, LabelView, LinkedDocView, PrincipalView, Visibility } from '$lib/types';
 
 	/**
-	 * The card's metadata rail, identical whether the card is open as an
-	 * overlay over a board or at its own URL. Both surfaces render this, so a
-	 * capability can never exist on one and be missing from the other.
+	 * The card's details, identical whether the card is open as an overlay over
+	 * a board or at its own URL. Both surfaces render this, so a capability can
+	 * never exist on one and be missing from the other. Only the arrangement
+	 * differs: a rail beside the page, a strip across the overlay (`compact`).
 	 */
 	let {
 		card,
@@ -40,7 +41,7 @@
 		canAdminister: boolean;
 		linkedDocs: LinkedDocView[];
 		linkableDocs: Array<{ id: string; title: string }>;
-		/** The overlay is narrower and drops the more destructive actions. */
+		/** The overlay's form: a strip across the top, without the archive hint. */
 		compact?: boolean;
 		/**
 		 * Re-read the card after a mutation. See the same prop on CardBody: the
@@ -154,7 +155,7 @@
 	const creator = $derived(principals[card.createdBy]);
 </script>
 
-<div class="props">
+<div class="props" class:props--strip={compact}>
 	<div class="prop">
 		<span class="k">Assignees</span>
 		<div class="v">
@@ -298,12 +299,12 @@
 	</div>
 </div>
 
-<p class="created">
+<p class="created" class:created--strip={compact}>
 	Created {longDate(card.createdAt)}{#if creator}&nbsp;by {creator.displayName}{/if}
 </p>
 
 {#if canAdminister}
-	<div class="actions">
+	<div class="actions" class:actions--strip={compact}>
 		{#if card.boardId}
 			<button class="btn btn--sm btn--ghost" disabled={busy} onclick={detach}>
 				<Icon name="detach" /> Take off the board
@@ -461,5 +462,38 @@
 		font-size: var(--text-sm);
 		color: var(--ink-3);
 		text-wrap: pretty;
+	}
+
+	/* The strip: one box, the five details side by side with a rule between
+	   them, each name above its value. Small screens keep the stacked rows. */
+	@media (min-width: 801px) {
+		.props--strip {
+			flex: 1 0 100%;
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1.1fr)) minmax(148px, 0.9fr) minmax(0, 1.2fr) auto;
+			padding: 0;
+		}
+		.props--strip .prop {
+			grid-template-columns: minmax(0, 1fr);
+			align-content: start;
+			gap: 2px;
+			padding: var(--space-2) var(--space-3) 10px;
+		}
+		.props--strip .prop + .prop {
+			border-top: none;
+			border-left: 1px solid var(--line);
+		}
+		.created--strip {
+			margin: 0 var(--space-1);
+		}
+		.actions--strip {
+			flex-direction: row;
+			margin: 0;
+			padding: 0;
+			border-top: none;
+		}
+		.actions--strip .btn {
+			margin-left: 0;
+		}
 	}
 </style>
