@@ -130,8 +130,6 @@ browser / agent ──https──> reverse proxy (TLS) ──> hashboard (Svelte
 | Sign-in    | OIDC (code flow with PKCE), local passwords (scrypt) and an optional sign-in add-on all end in the same server-side session.                                                      |
 | Database   | SQLite through Drizzle, migrations committed in `drizzle/` and applied on boot. Attachment bytes live on disk beside it.                                                          |
 
-The design decisions behind all of this are written down in [`CLAUDE.md`](CLAUDE.md).
-
 ---
 
 ## Development

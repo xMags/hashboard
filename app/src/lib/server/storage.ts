@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
  *
  * Every function here is SYNCHRONOUS, and that is a contract rather than a
  * convenience: services are synchronous so no `await` can interleave inside a
- * transaction (CLAUDE.md), and a service writing files through `fs/promises`
+ * transaction, and a service writing files through `fs/promises`
  * would quietly break that guarantee for every caller. The async half of an
  * upload (draining the multipart body) belongs to the route adapter, which
  * hands the service finished bytes.

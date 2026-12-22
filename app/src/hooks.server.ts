@@ -66,7 +66,7 @@ function varyByAccept(response: Response): Response {
 // Central seam: authentication, then content negotiation. Resource URLs
 // (/boards/:id, /cards/:id, /docs/:id) serve markdown for a `.md` suffix or
 // `Accept: text/markdown`, and JSON for `Accept: application/json`; plain
-// browser requests fall through to normal (HTML) routing. See CLAUDE.md.
+// browser requests fall through to normal (HTML) routing.
 // Every answer at such a URL says it varies by Accept (`variesByAccept`).
 export const handle: Handle = async (input) => {
 	const response = await negotiateAndGate(input);

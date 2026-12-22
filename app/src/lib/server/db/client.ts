@@ -39,8 +39,8 @@ export function createDb(
 // migrator wraps all pending migrations in one, so migration SQL can never
 // do it for itself. The foreign_key_check afterwards stands in for the
 // enforcement that was off, but it runs after the migrator's COMMIT: it
-// detects a bad migration rather than rolling it back, which is why CLAUDE.md
-// mandates rehearsing migrations against a snapshot of a populated database.
+// detects a bad migration rather than rolling it back, so rehearse every
+// migration against a snapshot of a populated database first.
 // Mirrored in scripts/migrate.mjs (plain JS; production installs can't run
 // these TS sources); keep the two in sync.
 export function applyMigrations(

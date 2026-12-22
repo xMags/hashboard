@@ -159,9 +159,8 @@ export const apiTokens = sqliteTable(
 // NOTE on all three visibility columns: the enum is TypeScript-level only (no
 // CHECK; values are service-validated), and the SQL DEFAULT 'public' is
 // vestigial. SQLite cannot change a column default without rebuilding the
-// table, ceremony a cosmetic default doesn't justify (see the migration note
-// in CLAUDE.md), so services write the real default ('private') explicitly
-// on every insert.
+// table, ceremony a cosmetic default doesn't justify, so services write the
+// real default ('private') explicitly on every insert.
 export const boards = sqliteTable('boards', {
 	id: id(),
 	name: text('name').notNull(),
@@ -349,8 +348,8 @@ export const cardDocLinks = sqliteTable(
 
 // A file attached to exactly one card or standalone document. The subject XOR
 // mirrors `comments`; it is a CHECK from the start because SQLite cannot gain
-// one later without rebuilding the table (heavyweight; see the migration
-// note in CLAUDE.md), so the shape was decided before the first row existed.
+// one later without rebuilding the whole table, so the shape was decided
+// before the first row existed.
 //
 // CARD DESCRIPTION DOCS ARE NOT VALID SUBJECTS (service-enforced, like
 // card_doc_links: a CHECK cannot reach across tables). A card's description

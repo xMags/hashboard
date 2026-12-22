@@ -34,7 +34,7 @@ migrate(drizzle(client), { migrationsFolder: 'drizzle' });
 // With enforcement off during the run, verify the result. This executes after
 // the migrator's COMMIT: it detects a bad migration rather than rolling it
 // back, which is why migrations are rehearsed against a VACUUM INTO snapshot
-// of a populated database first (see CLAUDE.md).
+// of a populated database first.
 const violations = client.pragma('foreign_key_check');
 if (violations.length > 0) {
 	console.error('foreign_key_check reported violations after migration:');

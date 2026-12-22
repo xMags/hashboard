@@ -9,7 +9,7 @@ import { buildMcpServer } from './server';
 
 // The MCP surface is thin adapters over tested services, so these are smoke
 // tests of the SEAM: every tool registers (a name collision or bad schema
-// throws at build), the tool list matches what CLAUDE.md promises, and a few
+// throws at build), the tool list is the intended one, and a few
 // calls cross the wire end to end through a real client on the SDK's linked
 // in-memory transport, the same protocol path the HTTP route drives.
 
@@ -41,7 +41,7 @@ describe('mcp server', () => {
 		const names = tools.map((t) => t.name);
 
 		expect(new Set(names).size).toBe(names.length);
-		// CLAUDE.md states this number; a tool added or removed must change both.
+		// Pinned, so adding or removing a tool is always a deliberate change.
 		expect(names.length).toBe(56);
 		// The visibility setter is named for what it does; the old generic name
 		// invited content edits whose extra arguments would be silently dropped.

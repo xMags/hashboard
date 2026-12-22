@@ -12,7 +12,3 @@ Thumbs.db
 .env
 .env.*
 !.env.example
-
-# Instance-specific notes for Claude (see CLAUDE.md, "Sign-in add-on"):
-# private to each deployment, never part of the repository.
-/CLAUDE.local.md
