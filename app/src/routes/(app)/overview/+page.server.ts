@@ -4,7 +4,12 @@ import { db } from '$lib/server/db';
 import { homeFeed } from '$lib/server/home-feed';
 import { projectSummaries } from '$lib/server/project-summary';
 import { listArchivedBoards, listBoards } from '$lib/server/services/boards';
-import { listArchivedCards, listCardsAssignedTo, listLooseCards } from '$lib/server/services/cards';
+import {
+	listArchivedCards,
+	listCardsAssignedTo,
+	listLooseCards,
+	unfinishedCards
+} from '$lib/server/services/cards';
 import { listDocs } from '$lib/server/services/docs';
 import { listLabels } from '$lib/server/services/labels';
 import { listPrincipals } from '$lib/server/services/principals';
@@ -26,7 +31,11 @@ export const load: PageServerLoad = ({ locals, url }) => {
 	const inbox = cardViews(db, actor, listLooseCards(db, actor));
 
 	// Cards assigned to the signed-in principal itself, not to its agents.
-	const myWork = cardViews(db, actor, listCardsAssignedTo(db, actor, actor.id));
+	const myWork = cardViews(
+		db,
+		actor,
+		unfinishedCards(db, listCardsAssignedTo(db, actor, actor.id))
+	);
 
 	// The archive's overview corner: boards, plus loose cards (a board's own
 	// archived cards live in that board's archive panel).

@@ -1,7 +1,8 @@
 import { and, asc, eq, inArray, isNotNull, isNull, or, sql, exists } from 'drizzle-orm';
+import { isDoneColumn } from '../../board-columns';
 import { GUEST_PRINCIPAL_ID } from '../../constants';
 import type { Db } from '../db/client';
-import { cardAssignees, cardLabels, cards, docRevisions, docs } from '../db/schema';
+import { cardAssignees, cardLabels, cards, columns, docRevisions, docs } from '../db/schema';
 import { ForbiddenError, NotFoundError, ValidationError } from '../errors';
 import { posBetween, posBetweenNeighbors } from '../pos';
 import type { Visibility } from '../../types';
@@ -250,6 +251,20 @@ export function listCardsAssignedTo(db: Db, actor: Actor, principalId: string): 
 		)
 		.all()
 		.map((row) => row.card);
+}
+
+/** Leaves out cards in a finished column: still assigned, but no longer work to do. */
+export function unfinishedCards(db: Db, list: Card[]): Card[] {
+	const doneColumns = new Set(
+		db
+			.select({ id: columns.id, name: columns.name })
+			.from(columns)
+			.where(inArray(columns.id, [...new Set(list.flatMap((card) => card.columnId ?? []))]))
+			.all()
+			.filter((column) => isDoneColumn(column.name))
+			.map((column) => column.id)
+	);
+	return list.filter((card) => !card.columnId || !doneColumns.has(card.columnId));
 }
 
 /** Place the card in a column, between prev and next (either may be null = end). */

@@ -4,13 +4,16 @@ import { ForbiddenError, ValidationError } from '../errors';
 import { createBoard } from './boards';
 import {
 	archiveCard,
+	assignCard,
 	createCard,
 	detachCard,
 	getCard,
 	getCardWithDoc,
 	listBoardCards,
+	listCardsAssignedTo,
 	listLooseCards,
 	moveCard,
+	unfinishedCards,
 	updateCard
 } from './cards';
 import { createColumn } from './columns';
@@ -147,5 +150,18 @@ describe('gates', () => {
 			ForbiddenError
 		);
 		expect(() => archiveCard(db, bob, card.id)).toThrowError(ForbiddenError);
+	});
+});
+
+describe('unfinishedCards', () => {
+	it('drops cards in a finished column and keeps loose ones', () => {
+		const { db, alice, board, column } = setup();
+		const done = createColumn(db, alice, { boardId: board.id, name: 'Done' });
+		const columnIds = { open: column.id, finished: done.id, loose: undefined };
+		for (const [title, columnId] of Object.entries(columnIds)) {
+			assignCard(db, alice, createCard(db, alice, { title, columnId }).id, alice.id);
+		}
+		const open = unfinishedCards(db, listCardsAssignedTo(db, alice, alice.id));
+		expect(open.map((card) => card.title).sort()).toEqual(['loose', 'open']);
 	});
 });
