@@ -473,6 +473,11 @@
 	   there while the left column scrolls, and never runs past the window.
 	   The list scrolls inside it and "Load more" stays in view beneath. */
 	@media (min-width: 1101px) {
+		/* The page ends the same distance below the panel as the window does, or
+		   the last bit of scrolling would push the panel up. */
+		.split {
+			margin-bottom: calc(var(--space-6) - var(--space-12));
+		}
 		.activity {
 			position: sticky;
 			top: var(--fit-top, 0px);

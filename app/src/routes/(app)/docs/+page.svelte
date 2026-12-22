@@ -201,7 +201,7 @@
 
 <style>
 	.page-hd:has(+ .filters) {
-		margin-bottom: var(--space-4);
+		margin-bottom: var(--space-1);
 	}
 
 	.filters {

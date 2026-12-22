@@ -312,9 +312,9 @@ button.link { border: none; background: none; font: inherit; cursor: pointer; }
 .search .input:focus ~ kbd { display: none; }
 
 main { min-width: 0; }
-.page { padding: var(--space-6) var(--space-8) var(--space-12); max-width: 1160px; margin-inline: auto; }
+.page { --page-inline: var(--space-8); padding: var(--space-6) var(--page-inline) var(--space-12); max-width: 1160px; margin-inline: auto; }
 /* Home, Agents and Settings fill the screen, with the same margins as a board. */
-.page--fill { max-width: none; padding-inline: 28px; }
+.page--fill { --page-inline: 28px; max-width: none; }
 /* One short list. */
 .page--settings { max-width: 880px; }
 /* One long list whose rows end in several columns of figures. */
@@ -341,7 +341,27 @@ main { min-width: 0; }
   .twoup > .sect > .panel { align-self: start; }
   .twoup .secthd .btn { align-self: center; }
 }
-.page-hd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-6); min-height: var(--control-h); }
+.page-hd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); padding-bottom: var(--space-3); min-height: calc(var(--control-h) + var(--space-3)); }
+/* The title and its button stay in view while the page scrolls under them. The
+   bar takes over the page's top padding, so it is already where it sticks and
+   never moves. Not on phones, where two bars hold the screen's edges. */
+:root { --page-hd-h: 0px; }
+@media (min-width: 801px) {
+  :root { --page-hd-h: calc(var(--space-6) + var(--control-h) + var(--space-3)); }
+  .page > .page-hd {
+    position: sticky; top: var(--topbar-h); z-index: 30;
+    min-height: var(--page-hd-h);
+    margin-top: calc(-1 * var(--space-6));
+    margin-inline: calc(-1 * var(--page-inline));
+    padding: var(--space-6) var(--page-inline) var(--space-3);
+    background: var(--ground);
+  }
+  /* A line under the bar, only once something is scrolled beneath it. */
+  @supports (animation-timeline: scroll()) {
+    .page > .page-hd { animation: page-hd-line linear both; animation-timeline: scroll(); animation-range: 0 8px; }
+  }
+}
+@keyframes page-hd-line { to { box-shadow: 0 1px 0 var(--line); } }
 .page-hd h1 {
   font: 600 var(--text-xl)/1.2 var(--font-ui);
   letter-spacing: var(--tracking-display);
@@ -1372,7 +1392,7 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
   :root:has(.tabbar) { --tabbar-h: calc(57px + env(safe-area-inset-bottom)); }
   main { padding-bottom: var(--tabbar-h); }
 
-  .page { padding: var(--space-5) var(--space-4) var(--space-10); }
+  .page { --page-inline: var(--space-4); padding-block: var(--space-5) var(--space-10); }
   .boardbar { padding: var(--space-4) var(--space-4) var(--space-3); }
   .board { padding: var(--space-1) 0 var(--space-6) var(--space-4); }
   .board::after { flex-basis: calc(var(--space-4) - var(--space-3)); }

@@ -35,7 +35,7 @@
 		gap: var(--space-8);
 		padding-block: 26px;
 		border-top: 1px solid var(--line);
-		scroll-margin-top: var(--space-4);
+		scroll-margin-top: calc(var(--topbar-h) + var(--page-hd-h));
 	}
 	h2 {
 		font: 600 var(--text-md) / 1.3 var(--font-ui);
