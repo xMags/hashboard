@@ -6,7 +6,6 @@
 	import DocRow from '$lib/components/DocRow.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import Empty from '$lib/components/Empty.svelte';
-	import Feed from '$lib/components/Feed.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import LabelChip from '$lib/components/LabelChip.svelte';
 	import Menu from '$lib/components/Menu.svelte';
@@ -16,6 +15,7 @@
 	import { compactAge, dueLabel, dueState, isoInstant, type DueState } from '$lib/format';
 	import ProjectTile from '$lib/components/ProjectTile.svelte';
 	import type { Visibility } from '$lib/types';
+	import ActivityBlocks from './ActivityBlocks.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -281,17 +281,17 @@
 		<section class="panel activity" use:fitViewport>
 			<div class="panel-hd"><h2>Activity</h2></div>
 			<div class="activity-body">
-				{#if data.feed.length}
-					<Feed items={data.feed} principals={data.principals} meId={data.me?.id ?? null} />
+				{#if data.activity.length}
+					<ActivityBlocks blocks={data.activity} boards={boardsById} principals={data.principals} />
 				{:else}
 					<p class="quiet">Nothing has happened yet.</p>
 				{/if}
 			</div>
-			{#if data.feedHasMore}
+			{#if data.moreActivity}
 				<div class="activity-ft">
 					<a
 						class="btn btn--sm btn--ghost more"
-						href="{routes.overview()}?activity={data.feedRows + 20}"
+						href="{routes.overview()}?activity={data.moreActivity}"
 						data-sveltekit-noscroll
 						data-sveltekit-replacestate
 					>

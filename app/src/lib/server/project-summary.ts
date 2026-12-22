@@ -102,7 +102,7 @@ function isArchive(doc: Doc): boolean {
 }
 
 /** "Garden: watering checklist" under Garden's own heading: no prefix needed. */
-function titleInProject(title: string | null): string {
+export function titleInProject(title: string | null): string {
 	const short = (title ?? 'Untitled').replace(/^[^:]{2,30}:\s+(?=\S)/, '');
 	return short[0].toUpperCase() + short.slice(1);
 }

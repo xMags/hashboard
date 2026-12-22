@@ -1,7 +1,7 @@
 import { cardViews } from '$lib/server/card-summary';
 import type { Crumb } from '$lib/routes';
 import { db } from '$lib/server/db';
-import { homeFeed } from '$lib/server/home-feed';
+import { homeActivity } from '$lib/server/home-feed';
 import { projectSummaries } from '$lib/server/project-summary';
 import { listArchivedBoards, listBoards } from '$lib/server/services/boards';
 import {
@@ -17,9 +17,9 @@ import { labelView, principalDirectory } from '$lib/server/views';
 import { actorOrRedirect } from '$lib/server/guard';
 import type { PageServerLoad } from './$types';
 
-/** Activity rows, not events: a run of like events is one row. */
-const FEED_ROWS = 14;
-const FEED_ROWS_MAX = 200;
+/** Activity comes in blocks of work on one board, not in single events. */
+const ACTIVITY_BLOCKS = 10;
+const ACTIVITY_BLOCKS_MAX = 100;
 const DOC_PREVIEW = 6;
 
 export const load: PageServerLoad = ({ locals, url }) => {
@@ -49,11 +49,11 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		title: c.title
 	}));
 
-	const feedRows = Math.min(
-		Math.max(Number(url.searchParams.get('activity')) || FEED_ROWS, FEED_ROWS),
-		FEED_ROWS_MAX
+	const blockCount = Math.min(
+		Math.max(Number(url.searchParams.get('activity')) || ACTIVITY_BLOCKS, ACTIVITY_BLOCKS),
+		ACTIVITY_BLOCKS_MAX
 	);
-	const feed = homeFeed(db, actor, feedRows);
+	const activity = homeActivity(db, actor, { boards, count: blockCount });
 
 	return {
 		crumbs: [{ label: 'Home' }] satisfies Crumb[],
@@ -70,9 +70,9 @@ export const load: PageServerLoad = ({ locals, url }) => {
 			progress: null,
 			updatedAt: doc.updatedAt.toISOString()
 		})),
-		feed: feed.items,
-		feedRows,
-		feedHasMore: feed.hasMore && feedRows < FEED_ROWS_MAX,
+		activity: activity.blocks,
+		moreActivity:
+			activity.hasMore && blockCount < ACTIVITY_BLOCKS_MAX ? blockCount + ACTIVITY_BLOCKS : null,
 		labels: Object.fromEntries(listLabels(db).map((l) => [l.id, labelView(l)])),
 		principals: principalDirectory(listPrincipals(db))
 	};

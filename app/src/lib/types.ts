@@ -7,7 +7,9 @@
  * projection functions live in `$lib/server/views.ts`; the types live here so
  * components can import them without reaching into `$lib/server`.
  */
+import type { ResolvedPathname } from '$app/types';
 import type { BoardIcon } from './board-icons';
+import type { DayPeriod } from './format';
 import type { LabelColor } from './labels';
 import type { TaskProgress } from './markdown/task-progress';
 
@@ -201,4 +203,27 @@ export type FeedItemView = {
 	data: unknown;
 	subject: { type: 'board' | 'card' | 'doc'; id: string; title: string } | null;
 	names: Record<string, string>;
+};
+
+/** One thing that changed: a document with its edits, or a number of cards. */
+export type ActivityLine = {
+	id: string;
+	text: string;
+	href: ResolvedPathname | null;
+	/** What happened to it, when the text does not already say. */
+	note: string | null;
+	isNew: boolean;
+};
+
+/** A stretch of work by one person on one board. */
+export type ActivityBlock = {
+	id: string;
+	/** Null when the work is on no board, or on one the viewer may not see. */
+	boardId: string | null;
+	actorId: string;
+	firstAt: string;
+	lastAt: string;
+	/** The day by the server's clock; the page corrects it for the viewer's. */
+	period: DayPeriod;
+	lines: ActivityLine[];
 };

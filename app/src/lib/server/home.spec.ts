@@ -1,12 +1,13 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ActivityLine } from '$lib/types';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { testDb } from './db/testing';
-import { homeFeed } from './home-feed';
+import { homeActivity } from './home-feed';
 import { projectSummaries } from './project-summary';
 import type { Actor } from './services/access';
 import { createBoard, listBoards } from './services/boards';
-import { addLabelToCard, createCard } from './services/cards';
+import { addLabelToCard, archiveCard, createCard, moveCard } from './services/cards';
 import { createColumn } from './services/columns';
-import { createDoc, listDocs } from './services/docs';
+import { createDoc, listDocs, saveDoc } from './services/docs';
 import { createLabel } from './services/labels';
 import { ensureHumanFromOidc } from './services/principals';
 
@@ -74,31 +75,98 @@ describe('projectSummaries', () => {
 	});
 });
 
-describe('homeFeed', () => {
+describe('homeActivity', () => {
+	beforeEach(() => vi.useFakeTimers({ now: new Date('2026-01-10T12:00:00Z') }));
 	afterEach(() => vi.useRealTimers());
 
-	it('reads past a burst of like events until the rows are filled', () => {
-		// Each step a second later: events of one moment have no fixed order.
-		vi.useFakeTimers();
-		const nextSecond = () => vi.advanceTimersByTime(1000);
+	/** Events of one moment have no fixed order, so each step gets its own. */
+	const wait = (minutes = 1) => vi.advanceTimersByTime(minutes * 60 * 1000);
 
+	function setupActivity() {
 		const { db, alice } = setup();
-		for (const name of ['One', 'Two', 'Three', 'Four']) createBoard(db, alice, { name });
-		const { id: boardId } = createBoard(db, alice, { name: 'Five' });
-		nextSecond();
-		const column = createColumn(db, alice, { boardId, name: 'To do' });
-		const label = createLabel(db, { name: 'Audio', color: 'green' });
-		nextSecond();
-		const cards = Array.from({ length: 40 }, (_, n) =>
-			createCard(db, alice, { title: `Card ${n}`, columnId: column.id })
-		);
-		nextSecond();
-		for (const card of cards) addLabelToCard(db, alice, card.id, label.id);
+		const garden = createBoard(db, alice, { name: 'Garden' });
+		const kitchen = createBoard(db, alice, { name: 'Kitchen' });
+		const activity = (count = 10) =>
+			homeActivity(db, alice, { boards: listBoards(db, alice), count });
+		return { db, alice, garden, kitchen, activity };
+	}
 
-		// Rows: 40 labels, 40 cards, then one column and five boards.
-		const feed = homeFeed(db, alice, 4);
-		expect(feed.items).toHaveLength(82);
-		expect(feed.hasMore).toBe(true);
-		expect(homeFeed(db, alice, 50)).toMatchObject({ hasMore: false });
+	const told = (lines: ActivityLine[]) =>
+		lines.map(({ text, note }) => (note ? `${text} (${note})` : text));
+
+	it('makes one block of work that switches between two projects', () => {
+		const { db, alice, garden, kitchen, activity } = setupActivity();
+		wait(120);
+		const plan = createDoc(db, alice, { title: 'Garden: plan', boardId: garden.id });
+		wait();
+		createDoc(db, alice, { title: 'Recipes', boardId: kitchen.id });
+		wait();
+		const second = saveDoc(db, alice, { id: plan.id, content: 'a', baseVersion: plan.version });
+		wait(120);
+		saveDoc(db, alice, { id: plan.id, content: 'b', baseVersion: second.version });
+
+		const blocks = activity().blocks.slice(0, 3);
+		expect(blocks.map((block) => [block.boardId, told(block.lines)])).toEqual([
+			[garden.id, ['Plan (Edited)']],
+			[garden.id, ['Plan (New)']],
+			[kitchen.id, ['Recipes (New)']]
+		]);
+	});
+
+	it('counts cards, names a single one and says where they went', () => {
+		const { db, alice, garden, activity } = setupActivity();
+		wait(120);
+		const todo = createColumn(db, alice, { boardId: garden.id, name: 'To do' });
+		const done = createColumn(db, alice, { boardId: garden.id, name: 'Done' });
+		wait();
+		const cards = ['Rake', 'Dig', 'Sow'].map((title) =>
+			createCard(db, alice, { title, columnId: todo.id })
+		);
+		wait();
+		for (const card of cards) moveCard(db, alice, card.id, { columnId: done.id });
+		wait();
+		archiveCard(db, alice, cards[0].id);
+
+		expect(told(activity().blocks[0].lines).slice(0, 3)).toEqual([
+			'Rake (Archived)',
+			'Moved 3 cards to Done',
+			'Added 3 cards'
+		]);
+	});
+
+	it('files a description edit under its card', () => {
+		const { db, alice, garden, activity } = setupActivity();
+		const column = createColumn(db, alice, { boardId: garden.id, name: 'To do' });
+		const card = createCard(db, alice, { title: 'Rake: leaves', columnId: column.id });
+		wait(120);
+		saveDoc(db, alice, { id: card.docId, content: 'soon', baseVersion: 0 });
+
+		const [block] = activity().blocks;
+		expect(block.boardId).toBe(garden.id);
+		expect(block.lines).toMatchObject([{ text: 'Rake: leaves', href: `/cards/${card.id}` }]);
+	});
+
+	it('reads past a burst of events until the blocks are filled', () => {
+		const { db, alice, garden, activity } = setupActivity();
+		wait(120);
+		const column = createColumn(db, alice, { boardId: garden.id, name: 'To do' });
+		const label = createLabel(db, { name: 'Audio', color: 'green' });
+		for (let n = 0; n < 40; n++) {
+			const card = createCard(db, alice, { title: `Card ${n}`, columnId: column.id });
+			addLabelToCard(db, alice, card.id, label.id);
+		}
+
+		const { blocks, hasMore } = activity(1);
+		expect(blocks).toHaveLength(1);
+		expect(told(blocks[0].lines)).toContain('Labelled 40 cards');
+		expect(hasMore).toBe(true);
+		expect(activity(50).hasMore).toBe(false);
+	});
+
+	it('does not say which board it was when the viewer may not see it', () => {
+		const { db, alice, garden } = setupActivity();
+		createDoc(db, alice, { title: 'Garden: plan', boardId: garden.id });
+		const { blocks } = homeActivity(db, alice, { boards: [], count: 5 });
+		expect(blocks.every((block) => block.boardId === null)).toBe(true);
 	});
 });
