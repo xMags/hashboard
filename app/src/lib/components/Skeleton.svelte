@@ -207,7 +207,7 @@
 	.skcards {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: var(--space-2);
 	}
 	.sktile {
 		display: flex;
@@ -215,7 +215,7 @@
 		min-height: 38px;
 		padding: 0 var(--space-3);
 		background: var(--surface);
-		border: 1px solid var(--line);
+		border: 1px solid var(--line-strong);
 		border-radius: var(--radius-md);
 	}
 	@media (max-width: 720px) {

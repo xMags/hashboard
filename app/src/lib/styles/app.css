@@ -464,27 +464,26 @@ main:has(> .board) { display: flex; flex-direction: column; min-height: 100vh; }
    narrow to read the board scrolls sideways instead. */
 .col {
   width: 284px; flex: 1 0 auto; max-width: var(--lane-max);
-  background: var(--raised);
+  background: var(--lane);
   border-radius: var(--radius-lg);
   display: flex; flex-direction: column;
-  padding: var(--space-1) 6px 6px;
+  padding: 6px 8px 8px;
   --pr-ring: var(--surface);
   max-height: calc(100vh - var(--topbar-h) - 120px);
 }
-[data-theme="dark"] .col { background: rgba(255, 255, 255, .025); }
 .col-hd {
   display: flex; align-items: center; gap: var(--space-2);
   /* Never squeezed: a long column would otherwise shrink its own header, and
      each by a different amount, leaving the columns out of line. */
-  flex: 0 0 38px; padding: 0 4px 0 var(--space-2);
+  flex: 0 0 42px; padding: 0 4px 0 var(--space-2);
 }
-.col-hd h3 { font: 600 13px/1 var(--font-ui); color: var(--ink); }
+.col-hd h3 { font: 600 var(--text-md)/1 var(--font-ui); color: var(--ink); }
 .col-hd .n { font-size: var(--text-xs); color: var(--ink-3); white-space: nowrap; }
 .col-hd .btn--icon { width: 28px; height: 28px; color: var(--ink-3); }
 .col-hd .btn--icon:hover { color: var(--ink); }
 /* No scrollbar: beside every lane it is louder than the cards, and a card cut
    off at the bottom already says there is more. */
-.col-body { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; scrollbar-width: none; padding: 2px; margin: -2px; }
+.col-body { display: flex; flex-direction: column; gap: var(--space-2); overflow-y: auto; scrollbar-width: none; padding: 2px; margin: -2px; }
 .col-body::-webkit-scrollbar { display: none; }
 .col-more {
   flex: 0 0 34px; margin-top: var(--space-1);
@@ -500,7 +499,7 @@ main:has(> .board) { display: flex; flex-direction: column; min-height: 100vh; }
   flex: 0 0 auto;
   width: 100%; min-height: 38px; text-align: left;
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   padding: 8px var(--space-3);
   cursor: pointer;
@@ -508,7 +507,7 @@ main:has(> .board) { display: flex; flex-direction: column; min-height: 100vh; }
   font: inherit;
   box-shadow: var(--elevation);
   position: relative;
-  transition: border-color var(--motion-ui) var(--ease), transform var(--motion-ui) var(--ease);
+  transition: transform var(--motion-ui) var(--ease);
 }
 /* The hover shadow lives on a pseudo-element and only its opacity animates:
    transitioning box-shadow itself would repaint the card on every frame. */
@@ -518,7 +517,6 @@ main:has(> .board) { display: flex; flex-direction: column; min-height: 100vh; }
   opacity: 0; pointer-events: none;
   transition: opacity var(--motion-ui) var(--ease);
 }
-.card:hover { border-color: var(--line-strong); }
 /* Touch screens have no hover, only a sticky imitation of it after a tap. */
 @media (hover: hover) {
   .card:hover { transform: translateY(-1px); }
@@ -527,15 +525,18 @@ main:has(> .board) { display: flex; flex-direction: column; min-height: 100vh; }
 .card:active { transform: scale(.985); transition-duration: var(--motion-press); }
 /* As wide as the title wants, so what follows wraps below only when it must. */
 .card .lead { display: flex; align-items: baseline; gap: 10px; flex: 1 1 auto; min-width: 0; max-width: 100%; }
-/* A fixed column, so the names line up down the lane. */
-.card .num { flex: 0 0 auto; min-width: 46px; font-size: var(--text-xs); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+/* A labelled card: the title above, its details in one row below. */
+.card--stacked { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--space-2); padding-block: 11px; }
+/* In front of a title it is a fixed column, so the names line up down the lane. */
+.card .lead .num { min-width: 46px; }
+.card .num { flex: 0 0 auto; font-size: var(--text-xs); color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .card .ttl {
   min-width: 0; overflow-wrap: anywhere;
   font: 500 var(--text-base)/1.4 var(--font-ui);
   color: var(--ink); text-wrap: pretty;
 }
 .card .meta {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--space-2);
   color: var(--ink-3);
   font-size: var(--text-xs);
 }

@@ -43,7 +43,8 @@
   --ground:      #0c0d10;   /* the page                                       */
   --surface:     #15171c;   /* cards, panels, dialogs                         */
   --surface-2:   #1d2027;   /* hover rows, chips, pressed states              */
-  --raised:      #111216;   /* inset areas: board columns, table heads        */
+  --raised:      #111216;   /* inset areas: table heads, code                 */
+  --lane:        rgba(255, 255, 255, .025);  /* board columns                 */
 
   --line:        rgba(255, 255, 255, .08);   /* panel and card edges        */
   --line-soft:   rgba(255, 255, 255, .05);   /* row dividers inside a panel */
@@ -79,6 +80,7 @@
   --surface:     #ffffff;
   --surface-2:   #f2f3f5;
   --raised:      #f6f6f8;
+  --lane:        #f4f5f7;
 
   --line:        rgba(15, 17, 22, .09);
   --line-soft:   rgba(15, 17, 22, .06);

@@ -8,9 +8,12 @@
 
 	/**
 	 * A card as it appears on a board: its title, then quietly what is attached
-	 * to it, on the same line when both fit and below the title when not. Labels show their names, because a colour alone
-	 * means nothing to anyone who didn't pick it. Nothing that every card has
-	 * (a description) earns a mark of its own.
+	 * to it. A labelled card has two lines, title above and details below. One
+	 * without labels stays a single line, so a plain board is a compact list.
+	 *
+	 * Labels show their names, because a colour alone means nothing to anyone
+	 * who didn't pick it. Nothing that every card has (a description) earns a
+	 * mark of its own.
 	 */
 	let {
 		card,
@@ -28,6 +31,7 @@
 
 	const title = $derived(splitCardTitle(card.title));
 	const cardLabels = $derived(card.labelIds.flatMap((id) => (labels[id] ? [labels[id]] : [])));
+	const hasLabels = $derived(cardLabels.length > 0);
 	const assignees = $derived(
 		card.assigneeIds.flatMap((id) => (principals[id] ? [principals[id]] : []))
 	);
@@ -35,17 +39,28 @@
 	const shared = $derived(card.visibility !== 'private');
 </script>
 
-<button class="card" data-card-id={card.id} onclick={() => onopen(card.id)} aria-label={card.title}>
+{#snippet number()}
+	{#if title.number}<span class="num">{title.number}</span>{/if}
+{/snippet}
+
+<button
+	class="card"
+	class:card--stacked={hasLabels}
+	data-card-id={card.id}
+	onclick={() => onopen(card.id)}
+	aria-label={card.title}
+>
 	<span class="lead">
-		{#if title.number}<span class="num">{title.number}</span>{/if}
+		{#if !hasLabels}{@render number()}{/if}
 		<span class="ttl">{title.name}</span>
 	</span>
 
-	{#if cardLabels.length || card.commentCount || card.dueAt || assignees.length || shared}
+	{#if hasLabels || card.commentCount || card.dueAt || assignees.length || shared}
 		<span class="meta">
 			{#each cardLabels as label (label.id)}
 				<LabelChip {label} />
 			{/each}
+			{#if hasLabels}{@render number()}{/if}
 			{#if card.dueAt}
 				<!-- Overdue is carried by weight and full ink, plus the word in the
 				     title, never by colour alone. -->
