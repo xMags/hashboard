@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { apiTokens } from '../db/schema';
 import { testDb } from '../db/testing';
 import { ForbiddenError } from '../errors';
 import { createAgent, ensureHumanFromOidc } from './principals';
-import { issueToken, revokeToken, verifyToken } from './tokens';
+import { issueToken, listTokens, revokeToken, verifyToken } from './tokens';
 
 function setup() {
 	const db = testDb();
@@ -23,10 +24,17 @@ function setup() {
 describe('issueToken / verifyToken', () => {
 	it('round-trips a token to its principal and stores only a hash', () => {
 		const { db, alice } = setup();
-		const { raw, token } = issueToken(db, alice, { name: 'cli' });
+		const { raw } = issueToken(db, alice, { name: 'cli' });
 		expect(raw.startsWith('hb_')).toBe(true);
-		expect(token.tokenHash).not.toContain(raw);
+		expect(db.select().from(apiTokens).get()?.tokenHash).not.toContain(raw);
 		expect(verifyToken(db, raw)?.id).toBe(alice.id);
+	});
+
+	it('never hands the hash back', () => {
+		const { db, alice } = setup();
+		const { token } = issueToken(db, alice, { name: 'cli' });
+		expect(token).not.toHaveProperty('tokenHash');
+		expect(listTokens(db, alice)).toEqual([token]);
 	});
 
 	it('allows issuing for an owned agent but not across households', () => {

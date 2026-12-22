@@ -5,7 +5,18 @@ import { ForbiddenError, NotFoundError } from '../errors';
 import { generateSecret, hashSecret } from '../secrets';
 import { household, type Actor } from './access';
 
-export type ApiToken = typeof apiTokens.$inferSelect;
+/** A token as anyone may read it back: never the token, nor the hash it is checked against. */
+export type ApiToken = Omit<typeof apiTokens.$inferSelect, 'tokenHash'>;
+
+const readableColumns = {
+	id: apiTokens.id,
+	principalId: apiTokens.principalId,
+	name: apiTokens.name,
+	createdAt: apiTokens.createdAt,
+	lastUsedAt: apiTokens.lastUsedAt,
+	expiresAt: apiTokens.expiresAt,
+	revokedAt: apiTokens.revokedAt
+};
 
 /**
  * Mint a bearer token for a household member (yourself, or an agent you own).
@@ -29,7 +40,7 @@ export function issueToken(
 			tokenHash: hashSecret(raw),
 			expiresAt: args.expiresAt ?? null
 		})
-		.returning()
+		.returning(readableColumns)
 		.get();
 	return { raw, token };
 }
@@ -66,7 +77,7 @@ export function revokeToken(db: Db, actor: Actor, tokenId: string): void {
 export function listTokens(db: Db, actor: Actor): ApiToken[] {
 	const unit = household(db, actor);
 	return db
-		.select()
+		.select(readableColumns)
 		.from(apiTokens)
 		.all()
 		.filter((t) => unit.includes(t.principalId));

@@ -201,7 +201,6 @@ export const ApiToken = pinned<ApiTokenRow>()(
 		id: z.string(),
 		principalId: z.string(),
 		name: z.string(),
-		tokenHash: z.string(),
 		createdAt: isoDate,
 		lastUsedAt: isoDate.nullable(),
 		expiresAt: isoDate.nullable(),
