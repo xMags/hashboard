@@ -1,8 +1,12 @@
 import { db } from '$lib/server/db';
 import { listBoards } from '$lib/server/services/boards';
 import { listLooseCards } from '$lib/server/services/cards';
+import { listRecentDocs } from '$lib/server/services/docs';
 import { boardView, principalView } from '$lib/server/views';
 import type { LayoutServerLoad } from './$types';
+
+/** What the search window offers before anything is typed. */
+const RECENT_DOCS = 5;
 
 /**
  * Everything the shell needs, on every signed-in page: who you are, and the
@@ -33,7 +37,8 @@ export const load: LayoutServerLoad = ({ locals }) => {
 		meUsername: actor.externalUsername,
 		rail: {
 			boards: boards.map(boardView),
-			inboxCount: looseCards.length
+			inboxCount: looseCards.length,
+			recentDocs: listRecentDocs(db, actor, RECENT_DOCS)
 		}
 	};
 };

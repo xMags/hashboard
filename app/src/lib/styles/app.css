@@ -298,18 +298,22 @@ button.link { border: none; background: none; font: inherit; cursor: pointer; }
   color: var(--ink); background: none;
 }
 
-.search { position: relative; margin-bottom: 10px; }
-.search .input { height: 32px; padding-left: 32px; padding-right: 28px; background: var(--surface); border-color: var(--line-strong); }
-.search .input:hover { border-color: var(--line-control); }
-/* Direct child only: the typeahead dropdown also lives inside the form, and
-   this absolute positioning must never reach its result-row icons. */
-.search > svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--ink-3); pointer-events: none; }
-.search kbd {
-  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-  font: 500 var(--text-2xs)/1 var(--font-mono); color: var(--ink-3);
-  border: 1px solid var(--line-strong); border-radius: var(--radius-xs); padding: 3px 5px;
+.search {
+  display: flex; align-items: center; gap: 10px;
+  height: 32px; margin-bottom: 10px; padding: 0 8px 0 10px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink-3);
+  font: 400 var(--text-base)/1 var(--font-ui);
+  cursor: pointer;
+  transition: border-color var(--motion-ui) var(--ease);
 }
-.search .input:focus ~ kbd { display: none; }
+.search:hover { border-color: var(--line-control); }
+.search > svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.search kbd {
+  margin-left: auto; padding: 3px 5px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-xs);
+  font: 500 var(--text-2xs)/1 var(--font-mono);
+}
 
 main { min-width: 0; }
 .page { --page-inline: var(--space-8); padding: var(--space-6) var(--page-inline) var(--space-12); max-width: 1160px; margin-inline: auto; }
@@ -320,27 +324,6 @@ main { min-width: 0; }
 /* One long list whose rows end in several columns of figures. */
 .page--list { max-width: 960px; }
 
-/* ---------------------------------------------------------------------------
-   WIDE LAYOUTS
-   For pages built from SEVERAL independent sections, surplus width shows
-   more of the page at once. Not offered to pages that are one long list:
-   splitting a list into two columns makes the eye jump back up mid-scan.
-   ------------------------------------------------------------------------ */
-@media (min-width: 1500px) {
-  /* Independent sections, side by side. Each hands its header and its body to
-     the SAME two parent rows via subgrid, so a header carrying a button can
-     never push its panel out of line with the panel beside it. No
-     `align-items: start`: a subgrid item must STRETCH across its rows to
-     inherit them. */
-  .twoup { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); }
-  .twoup > .sect { margin-top: 0; display: grid; grid-template-rows: subgrid; grid-row: span 2; }
-  /* Note for consumers: a page that scopes `.sect + .sect { margin-top }` must
-     zero it itself at this breakpoint; component-scoped selectors outrank
-     anything written here. */
-  .twoup > .sect > .secthd { align-self: start; }
-  .twoup > .sect > .panel { align-self: start; }
-  .twoup .secthd .btn { align-self: center; }
-}
 .page-hd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-3); padding-bottom: var(--space-3); min-height: calc(var(--control-h) + var(--space-3)); }
 /* The title and its button stay in view while the page scrolls under them. The
    bar takes over the page's top padding, so it is already where it sticks and
@@ -1429,7 +1412,7 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
 @media (max-width: 560px) {
   /* At phone widths a section header and a list row stop being single lines.
      Letting them wrap is the whole fix; nothing above this width changes. */
-  .secthd, .row { flex-wrap: wrap; }
+  .row { flex-wrap: wrap; }
   /* `margin-left:auto` pins metadata to the right of a row; once the row
      wraps it would strand it alone on a line, so it sits with its content. */
   .row .data { margin-left: 0; }

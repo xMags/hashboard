@@ -26,7 +26,8 @@ export const routes = {
 	landing: (): ResolvedPathname => resolve('/'),
 
 	overview: (): ResolvedPathname => resolve('/(app)/overview'),
-	search: (): ResolvedPathname => resolve('/(app)/search'),
+	search: (query?: string): ResolvedPathname =>
+		query ? resolve(`/search?q=${encodeURIComponent(query)}`) : resolve('/(app)/search'),
 	agents: (): ResolvedPathname => resolve('/(app)/agents'),
 	settings: (): ResolvedPathname => resolve('/(app)/settings'),
 

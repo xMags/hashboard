@@ -211,6 +211,17 @@ export function listDocs(db: Db, actor: Actor, args: { boardId?: string } = {}):
 		.all();
 }
 
+/** The documents changed last, without their content: for a short list of links. */
+export function listRecentDocs(db: Db, actor: Actor, limit: number) {
+	return db
+		.select({ id: docs.id, title: docs.title, boardId: docs.boardId })
+		.from(docs)
+		.where(docListedWhere(db, household(db, actor)))
+		.orderBy(desc(docs.updatedAt))
+		.limit(limit)
+		.all();
+}
+
 export function listRevisions(db: Db, actor: Actor, docId: string): DocRevision[] {
 	getDoc(db, actor, docId);
 	return db
