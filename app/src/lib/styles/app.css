@@ -29,6 +29,9 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+/* A hovered link has no `href` (actions/quiet-links.ts), and with it goes the
+   browser's own pointer cursor. */
+a[role='link'] { cursor: pointer; }
 /* Inter's letterforms: cv11 single-storey a, ss01 open digits. Set on every
    element, not inherited from body: the `font` shorthand, used all over this
    sheet and the components, resets font-feature-settings to normal on the

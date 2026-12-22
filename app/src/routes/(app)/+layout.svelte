@@ -3,6 +3,7 @@
 	import { navigating, page } from '$app/state';
 	import { routes } from '$lib/routes';
 	import { dismissable } from '$lib/actions/dismiss';
+	import { quietLinks } from '$lib/actions/quiet-links';
 	import Icon from '$lib/components/Icon.svelte';
 	import Menu from '$lib/components/Menu.svelte';
 	import Palette from '$lib/components/Palette.svelte';
@@ -222,7 +223,7 @@
 	</defs>
 </svg>
 
-<div class="app" class:app--anon={!data.me}>
+<div class="app" class:app--anon={!data.me} use:quietLinks>
 	{#if !data.me}
 		<!-- Anonymous share-link visitor: theme still applies (cookie-backed),
 		     and the only other affordance is signing in, back to this page. -->
