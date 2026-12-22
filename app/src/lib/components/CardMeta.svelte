@@ -3,6 +3,7 @@
 	import { routes } from '$lib/routes';
 	import { api, attempt } from '$lib/api';
 	import { GUEST_PRINCIPAL_ID } from '$lib/constants';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import LabelChip from '$lib/components/LabelChip.svelte';
 	import Menu from '$lib/components/Menu.svelte';
@@ -142,6 +143,9 @@
 			() => api.patch(`/cards/${card.id}`, { dueAt: value ? new Date(value).toISOString() : null }),
 			'Could not change the due date'
 		);
+
+	let confirmingDetach = $state(false);
+	let confirmingArchive = $state(false);
 
 	const detach = () =>
 		runAndLeave(
@@ -306,11 +310,19 @@
 {#if canAdminister}
 	<div class="actions" class:actions--strip={compact}>
 		{#if card.boardId}
-			<button class="btn btn--sm btn--ghost" disabled={busy} onclick={detach}>
+			<button
+				class="btn btn--sm btn--ghost"
+				disabled={busy}
+				onclick={() => (confirmingDetach = true)}
+			>
 				<Icon name="detach" /> Take off the board
 			</button>
 		{/if}
-		<button class="btn btn--sm btn--ghost" disabled={busy} onclick={archive}>
+		<button
+			class="btn btn--sm btn--ghost"
+			disabled={busy}
+			onclick={() => (confirmingArchive = true)}
+		>
 			<Icon name="archive" /> Archive
 		</button>
 		{#if !compact}
@@ -320,6 +332,26 @@
 		{/if}
 	</div>
 {/if}
+
+<ConfirmDialog
+	bind:open={confirmingDetach}
+	title="Take off the board"
+	confirmLabel="Take off"
+	onconfirm={detach}
+>
+	<b>{card.title}</b> leaves its board and loses its place there. You can put it on a board again from
+	the card's own page.
+</ConfirmDialog>
+
+<ConfirmDialog
+	bind:open={confirmingArchive}
+	title="Archive card"
+	confirmLabel="Archive"
+	onconfirm={archive}
+>
+	<b>{card.title}</b> is hidden everywhere. You can restore it from
+	{card.boardId ? 'its board, under "Show archived"' : '"Archived" on Home'}.
+</ConfirmDialog>
 
 <style>
 	.props {

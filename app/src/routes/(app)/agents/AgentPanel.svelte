@@ -2,7 +2,7 @@
 	import { api } from '$lib/api';
 	import { change } from '$lib/change';
 	import BoardMark from '$lib/components/BoardMark.svelte';
-	import Dialog from '$lib/components/Dialog.svelte';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import Menu from '$lib/components/Menu.svelte';
 	import Principal from '$lib/components/Principal.svelte';
@@ -23,6 +23,7 @@
 	let menuOpen = $state(false);
 	let creatingToken = $state(false);
 	let confirmingDeactivate = $state(false);
+	let confirmingRemovePicture = $state(false);
 	let busy = $state(false);
 	let pictureInput = $state<HTMLInputElement>();
 
@@ -55,10 +56,8 @@
 	const reactivate = () =>
 		run(() => api.post(`/agents/${agent.id}/enable`), 'Could not reactivate the agent');
 
-	function deactivate() {
-		confirmingDeactivate = false;
+	const deactivate = () =>
 		run(() => api.post(`/agents/${agent.id}/disable`), 'Could not deactivate the agent');
-	}
 </script>
 
 <input
@@ -107,7 +106,11 @@
 					</button>
 				{/if}
 				{#if agent.avatarUrl}
-					<button role="menuitem" class="danger" onclick={choose(removePicture)}>
+					<button
+						role="menuitem"
+						class="danger"
+						onclick={choose(() => (confirmingRemovePicture = true))}
+					>
 						<Icon name="trash" /> Remove picture
 					</button>
 				{/if}
@@ -180,20 +183,24 @@
 	</div>
 </section>
 
-<Dialog bind:open={confirmingDeactivate} title="Deactivate agent">
-	<p class="dialog-text">
-		<b>{agent.displayName}</b> stops working immediately, and so do its tokens.
-		{#if agent.assignedTotal}
-			It also comes off
-			<b>{counted(agent.assignedTotal, 'card')[0]}</b>, and reactivating does not put it back.
-		{/if}
-	</p>
-	<p class="dialog-text">Everything it has done keeps its name.</p>
-	{#snippet footer()}
-		<button class="btn btn--sm" onclick={() => (confirmingDeactivate = false)}>Cancel</button>
-		<button class="btn btn--sm btn--danger" onclick={deactivate}>Deactivate</button>
-	{/snippet}
-</Dialog>
+<ConfirmDialog
+	bind:open={confirmingDeactivate}
+	title="Deactivate agent"
+	confirmLabel="Deactivate"
+	onconfirm={deactivate}
+>
+	<b>{agent.displayName}</b> stops working immediately, and so do its tokens.
+	{#if agent.assignedTotal}
+		It also comes off
+		<b>{counted(agent.assignedTotal, 'card')[0]}</b>, and reactivating does not put it back.
+	{/if}
+	Everything it has done keeps its name.
+</ConfirmDialog>
+
+<ConfirmDialog bind:open={confirmingRemovePicture} title="Remove picture" onconfirm={removePicture}>
+	<b>{agent.displayName}</b> goes back to its initials. This can't be undone, but you can add a picture
+	again.
+</ConfirmDialog>
 
 <style>
 	header {

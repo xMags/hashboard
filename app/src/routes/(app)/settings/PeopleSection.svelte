@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api } from '$lib/api';
 	import { change } from '$lib/change';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import Principal from '$lib/components/Principal.svelte';
 	import SettingsSection from './SettingsSection.svelte';
@@ -15,6 +16,8 @@
 
 	let resetting = $state<Person | null>(null);
 	let resetOpen = $state(false);
+	let roleOpen = $state(false);
+	let changingRole = $state<Person | null>(null);
 	let newPassword = $state('');
 	let busy = $state(false);
 
@@ -41,8 +44,17 @@
 		return ok;
 	}
 
-	const setRole = (person: Person, role: 'user' | 'admin') =>
+	function askToChangeRole(person: Person) {
+		changingRole = person;
+		roleOpen = true;
+	}
+
+	function changeRole() {
+		const person = changingRole;
+		if (!person) return;
+		const role = person.role === 'admin' ? 'user' : 'admin';
 		run(() => api.patch(`/admin/users/${person.id}`, { role }), 'Could not change the role');
+	}
 
 	async function resetPassword() {
 		const person = resetting;
@@ -84,21 +96,13 @@
 								Reset password
 							</button>
 						{/if}
-						{#if person.role === 'admin'}
+						{#if person.role !== 'super'}
 							<button
 								class="btn btn--sm btn--ghost"
 								disabled={busy}
-								onclick={() => setRole(person, 'user')}
+								onclick={() => askToChangeRole(person)}
 							>
-								Make user
-							</button>
-						{:else if person.role === 'user'}
-							<button
-								class="btn btn--sm btn--ghost"
-								disabled={busy}
-								onclick={() => setRole(person, 'admin')}
-							>
-								Make admin
+								{person.role === 'admin' ? 'Make user' : 'Make admin'}
 							</button>
 						{/if}
 						<span class="sub">{ROLE_NAMES[person.role]}</span>
@@ -108,6 +112,19 @@
 		</div>
 	</div>
 </SettingsSection>
+
+<ConfirmDialog
+	bind:open={roleOpen}
+	title={changingRole?.role === 'admin' ? 'Make user' : 'Make admin'}
+	onconfirm={changeRole}
+>
+	{#if changingRole?.role === 'admin'}
+		<b>{changingRole.displayName}</b> can no longer manage people, invites and sign-up.
+	{:else}
+		<b>{changingRole?.displayName}</b> will be able to manage people, invites and sign-up.
+	{/if}
+	You can change this back.
+</ConfirmDialog>
 
 <Dialog bind:open={resetOpen} title="Reset password" onsubmit={resetPassword}>
 	<div class="field">

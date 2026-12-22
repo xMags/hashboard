@@ -19,6 +19,7 @@
 	import CardMeta from '$lib/components/CardMeta.svelte';
 	import CardTile from '$lib/components/CardTile.svelte';
 	import Empty from '$lib/components/Empty.svelte';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import Menu from '$lib/components/Menu.svelte';
 	import PrincipalSet from '$lib/components/PrincipalSet.svelte';
@@ -360,7 +361,12 @@
 		if (ok) await invalidateAll();
 	}
 
-	async function archiveColumn(column: ColumnView) {
+	let confirmingArchiveColumn = $state(false);
+	let archivingColumn = $state<ColumnView | null>(null);
+
+	async function archiveColumn() {
+		const column = archivingColumn;
+		if (!column) return;
 		const ok = await attempt(
 			() => api.post(`/columns/${column.id}/archive`),
 			'Could not archive the column'
@@ -424,6 +430,8 @@
 		);
 		if (ok) await invalidateAll();
 	}
+
+	let confirmingArchiveBoard = $state(false);
 
 	async function archiveBoard() {
 		const ok = await attempt(
@@ -569,7 +577,7 @@
 						class="danger"
 						onclick={() => {
 							closeMenu();
-							archiveBoard();
+							confirmingArchiveBoard = true;
 						}}
 					>
 						<Icon name="archive" /> Archive board
@@ -728,7 +736,8 @@
 											class="danger"
 											onclick={() => {
 												closeMenu();
-												archiveColumn(group.column);
+												archivingColumn = group.column;
+												confirmingArchiveColumn = true;
 											}}
 										>
 											<Icon name="archive" /> Archive column
@@ -894,6 +903,26 @@
 		</div>
 	</div>
 {/if}
+
+<ConfirmDialog
+	bind:open={confirmingArchiveColumn}
+	title="Archive column"
+	confirmLabel="Archive"
+	onconfirm={archiveColumn}
+>
+	<b>{archivingColumn?.name}</b> and the cards in it are hidden from this board. You can restore it from
+	the board's menu, under "Show archived".
+</ConfirmDialog>
+
+<ConfirmDialog
+	bind:open={confirmingArchiveBoard}
+	title="Archive board"
+	confirmLabel="Archive"
+	onconfirm={archiveBoard}
+>
+	<b>{data.board.name}</b> is hidden from Home and the sidebar. You can restore it from "Archived" on
+	Home.
+</ConfirmDialog>
 
 <style>
 	/* The filter menu's label swatch: the same dot as `.label i`, without the

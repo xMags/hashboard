@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import Principal from '$lib/components/Principal.svelte';
 	import Prose from '$lib/components/Prose.svelte';
@@ -24,6 +25,8 @@
 		ondelete?: (id: string) => Promise<void>;
 	} = $props();
 
+	let confirmingDelete = $state(false);
+
 	const mine = $derived(me !== null && author?.id === me.id);
 </script>
 
@@ -39,7 +42,7 @@
 			{#if ondelete && mine}
 				<button
 					class="btn btn--sm btn--icon btn--danger-ghost del"
-					onclick={() => ondelete?.(comment.id)}
+					onclick={() => (confirmingDelete = true)}
 				>
 					<Icon name="trash" label="Delete comment" />
 				</button>
@@ -48,6 +51,14 @@
 		<div class="body"><Prose content={comment.body} compact /></div>
 	</div>
 </div>
+
+<ConfirmDialog
+	bind:open={confirmingDelete}
+	title="Delete comment"
+	onconfirm={() => ondelete?.(comment.id)}
+>
+	Your comment from {eventTime(comment.createdAt)} is deleted for everyone. This can't be undone.
+</ConfirmDialog>
 
 <style>
 	.kind {

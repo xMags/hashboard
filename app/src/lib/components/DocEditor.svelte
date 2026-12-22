@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api, ApiError, reportFailure } from '$lib/api';
 	import { attachmentUrl, isImageContentType } from '$lib/constants';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import Prose from '$lib/components/Prose.svelte';
@@ -106,6 +107,8 @@
 	let theirContent = $state<string | null>(null);
 	let conflictAuthor = $state<string | null>(null);
 	let compareOpen = $state(false);
+	let confirmingOverwrite = $state(false);
+	let confirmingDiscard = $state(false);
 
 	/** Set only by a transaction that changed the document. See createEditor. */
 	let dirty = $state(false);
@@ -407,11 +410,22 @@
 		}
 	}
 
+	// The comparison closes first: a click in a dialog above it would count as
+	// a click outside it anyway.
+	function askToOverwrite() {
+		compareOpen = false;
+		confirmingOverwrite = true;
+	}
+
+	function askToDiscard() {
+		compareOpen = false;
+		confirmingDiscard = true;
+	}
+
 	/** Take our draft and write it over theirs, at their version. */
 	async function overwrite() {
 		if (save.conflictVersion === null || pending === null) return;
 		save = { ...save, version: save.conflictVersion, status: 'saving' };
-		compareOpen = false;
 		await persist();
 	}
 
@@ -432,7 +446,6 @@
 			at: save.at,
 			conflictVersion: null
 		};
-		compareOpen = false;
 	}
 </script>
 
@@ -452,7 +465,7 @@
 		</div>
 		<div style="display:flex;gap:var(--space-2);align-items:flex-start">
 			<button class="btn btn--sm" onclick={() => (compareOpen = true)}>Compare</button>
-			<button class="btn btn--sm btn--danger" onclick={overwrite}>Overwrite</button>
+			<button class="btn btn--sm btn--danger" onclick={askToOverwrite}>Overwrite</button>
 		</div>
 	</div>
 {/if}
@@ -489,10 +502,29 @@
 		</div>
 	</div>
 	{#snippet footer()}
-		<button class="btn btn--sm" onclick={discard}>Discard mine</button>
-		<button class="btn btn--sm btn--danger" onclick={overwrite}>Overwrite with mine</button>
+		<button class="btn btn--sm" onclick={askToDiscard}>Discard mine</button>
+		<button class="btn btn--sm btn--danger" onclick={askToOverwrite}>Overwrite with mine</button>
 	{/snippet}
 </Dialog>
+
+<ConfirmDialog
+	bind:open={confirmingOverwrite}
+	title="Overwrite"
+	confirmLabel="Overwrite with mine"
+	onconfirm={overwrite}
+>
+	Your version replaces what {conflictAuthor ?? 'someone else'} saved. This can't be undone.
+</ConfirmDialog>
+
+<ConfirmDialog
+	bind:open={confirmingDiscard}
+	title="Discard your changes"
+	confirmLabel="Discard mine"
+	onconfirm={discard}
+>
+	What you wrote since the last save is lost, and the page shows what
+	{conflictAuthor ?? 'someone else'} saved. This can't be undone.
+</ConfirmDialog>
 
 <style>
 	.compare {

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, reportFailure } from '$lib/api';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import { fileSize } from '$lib/format';
 	import type { AttachmentView, PrincipalView } from '$lib/types';
@@ -36,6 +37,8 @@
 	let input = $state<HTMLInputElement | null>(null);
 	let dragging = $state(false);
 	let busy = $state(false);
+	let confirmingRemove = $state(false);
+	let removing = $state<AttachmentView | null>(null);
 	/** Names currently on the wire, so the list can show them before they exist. */
 	let uploading = $state<string[]>([]);
 
@@ -68,8 +71,9 @@
 		}
 	}
 
-	async function remove(attachment: AttachmentView) {
-		if (busy) return;
+	async function remove() {
+		const attachment = removing;
+		if (!attachment || busy) return;
 		busy = true;
 		try {
 			await api.delete(`/attachments/${attachment.id}`);
@@ -150,7 +154,10 @@
 					class="btn btn--sm btn--icon btn--danger-ghost"
 					disabled={busy}
 					title="Remove {file.filename}"
-					onclick={() => remove(file)}
+					onclick={() => {
+						removing = file;
+						confirmingRemove = true;
+					}}
 				>
 					<Icon name="trash" label="Remove {file.filename}" />
 				</button>
@@ -187,6 +194,10 @@
 		</button>
 	{/if}
 </div>
+
+<ConfirmDialog bind:open={confirmingRemove} title="Remove file" onconfirm={remove}>
+	<b>{removing?.filename}</b> is deleted from hashboard. This can't be undone.
+</ConfirmDialog>
 
 <style>
 	/* Files sit in a wrapping row of tiles, with the "attach" tile last, where

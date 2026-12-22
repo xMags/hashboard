@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api } from '$lib/api';
 	import { change } from '$lib/change';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import OneTimeSecret from '$lib/components/OneTimeSecret.svelte';
@@ -56,7 +57,6 @@
 	}
 
 	function revoke() {
-		confirmingRevoke = false;
 		const id = revoking?.id;
 		if (id) change(() => api.delete(`/tokens/${id}`), 'Could not revoke the token');
 	}
@@ -147,16 +147,10 @@
 	{/snippet}
 </Dialog>
 
-<Dialog bind:open={confirmingRevoke} title="Revoke token">
-	<p class="dialog-text">
-		Anything using <b>{revoking?.name}</b> stops working immediately. This can't be undone, but you can
-		create a new token.
-	</p>
-	{#snippet footer()}
-		<button class="btn btn--sm" onclick={() => (confirmingRevoke = false)}>Cancel</button>
-		<button class="btn btn--sm btn--danger" onclick={revoke}>Revoke token</button>
-	{/snippet}
-</Dialog>
+<ConfirmDialog bind:open={confirmingRevoke} title="Revoke token" onconfirm={revoke}>
+	Anything using <b>{revoking?.name}</b> stops working immediately. This can't be undone, but you can
+	create a new token.
+</ConfirmDialog>
 
 <style>
 	.about {

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api } from '$lib/api';
 	import { change } from '$lib/change';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import Dialog from '$lib/components/Dialog.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import LabelChip from '$lib/components/LabelChip.svelte';
@@ -44,7 +45,6 @@
 	}
 
 	function remove() {
-		confirmingDelete = false;
 		const id = editing?.id;
 		if (id) change(() => api.delete(`/labels/${id}`), 'Could not delete the label');
 	}
@@ -117,21 +117,13 @@
 	{/snippet}
 </Dialog>
 
-<Dialog bind:open={confirmingDelete} title="Delete label">
-	<p class="dialog-text">
-		{#if editing?.usageCount}
-			<b>{editing.name}</b> comes off {cardCount(editing.usageCount)}. This can't be undone.
-		{:else}
-			<b>{editing?.name}</b> isn't on any card. This can't be undone.
-		{/if}
-	</p>
-	{#snippet footer()}
-		<button class="btn btn--sm" onclick={() => (confirmingDelete = false)}>Cancel</button>
-		<button class="btn btn--sm btn--danger" onclick={remove}>
-			<Icon name="trash" /> Delete label
-		</button>
-	{/snippet}
-</Dialog>
+<ConfirmDialog bind:open={confirmingDelete} title="Delete label" onconfirm={remove}>
+	{#if editing?.usageCount}
+		<b>{editing.name}</b> comes off {cardCount(editing.usageCount)}. This can't be undone.
+	{:else}
+		<b>{editing?.name}</b> isn't on any card. This can't be undone.
+	{/if}
+</ConfirmDialog>
 
 <style>
 	.labels {

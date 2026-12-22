@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api } from '$lib/api';
 	import { change } from '$lib/change';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import OneTimeSecret from '$lib/components/OneTimeSecret.svelte';
 	import { isoDate, timeAgo } from '$lib/format';
@@ -12,6 +13,8 @@
 	let { signUp }: { signUp: SignUp } = $props();
 
 	let busy = $state(false);
+	let confirmingRevoke = $state(false);
+	let revoking = $state<SignUp['invites'][number] | null>(null);
 	/** The new invite code: shown once, because only its hash is stored. */
 	let issuedCode = $state<string | null>(null);
 
@@ -30,8 +33,10 @@
 			issuedCode = (await api.post<{ code: string }>('/admin/invites', {})).code;
 		}, 'Could not create the invite');
 
-	const revokeInvite = (id: string) =>
-		run(() => api.delete(`/admin/invites/${id}`), 'Could not revoke the invite');
+	function revokeInvite() {
+		const id = revoking?.id;
+		if (id) run(() => api.delete(`/admin/invites/${id}`), 'Could not revoke the invite');
+	}
 
 	function describe(invite: SignUp['invites'][number]): string {
 		if (invite.usedAt) return `Used ${timeAgo(invite.usedAt)}`;
@@ -97,7 +102,10 @@
 						<button
 							class="btn btn--sm btn--danger-ghost"
 							disabled={busy}
-							onclick={() => revokeInvite(invite.id)}
+							onclick={() => {
+								revoking = invite;
+								confirmingRevoke = true;
+							}}
 						>
 							Revoke
 						</button>
@@ -107,6 +115,11 @@
 		</div>
 	</div>
 </SettingsSection>
+
+<ConfirmDialog bind:open={confirmingRevoke} title="Revoke invite" onconfirm={revokeInvite}>
+	The code created {revoking && timeAgo(revoking.createdAt)} stops working immediately. This can't be
+	undone, but you can create a new invite.
+</ConfirmDialog>
 
 <style>
 	.seg {

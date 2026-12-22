@@ -6,7 +6,7 @@
 	import { publishHeight } from '$lib/actions/publish-height';
 	import Attachments from '$lib/components/Attachments.svelte';
 	import Comments from '$lib/components/Comments.svelte';
-	import Dialog from '$lib/components/Dialog.svelte';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import DocEditor from '$lib/components/DocEditor.svelte';
 	import Feed from '$lib/components/Feed.svelte';
 	import Icon from '$lib/components/Icon.svelte';
@@ -609,24 +609,10 @@
 	</aside>
 </div>
 
-<Dialog bind:open={confirmDeleteOpen} title="Delete document">
-	<p style="font-size:var(--text-sm);color:var(--ink-2);text-wrap:pretty">
-		This permanently deletes <b>{data.doc.title ?? 'Untitled'}</b> and its whole revision history. There
-		is no undo; documents have no archive.
-	</p>
-	{#snippet footer()}
-		<button class="btn btn--sm" onclick={() => (confirmDeleteOpen = false)}>Cancel</button>
-		<button
-			class="btn btn--sm btn--danger"
-			onclick={() => {
-				confirmDeleteOpen = false;
-				deleteDoc();
-			}}
-		>
-			<Icon name="trash" /> Delete document
-		</button>
-	{/snippet}
-</Dialog>
+<ConfirmDialog bind:open={confirmDeleteOpen} title="Delete document" onconfirm={deleteDoc}>
+	This permanently deletes <b>{data.doc.title ?? 'Untitled'}</b> and its whole revision history. There
+	is no undo; documents have no archive.
+</ConfirmDialog>
 
 <style>
 	/* The rail's headings are quiet labels, not section titles. */
