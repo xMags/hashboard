@@ -440,19 +440,30 @@ main:has(> .board) { display: flex; flex-direction: column; min-height: 100vh; }
 .app--anon main:has(> .board) { min-height: calc(100vh - var(--topbar-h)); }
 .board {
   display: flex; align-items: flex-start; gap: var(--space-3);
-  padding: var(--space-1) 28px 28px;
+  padding: var(--space-1) 0 28px 28px;
   overflow-x: auto;
+  /* Holds the screen-reader text of lanes scrolled out of sight, which would
+     otherwise widen the page itself. */
+  position: relative;
   flex: 1; min-height: 0;
 }
 /* The lanes share one row whose height is the tallest lane's, and each lane
    stretches to it. A separate wrapper keeps the "Add column" tile (which sits
    outside the row) at its own height. */
-.lanes { display: flex; align-items: stretch; gap: var(--space-3); }
-/* Overflowing flex content ignores the container's end padding; this keeps
-   the same gutter after the last column as before the first. */
+.lanes {
+  --lane-max: 620px;
+  display: flex; align-items: stretch; gap: var(--space-3);
+  flex: 1 0 auto;
+  /* Stops growing with its lanes, so "Add column" stays right beside them. */
+  max-width: calc(var(--lane-count, 99) * (var(--lane-max) + var(--space-3)) - var(--space-3));
+}
+/* Overflowing flex content ignores the container's end padding, so this is
+   that padding: the same gutter after the last column as before the first. */
 .board::after { content: ''; flex: 0 0 calc(28px - var(--space-3)); align-self: stretch; }
+/* Lanes share the screen's width, and past the point where they would get too
+   narrow to read the board scrolls sideways instead. */
 .col {
-  width: 284px; flex: 0 0 284px;
+  width: 284px; flex: 1 0 auto; max-width: var(--lane-max);
   background: var(--raised);
   border-radius: var(--radius-lg);
   display: flex; flex-direction: column;
@@ -463,22 +474,35 @@ main:has(> .board) { display: flex; flex-direction: column; min-height: 100vh; }
 [data-theme="dark"] .col { background: rgba(255, 255, 255, .025); }
 .col-hd {
   display: flex; align-items: center; gap: var(--space-2);
-  height: 38px; padding: 0 4px 0 var(--space-2);
+  /* Never squeezed: a long column would otherwise shrink its own header, and
+     each by a different amount, leaving the columns out of line. */
+  flex: 0 0 38px; padding: 0 4px 0 var(--space-2);
 }
 .col-hd h3 { font: 600 13px/1 var(--font-ui); color: var(--ink); }
-.col-hd .n { font-size: var(--text-xs); color: var(--ink-3); }
-.col-body { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding: 2px; margin: -2px; }
-.col-ft { padding-top: var(--space-1); }
-.col-ft .btn { width: 100%; height: var(--control-h); padding: 0 var(--space-2); justify-content: flex-start; color: var(--ink-3); }
-.col-ft .btn:hover { color: var(--ink); }
+.col-hd .n { font-size: var(--text-xs); color: var(--ink-3); white-space: nowrap; }
+.col-hd .btn--icon { width: 28px; height: 28px; color: var(--ink-3); }
+.col-hd .btn--icon:hover { color: var(--ink); }
+/* No scrollbar: beside every lane it is louder than the cards, and a card cut
+   off at the bottom already says there is more. */
+.col-body { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; scrollbar-width: none; padding: 2px; margin: -2px; }
+.col-body::-webkit-scrollbar { display: none; }
+.col-more {
+  flex: 0 0 34px; margin-top: var(--space-1);
+  border: none; border-radius: var(--radius-sm); background: transparent;
+  color: var(--ink-2); font: 500 var(--text-sm)/1 var(--font-ui);
+  cursor: pointer;
+}
+.col-more:hover { background: var(--surface-2); color: var(--ink); }
+.col-add { display: none; }
 
 .card {
-  display: flex; flex-direction: column; gap: var(--space-2);
-  width: 100%; text-align: left;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--space-3);
+  flex: 0 0 auto;
+  width: 100%; min-height: 38px; text-align: left;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  padding: 10px var(--space-3);
+  padding: 8px var(--space-3);
   cursor: pointer;
   color: inherit;
   font: inherit;
@@ -501,7 +525,12 @@ main:has(> .board) { display: flex; flex-direction: column; min-height: 100vh; }
   .card:hover::after { opacity: .5; }
 }
 .card:active { transform: scale(.985); transition-duration: var(--motion-press); }
+/* As wide as the title wants, so what follows wraps below only when it must. */
+.card .lead { display: flex; align-items: baseline; gap: 10px; flex: 1 1 auto; min-width: 0; max-width: 100%; }
+/* A fixed column, so the names line up down the lane. */
+.card .num { flex: 0 0 auto; min-width: 46px; font-size: var(--text-xs); color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .card .ttl {
+  min-width: 0; overflow-wrap: anywhere;
   font: 500 var(--text-base)/1.4 var(--font-ui);
   color: var(--ink); text-wrap: pretty;
 }
@@ -526,21 +555,18 @@ main:has(> .board) { display: flex; flex-direction: column; min-height: 100vh; }
   font-size: var(--text-sm);
 }
 .addcol {
-  width: 260px; flex: 0 0 260px;
+  width: 40px; flex: 0 0 40px; justify-content: center;
   display: flex; align-items: center; gap: 6px;
   min-height: 40px;
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius-lg);
   background: transparent;
   color: var(--ink-3);
-  padding: var(--space-2) var(--space-3);
   cursor: pointer;
-  text-align: left;
-  font: 500 13px/1 var(--font-ui);
   transition: color var(--motion-ui) var(--ease), border-color var(--motion-ui) var(--ease);
 }
 button.addcol:hover { color: var(--ink); border-color: var(--line-control); }
-div.addcol { display: block; cursor: default; }
+div.addcol { display: block; width: 260px; flex-basis: 260px; padding: var(--space-2) var(--space-3); cursor: default; }
 .addcol svg { width: 14px; height: 14px; }
 
 /* ---------------------------------------------------------------------------
@@ -1367,7 +1393,8 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
 
   .page { padding: var(--space-5) var(--space-4) var(--space-10); }
   .boardbar { padding: var(--space-4) var(--space-4) var(--space-3); }
-  .board { padding: var(--space-1) var(--space-4) var(--space-6); }
+  .board { padding: var(--space-1) 0 var(--space-6) var(--space-4); }
+  .board::after { flex-basis: calc(var(--space-4) - var(--space-3)); }
   .docbar { padding: var(--space-2) var(--space-4); }
   .docwrap { padding: var(--space-6) var(--space-4) var(--space-12); }
   /* The details come after the card's text here; stacked rows above it would
@@ -1391,8 +1418,11 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
   .sheet--wide { width: 100%; max-height: 100vh; }
   /* One column at a time (the board page's tabs pick which); the board no
      longer scrolls sideways, so it needs no trailing gutter. */
-  .board { overflow-x: visible; }
+  .board { overflow-x: visible; padding-right: var(--space-4); }
   .board::after { display: none; }
+  .col-add { display: flex; flex: 0 0 44px; justify-content: flex-start; margin-top: var(--space-1); color: var(--ink-3); }
+  .col-more { flex-basis: 44px; }
+  .card { min-height: 44px; }
 }
 
 @media (max-width: 560px) {

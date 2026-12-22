@@ -5,8 +5,17 @@
 	import { page } from '$app/state';
 	import { api, attempt } from '$lib/api';
 	import { cardDrag, type CardDrop } from '$lib/actions/card-drag';
+	import {
+		insertionIndex,
+		isDoneColumn,
+		LATEST_COUNT,
+		latestFirst,
+		storedNeighbours
+	} from '$lib/board-columns';
 	import BoardIconDialog from '$lib/components/BoardIconDialog.svelte';
+	import BoardMark from '$lib/components/BoardMark.svelte';
 	import CardBody from '$lib/components/CardBody.svelte';
+	import CardComposer from '$lib/components/CardComposer.svelte';
 	import CardMeta from '$lib/components/CardMeta.svelte';
 	import CardTile from '$lib/components/CardTile.svelte';
 	import Empty from '$lib/components/Empty.svelte';
@@ -48,7 +57,6 @@
 	let groups = $derived(build(data.columns, data.cards));
 
 	let addingTo = $state<string | null>(null);
-	let newCardTitle = $state('');
 	let addingColumn = $state(false);
 	let newColumnName = $state('');
 	// Seeded from ?labels= so a filtered board survives reload and can be
@@ -96,6 +104,16 @@
 	function visible(cards: CardView[]): CardView[] {
 		if (labelFilter.length === 0) return cards;
 		return cards.filter((card) => labelFilter.every((id) => card.labelIds.includes(id)));
+	}
+
+	/** How many finished cards each "Done" column shows, once it is not the default. */
+	let doneLimits = $state<Record<string, number>>({});
+	const doneLimit = (columnId: string) => doneLimits[columnId] ?? LATEST_COUNT;
+
+	/** The cards a column draws, in the order it draws them. */
+	function displayed({ column, cards }: Group): CardView[] {
+		const matching = visible(cards);
+		return isDoneColumn(column.name) ? latestFirst(matching, doneLimit(column.id)) : matching;
 	}
 
 	// --- opening a card ---------------------------------------------------
@@ -268,13 +286,21 @@
 		if (index === -1) return;
 		const card = from.cards[index];
 		const moved = { ...card, columnId: to.column.id, boardId: to.column.boardId };
+
+		const storedIds = to.cards.map((c) => c.id).filter((id) => id !== drop.cardId);
+		const isLatestFirst = isDoneColumn(to.column.name);
+		const neighbours = isLatestFirst ? storedNeighbours(drop, storedIds) : drop;
+		const at = insertionIndex(neighbours, storedIds);
+		// One more card fits in, so neither this one nor the last drops out of sight.
+		if (isLatestFirst && from !== to) doneLimits[to.column.id] = doneLimit(to.column.id) + 1;
+
 		// Reassigned, not spliced in place: a derived value is not deeply
 		// reactive, so mutating its arrays changed nothing on screen and the
 		// card sat in its old place until the server answered.
 		groups = groups.map((g) => {
 			let cards = g.cards;
 			if (g === from) cards = cards.filter((c) => c.id !== drop.cardId);
-			if (g === to) cards = [...cards.slice(0, drop.index), moved, ...cards.slice(drop.index)];
+			if (g === to) cards = [...cards.slice(0, at), moved, ...cards.slice(at)];
 			return cards === g.cards ? g : { ...g, cards };
 		});
 
@@ -282,8 +308,8 @@
 			() =>
 				api.post(`/cards/${drop.cardId}/move`, {
 					columnId: drop.toColumnId,
-					prevId: drop.prevId,
-					nextId: drop.nextId
+					prevId: neighbours.prevId,
+					nextId: neighbours.nextId
 				}),
 			'Could not move the card'
 		);
@@ -293,14 +319,11 @@
 		if (!ok) return;
 	}
 
-	async function addCard(columnId: string) {
-		const title = newCardTitle.trim();
-		if (!title) return;
+	async function addCard(columnId: string, title: string) {
 		const ok = await attempt(
 			() => api.post('/cards', { title, columnId }),
 			'Could not add the card'
 		);
-		newCardTitle = '';
 		addingTo = null;
 		if (ok) await invalidateAll();
 	}
@@ -429,9 +452,14 @@
 
 <svelte:head><title>{data.board.name} · hashboard</title></svelte:head>
 
+{#snippet composer(columnId: string)}
+	<CardComposer onadd={(title) => addCard(columnId, title)} oncancel={() => (addingTo = null)} />
+{/snippet}
+
 <div class="boardbar">
 	<div class="boardbar-title">
 		<h1>
+			<BoardMark board={data.board} />
 			<span class="sr-only">{data.board.name}</span>
 			<input
 				class="inline-edit"
@@ -635,9 +663,11 @@
 			</Empty>
 		</div>
 	{/if}
-	{#if groups.length}<div class="lanes">
+	{#if groups.length}<div class="lanes" style:--lane-count={groups.length}>
 			{#each groups as group (group.column.id)}
-				{@const shown = visible(group.cards)}
+				{@const total = visible(group.cards).length}
+				{@const shown = displayed(group)}
+				{@const isDone = isDoneColumn(group.column.name)}
 				<section class="col" class:col--off={group.column.id !== phoneColumnId}>
 					<div class="col-hd">
 						<h3>
@@ -654,9 +684,17 @@
 								aria-label="Column name"
 							/>
 						</h3>
-						<span class="n">{shown.length}</span>
+						<span class="n">{total}</span>
+						{#if isDone && total > 1}<span class="n">· latest first</span>{/if}
 						<span class="sp"></span>
 						{#if data.canWrite}
+							<button
+								class="btn btn--sm btn--ghost btn--icon"
+								title="Add card"
+								onclick={() => (addingTo = group.column.id)}
+							>
+								<Icon name="plus" label="Add a card to {group.column.name}" />
+							</button>
 							<Menu align="right">
 								{#snippet trigger({ toggle })}
 									<button class="btn btn--sm btn--ghost btn--icon" onclick={toggle}>
@@ -700,6 +738,12 @@
 						{/if}
 					</div>
 
+					<!-- The composer opens where the new card will appear: on top of a
+					     newest-first column, under the cards of any other. -->
+					{#if isDone && addingTo === group.column.id}
+						{@render composer(group.column.id)}
+					{/if}
+
 					<div class="col-body" data-column-body={group.column.id}>
 						{#each shown as card (card.id)}
 							<CardTile
@@ -718,43 +762,23 @@
 						{/each}
 					</div>
 
-					<div class="col-ft">
-						{#if !data.canWrite}
-							<!-- Read-only viewers get no composer; the footer stays for rhythm. -->
-						{:else if addingTo === group.column.id}
-							<div use:dismissable={() => (addingTo = null)}>
-								<!-- svelte-ignore a11y_autofocus -->
-								<input
-									class="input"
-									bind:value={newCardTitle}
-									autofocus
-									placeholder="Card title"
-									onkeydown={(e) => {
-										if (e.key === 'Enter') addCard(group.column.id);
-										if (e.key === 'Escape') addingTo = null;
-									}}
-								/>
-								<div class="row-h" style="margin-top:var(--space-2)">
-									<button class="btn btn--sm btn--primary" onclick={() => addCard(group.column.id)}>
-										Add
-									</button>
-									<button class="btn btn--sm btn--ghost" onclick={() => (addingTo = null)}>
-										Cancel
-									</button>
-								</div>
-							</div>
-						{:else}
-							<button
-								class="btn btn--sm btn--ghost"
-								onclick={() => {
-									addingTo = group.column.id;
-									newCardTitle = '';
-								}}
-							>
-								<Icon name="plus" /> Add card
-							</button>
-						{/if}
-					</div>
+					{#if shown.length < total}
+						<button class="col-more" onclick={() => (doneLimits[group.column.id] = Infinity)}>
+							Show all {total}
+						</button>
+					{/if}
+
+					{#if !isDone && addingTo === group.column.id}
+						{@render composer(group.column.id)}
+					{:else if data.canWrite && addingTo !== group.column.id}
+						<!-- Phones only, where the column header and its button are hidden. -->
+						<button
+							class="btn btn--sm btn--ghost col-add"
+							onclick={() => (addingTo = group.column.id)}
+						>
+							<Icon name="plus" /> Add card
+						</button>
+					{/if}
 				</section>
 			{/each}
 		</div>{/if}
@@ -781,10 +805,10 @@
 				>
 			</div>
 		</div>
-	{:else}
-		<button class="addcol" onclick={() => (addingColumn = true)}
-			><Icon name="plus" /> Add column</button
-		>
+	{:else if groups.length}
+		<button class="addcol" title="Add column" onclick={() => (addingColumn = true)}>
+			<Icon name="plus" label="Add column" />
+		</button>
 	{/if}
 </div>
 
@@ -937,6 +961,7 @@
 		.lanes {
 			flex: 1;
 			min-width: 0;
+			max-width: none;
 		}
 		/* The tab already names the column and counts its cards; renaming,
 		   reordering and adding columns is board structure, done on a wider
@@ -954,6 +979,7 @@
 		.lanes :global(.col) {
 			width: auto;
 			flex: 1 1 auto;
+			max-width: none;
 			max-height: none;
 		}
 	}
@@ -963,6 +989,22 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
+	}
+
+	.boardbar h1 {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.boardbar h1 :global(.boardmark) {
+		width: 26px;
+		height: 26px;
+		border-radius: 7px;
+		font-size: 14px;
+	}
+	.boardbar h1 :global(.boardmark svg) {
+		width: 16px;
+		height: 16px;
 	}
 
 	/* The board bar's inline editors reuse .inline-edit; the h1/desc supply

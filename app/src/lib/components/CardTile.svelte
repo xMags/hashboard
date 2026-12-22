@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { splitCardTitle } from '$lib/board-columns';
 	import Icon from '$lib/components/Icon.svelte';
 	import LabelChip from '$lib/components/LabelChip.svelte';
 	import PrincipalSet from '$lib/components/PrincipalSet.svelte';
@@ -6,8 +7,8 @@
 	import type { CardView, LabelView, PrincipalView } from '$lib/types';
 
 	/**
-	 * A card as it appears on a board: the title first, then one quiet line of
-	 * what is attached to it. Labels show their names, because a colour alone
+	 * A card as it appears on a board: its title, then quietly what is attached
+	 * to it, on the same line when both fit and below the title when not. Labels show their names, because a colour alone
 	 * means nothing to anyone who didn't pick it. Nothing that every card has
 	 * (a description) earns a mark of its own.
 	 */
@@ -25,6 +26,7 @@
 		onopen: (id: string) => void;
 	} = $props();
 
+	const title = $derived(splitCardTitle(card.title));
 	const cardLabels = $derived(card.labelIds.flatMap((id) => (labels[id] ? [labels[id]] : [])));
 	const assignees = $derived(
 		card.assigneeIds.flatMap((id) => (principals[id] ? [principals[id]] : []))
@@ -34,7 +36,10 @@
 </script>
 
 <button class="card" data-card-id={card.id} onclick={() => onopen(card.id)} aria-label={card.title}>
-	<span class="ttl">{card.title}</span>
+	<span class="lead">
+		{#if title.number}<span class="num">{title.number}</span>{/if}
+		<span class="ttl">{title.name}</span>
+	</span>
 
 	{#if cardLabels.length || card.commentCount || card.dueAt || assignees.length || shared}
 		<span class="meta">

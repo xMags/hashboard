@@ -32,10 +32,6 @@
 	{#each { length: count }, n (n)}
 		<div class="sktile">
 			<span class="sk sk--line" style:width={w(n + offset)}></span>
-			<span class="skmeta">
-				<span class="sk sk--chip"></span>
-				{#if (n + offset) % 2 === 0}<span class="sk sk--chip sk--chip-short"></span>{/if}
-			</span>
 		</div>
 	{/each}
 {/snippet}
@@ -197,14 +193,6 @@
 	.sk--btn-wide {
 		width: 96px;
 	}
-	.sk--chip {
-		width: 54px;
-		height: 16px;
-		border-radius: var(--radius-full);
-	}
-	.sk--chip-short {
-		width: 28px;
-	}
 	.sk--dot {
 		width: 15px;
 		height: 15px;
@@ -223,18 +211,17 @@
 	}
 	.sktile {
 		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-		padding: 13px var(--space-3) 11px;
+		align-items: center;
+		min-height: 38px;
+		padding: 0 var(--space-3);
 		background: var(--surface);
 		border: 1px solid var(--line);
 		border-radius: var(--radius-md);
 	}
-	.skmeta {
-		display: flex;
-		gap: 6px;
-	}
 	@media (max-width: 720px) {
+		.sktile {
+			min-height: 44px;
+		}
 		.skcol--off {
 			display: none;
 		}
