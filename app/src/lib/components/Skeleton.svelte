@@ -42,12 +42,13 @@
 	<div class="boardbar" aria-hidden="true">
 		<div class="boardbar-title">
 			<span class="sk sk--title" style:width="220px"></span>
-			<span class="sk sk--line" style:width="320px" style:margin-top="8px"></span>
+			<span class="sk sk--line skdesc" style:width="320px" style:margin-top="8px"></span>
 		</div>
 		<span class="sk sk--btn"></span>
 		<span class="sk sk--btn"></span>
 		<span class="sk sk--btn sk--btn-wide"></span>
 	</div>
+	<div class="sktabs" aria-hidden="true"><span class="sk sk--line" style:width="60%"></span></div>
 	<div class="board" aria-hidden="true">
 		<div class="lanes">
 			{#each COLUMN_CARDS as count, c (c)}
@@ -185,6 +186,10 @@
 		width: 30%;
 		margin: var(--space-8) 0 var(--space-4);
 	}
+	/* The phone board's row of column tabs. */
+	.sktabs {
+		display: none;
+	}
 	.sk--btn {
 		width: var(--control-h);
 		height: var(--control-h);
@@ -219,6 +224,25 @@
 		border-radius: var(--radius-md);
 	}
 	@media (max-width: 720px) {
+		.skdesc {
+			display: none;
+		}
+		.boardbar .sk--btn {
+			flex: 0 0 36px;
+			height: 36px;
+		}
+		.boardbar .sk--btn-wide {
+			display: none;
+		}
+		.sktabs {
+			display: flex;
+			align-items: center;
+			height: 48px;
+			padding: 0 var(--space-4) var(--space-3);
+		}
+		.skcol .col-hd {
+			display: none;
+		}
 		.sktile {
 			min-height: 44px;
 		}

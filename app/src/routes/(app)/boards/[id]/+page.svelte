@@ -21,12 +21,15 @@
 	import Empty from '$lib/components/Empty.svelte';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import Icon from '$lib/components/Icon.svelte';
+	import LabelFilter from '$lib/components/LabelFilter.svelte';
 	import Menu from '$lib/components/Menu.svelte';
 	import PrincipalSet from '$lib/components/PrincipalSet.svelte';
 	import Skeleton from '$lib/components/Skeleton.svelte';
 	import { dismissable } from '$lib/actions/dismiss';
 	import { morph } from '$lib/motion';
 	import ShareMenu from '$lib/components/ShareMenu.svelte';
+	import ShareOptions from '$lib/components/ShareOptions.svelte';
+	import { VISIBILITY_ICON, VISIBILITY_SHORT } from '$lib/visibility';
 	import type { CardView, ColumnView, Visibility } from '$lib/types';
 	import type { PageProps } from './$types';
 
@@ -65,7 +68,6 @@
 	let labelFilter = $state<string[]>(
 		untrack(() => page.url.searchParams.get('labels')?.split(',').filter(Boolean) ?? [])
 	);
-	let filterOpen = $state(false);
 
 	function setFilter(next: string[]) {
 		labelFilter = next;
@@ -77,6 +79,8 @@
 		replaceState(url, page.state);
 	}
 	let boardMenuOpen = $state(false);
+	// Phones have no share button: its options open inside the board's menu.
+	let boardMenuPanel = $state<'actions' | 'share'>('actions');
 	let iconDialogOpen = $state(false);
 	// Phones show one column at a time, picked from a row of tabs. Falls back
 	// to the first column when the chosen one is gone (archived, filtered out
@@ -101,6 +105,10 @@
 		data.memberIds.flatMap((id) => (data.principals[id] ? [data.principals[id]] : []))
 	);
 	const openCard = $derived(page.state.card ?? null);
+	const allLabels = $derived(Object.values(data.labels));
+
+	const boardPath = $derived(`/boards/${data.board.id}`);
+	const SHARE_NOTE = 'Everyone who can see this board can see the cards on it.';
 
 	/** A card passes the filter if it carries EVERY selected label. */
 	function visible(cards: CardView[]): CardView[] {
@@ -465,6 +473,44 @@
 	<CardComposer onadd={(title) => addCard(columnId, title)} oncancel={() => (addingTo = null)} />
 {/snippet}
 
+{#snippet boardActions(closeMenu: () => void)}
+	<a href={routes.boardActivity(data.board.id)}>
+		<Icon name="history" /> Board activity
+	</a>
+	{#if data.canWrite}
+		<button
+			onclick={() => {
+				closeMenu();
+				iconDialogOpen = true;
+			}}
+		>
+			<Icon name="image" /> Icon and colour
+		</button>
+	{/if}
+	<button
+		onclick={() => {
+			closeMenu();
+			if (archived) archived = null;
+			else loadArchived();
+		}}
+	>
+		<Icon name="archive" />
+		{archived ? 'Hide archived' : 'Show archived'}
+	</button>
+	{#if data.canAdminister}
+		<hr />
+		<button
+			class="danger"
+			onclick={() => {
+				closeMenu();
+				confirmingArchiveBoard = true;
+			}}
+		>
+			<Icon name="archive" /> Archive board
+		</button>
+	{/if}
+{/snippet}
+
 <div class="boardbar">
 	<div class="boardbar-title">
 		<h1>
@@ -480,7 +526,7 @@
 			/>
 		</h1>
 		{#if data.board.description || data.canWrite}
-			<div class="desc">
+			<div class="desc wide-only">
 				<input
 					class="inline-edit"
 					bind:value={boardDescription}
@@ -498,102 +544,70 @@
 	     Short names hid it; anything longer clipped. The title block growing on
 	     its own already pushes everything after it to the right. -->
 
-	<PrincipalSet principals={members} meId={data.me?.id ?? null} />
+	<!-- Phones get two rows instead of this bar's four: the title with "New card"
+	     and the menu, then the column tabs with the filter. Sharing and the
+	     description move into the menu there. -->
+	<span class="wide-only">
+		<PrincipalSet principals={members} meId={data.me?.id ?? null} />
+		<LabelFilter labels={allLabels} selected={labelFilter} onchange={setFilter} />
+		<ShareMenu
+			visibility={data.board.visibility}
+			canAdminister={data.canAdminister}
+			onchange={setBoardVisibility}
+			resourcePath={boardPath}
+			note={SHARE_NOTE}
+		/>
+	</span>
 
-	<Menu bind:open={filterOpen} align="right">
-		{#snippet trigger({ toggle })}
-			<button class="btn btn--sm" onclick={toggle}>
-				<Icon name="filter" /> Filter
-				{#if labelFilter.length}<span class="badge">{labelFilter.length}</span>{/if}
-			</button>
-		{/snippet}
-		<div class="menu-label">Labels</div>
-		{#each Object.values(data.labels) as label (label.id)}
-			<button
-				role="menuitemcheckbox"
-				aria-checked={labelFilter.includes(label.id)}
-				onclick={() =>
-					setFilter(
-						labelFilter.includes(label.id)
-							? labelFilter.filter((id) => id !== label.id)
-							: [...labelFilter, label.id]
-					)}
-			>
-				<i class="swatch l-{label.color}"></i>
-				{label.name}
-				{#if labelFilter.includes(label.id)}<span style="flex:1"></span><Icon name="check" />{/if}
-			</button>
-		{:else}
-			<a href={routes.settings()}>Create the first label</a>
-		{/each}
-		{#if labelFilter.length}
-			<hr />
-			<button onclick={() => setFilter([])}>Clear filter</button>
-		{/if}
-	</Menu>
-
-	<ShareMenu
-		visibility={data.board.visibility}
-		canAdminister={data.canAdminister}
-		onchange={setBoardVisibility}
-		resourcePath="/boards/{data.board.id}"
-		note="Everyone who can see this board can see the cards on it."
-	/>
-
-	{#if data.me}
+	<!-- A visitor without an account has only sharing in here, so only on phones. -->
+	<span class="boardmenu" class:phone-only={!data.me}>
 		<Menu bind:open={boardMenuOpen} align="right">
 			{#snippet trigger({ toggle })}
-				<button class="btn btn--sm btn--icon" onclick={toggle}>
+				<button
+					class="btn btn--sm btn--icon"
+					onclick={() => {
+						boardMenuPanel = 'actions';
+						toggle();
+					}}
+				>
 					<Icon name="more" label="Board actions" />
 				</button>
 			{/snippet}
 			{#snippet children({ close: closeMenu })}
-				<a href={routes.boardActivity(data.board.id)}>
-					<Icon name="history" /> Board activity
-				</a>
-				{#if data.canWrite}
-					<button
-						onclick={() => {
-							closeMenu();
-							iconDialogOpen = true;
-						}}
-					>
-						<Icon name="image" /> Icon and colour
+				{#if boardMenuPanel === 'share'}
+					<ShareOptions
+						visibility={data.board.visibility}
+						canAdminister={data.canAdminister}
+						onchange={setBoardVisibility}
+						resourcePath={boardPath}
+						note={SHARE_NOTE}
+						close={closeMenu}
+					/>
+				{:else}
+					{#if data.board.description}
+						<p class="about phone-only">{data.board.description}</p>
+						<hr class="phone-only" />
+					{/if}
+					<button class="phone-only" onclick={() => (boardMenuPanel = 'share')}>
+						<Icon name={VISIBILITY_ICON[data.board.visibility]} /> Share
+						<span class="mode">{VISIBILITY_SHORT[data.board.visibility]}</span>
 					</button>
-				{/if}
-				<button
-					onclick={() => {
-						closeMenu();
-						if (archived) archived = null;
-						else loadArchived();
-					}}
-				>
-					<Icon name="archive" />
-					{archived ? 'Hide archived' : 'Show archived'}
-				</button>
-				{#if data.canAdminister}
-					<hr />
-					<button
-						class="danger"
-						onclick={() => {
-							closeMenu();
-							confirmingArchiveBoard = true;
-						}}
-					>
-						<Icon name="archive" /> Archive board
-					</button>
+					{#if data.me}
+						{@render boardActions(closeMenu)}
+					{/if}
 				{/if}
 			{/snippet}
 		</Menu>
-	{/if}
+	</span>
 
 	{#if data.canWrite}
 		<button
-			class="btn btn--sm btn--primary"
+			class="btn btn--sm btn--primary newcard"
+			aria-label="New card"
 			onclick={() => (addingTo = phoneColumnId)}
 			disabled={groups.length === 0}
 		>
-			<Icon name="plus" /> New card
+			<Icon name="plus" /> <span class="wide-only">New card</span>
 		</button>
 	{/if}
 </div>
@@ -637,17 +651,20 @@
 
 <!-- The overlay suppresses dragging: a pointerdown that lands on the scrim
      should dismiss the card, not start moving one behind it. -->
-{#if groups.length > 1}
-	<div class="coltabs" role="tablist" aria-label="Columns">
-		{#each groups as group (group.column.id)}
-			<button
-				role="tab"
-				aria-selected={group.column.id === phoneColumnId}
-				onclick={() => (phoneColumn = group.column.id)}
-			>
-				{group.column.name}<span class="n">{visible(group.cards).length}</span>
-			</button>
-		{/each}
+{#if groups.length}
+	<div class="tabrow">
+		<div class="coltabs" role="tablist" aria-label="Columns">
+			{#each groups as group (group.column.id)}
+				<button
+					role="tab"
+					aria-selected={group.column.id === phoneColumnId}
+					onclick={() => (phoneColumn = group.column.id)}
+				>
+					{group.column.name}<span class="n">{visible(group.cards).length}</span>
+				</button>
+			{/each}
+		</div>
+		<LabelFilter labels={allLabels} selected={labelFilter} onchange={setFilter} compact />
 	</div>
 {/if}
 
@@ -780,14 +797,6 @@
 
 					{#if !isDone && addingTo === group.column.id}
 						{@render composer(group.column.id)}
-					{:else if data.canWrite && addingTo !== group.column.id}
-						<!-- Phones only, where the column header and its button are hidden. -->
-						<button
-							class="btn btn--sm btn--ghost col-add"
-							onclick={() => (addingTo = group.column.id)}
-						>
-							<Icon name="plus" /> Add card
-						</button>
 					{/if}
 				</section>
 			{/each}
@@ -925,16 +934,6 @@
 </ConfirmDialog>
 
 <style>
-	/* The filter menu's label swatch: the same dot as `.label i`, without the
-	   chip around it. */
-	.swatch {
-		width: 7px;
-		height: 7px;
-		border-radius: 2px;
-		background: var(--label-c);
-		flex: 0 0 auto;
-	}
-
 	/* The board card's inline title editor sits inside `.col-hd h3`, which
 	   already sets the type; the input only needs to stop being 100% wide so
 	   the count and menu keep their place. */
@@ -955,14 +954,90 @@
 
 	/* Phone-only: one column at a time, chosen here. On wider screens every
 	   column shows and the tabs are not rendered visible at all. */
-	.coltabs {
+	.tabrow {
 		display: none;
 	}
+	.wide-only,
+	.boardmenu {
+		display: contents;
+	}
+	.about {
+		padding: var(--space-2);
+		font-size: var(--text-sm);
+		line-height: 1.45;
+		color: var(--ink-2);
+	}
+	.mode {
+		margin-left: auto;
+		color: var(--ink-3);
+	}
+	@media (min-width: 721px) {
+		.phone-only {
+			display: none;
+		}
+	}
 	@media (max-width: 720px) {
+		.wide-only {
+			display: none;
+		}
+		.boardbar h1 .inline-edit {
+			text-overflow: ellipsis;
+		}
+		.newcard,
+		.boardmenu :global(.anchor > .btn),
+		.tabrow :global(.anchor > .btn) {
+			position: relative;
+			width: 36px;
+			height: 36px;
+			padding: 0;
+		}
+		/* A finger needs 44px; the buttons keep looking like 36. */
+		.newcard::after,
+		.boardmenu :global(.anchor > .btn::after),
+		.tabrow :global(.anchor > .btn::after) {
+			content: '';
+			position: absolute;
+			inset: -4px;
+		}
+		.boardmenu :global(.anchor > .btn) {
+			border-color: transparent;
+			background: transparent;
+			color: var(--ink-2);
+		}
+		.newcard :global(svg),
+		.boardmenu :global(.anchor > .btn svg),
+		.tabrow :global(.anchor > .btn svg) {
+			width: 20px;
+			height: 20px;
+		}
+		/* The menu ends the row, but reads after the button people use most. */
+		.boardmenu {
+			display: block;
+			order: 1;
+		}
+		.boardmenu :global(.menu),
+		.tabrow :global(.menu) {
+			width: 280px;
+			/* What is left between the menu's top and the tab bar. */
+			max-height: calc(100dvh - 180px - var(--tabbar-h));
+		}
+		.boardmenu :global(.menu button),
+		.boardmenu :global(.menu a),
+		.tabrow :global(.menu button),
+		.tabrow :global(.menu a) {
+			min-height: 44px;
+		}
+		.tabrow {
+			display: flex;
+			align-items: center;
+			gap: var(--space-2);
+			padding: 0 10px var(--space-3) var(--space-4);
+		}
 		.coltabs {
+			flex: 1;
+			min-width: 0;
 			display: flex;
 			gap: var(--space-1);
-			padding: 0 var(--space-4) var(--space-3);
 			overflow-x: auto;
 			scrollbar-width: none;
 		}

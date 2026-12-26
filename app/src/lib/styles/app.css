@@ -473,7 +473,6 @@ main:has(> .board) { display: flex; flex-direction: column; min-height: 100vh; }
   cursor: pointer;
 }
 .col-more:hover { background: var(--surface-2); color: var(--ink); }
-.col-add { display: none; }
 
 .card {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--space-3);
@@ -1404,8 +1403,10 @@ select.input { appearance: none; cursor: pointer; padding-right: 30px;
      longer scrolls sideways, so it needs no trailing gutter. */
   .board { overflow-x: visible; padding-right: var(--space-4); }
   .board::after { display: none; }
-  .col-add { display: flex; flex: 0 0 44px; justify-content: flex-start; margin-top: var(--space-1); color: var(--ink-3); }
   .col-more { flex-basis: 44px; }
+  /* One row: the title, "New card" and the menu. */
+  .boardbar { flex-wrap: nowrap; min-height: 54px; padding: var(--space-3) 10px 6px var(--space-4); }
+  .boardbar-title { flex-basis: 0; }
   .card { min-height: 44px; }
 }
 
