@@ -214,8 +214,7 @@ Board state only. Documents stay version-checked.
 			<h2>Your boards, on your own server.</h2>
 			<p>One process and one database file. Back it up by copying it.</p>
 			<div class="lp-cta">
-				<a class="lp-go" href={enter}>{enterLabel} {@render arrow()}</a>
-				<a class="lp-quiet" href={repoUrl}>Run your own</a>
+				<a class="lp-go" href={repoUrl}>Run your own {@render arrow()}</a>
 			</div>
 		</section>
 	</main>
