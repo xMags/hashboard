@@ -1031,6 +1031,64 @@ Board state only. Documents stay version-checked.
 		}
 	}
 
+	/* Phones: the hero fills the width. Balanced wrapping would shorten every
+	   line and leave a thin column between two empty sides. */
+	@media (max-width: 560px) {
+		.lp {
+			background:
+				radial-gradient(130% 640px at 50% 0%, var(--g-glow) 0%, transparent 100%), var(--g-ground);
+		}
+		.lp-bar {
+			padding: 0 20px;
+		}
+		.lp-bar nav {
+			gap: 8px;
+		}
+		.lp-hero {
+			padding: 48px 20px 40px;
+		}
+		.lp-hero h1 {
+			font-size: clamp(40px, 14.5vw, 76px);
+		}
+		.lp-lede {
+			text-wrap: pretty;
+		}
+		.lp-hero .lp-cta {
+			flex-direction: column;
+			align-self: stretch;
+			align-items: stretch;
+		}
+		.lp-hero .lp-go,
+		.lp-hero .lp-quiet {
+			justify-content: center;
+		}
+		.lp-hero .lp-quiet {
+			min-height: 44px;
+		}
+		.lp-shot {
+			padding: 0 20px;
+		}
+		.lp-window {
+			padding-bottom: 12px;
+		}
+		.lp-window-hd {
+			padding: 0 12px 0 16px;
+		}
+		.lp-lanes {
+			padding: 12px 12px 0;
+		}
+		.lp-points,
+		.lp-agents,
+		.lp-closer,
+		.lp-foot {
+			margin-left: 20px;
+			margin-right: 20px;
+		}
+		.lp-points > div {
+			padding: 22px 20px 24px;
+		}
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.lp-hero,
 		.lp-shot,
