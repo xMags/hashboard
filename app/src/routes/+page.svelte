@@ -212,7 +212,10 @@ Board state only. Documents stay version-checked.
 
 		<section class="lp-closer">
 			<h2>Your boards, on your own server.</h2>
-			<p>One process and one database file. Back it up by copying it.</p>
+			<p>
+				One process, one database file and a folder for uploads. Back up both and you have
+				everything.
+			</p>
 			<div class="lp-cta">
 				<a class="lp-go" href={repoUrl}>Run your own {@render arrow()}</a>
 			</div>
