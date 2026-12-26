@@ -31,7 +31,7 @@
 <style>
 	.cardform {
 		flex: 0 0 auto;
-		padding-block: var(--space-1);
+		padding-block: var(--space-3);
 	}
 	.row-h {
 		margin-top: var(--space-2);
